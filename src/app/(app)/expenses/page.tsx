@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ExpensesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filter = parseFilter(await searchParams);
-  const rows = queryExpenses(currentUserId(), filter, "date_desc");
+  const rows = queryExpenses(await currentUserId(), filter, "date_desc");
   const { count, totalCents } = summarize(rows);
   const filtered = Object.keys(filter).length > 0;
 

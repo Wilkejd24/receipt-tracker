@@ -7,7 +7,7 @@ export const maxDuration = 120;
 
 /** Upload one or more files (field "files") -> creates a draft expense and starts extraction. */
 export async function POST(req: NextRequest) {
-  const userId = currentUserId();
+  const userId = await currentUserId();
   const form = await req.formData();
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length === 0) return NextResponse.json({ error: "No file received" }, { status: 400 });

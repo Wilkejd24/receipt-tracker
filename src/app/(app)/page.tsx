@@ -6,8 +6,8 @@ import { CameraIcon, ChevronIcon } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
 
-export default function Home() {
-  const rows = listExpenses(currentUserId());
+export default async function Home() {
+  const rows = listExpenses(await currentUserId());
   const owed = rows.filter((r) => r.reimbursable && r.status !== "reimbursed");
   const owedCents = owed.reduce((s, r) => s + (r.totalCents ?? 0), 0);
   const toSubmit = rows.filter((r) => r.status === "unsubmitted").length;

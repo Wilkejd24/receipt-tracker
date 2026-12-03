@@ -8,6 +8,6 @@ export const dynamic = "force-dynamic";
 
 export async function DELETE(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  getDb().delete(savedFilters).where(and(eq(savedFilters.id, id), eq(savedFilters.userId, currentUserId()))).run();
+  getDb().delete(savedFilters).where(and(eq(savedFilters.id, id), eq(savedFilters.userId, await currentUserId()))).run();
   return NextResponse.json({ ok: true });
 }

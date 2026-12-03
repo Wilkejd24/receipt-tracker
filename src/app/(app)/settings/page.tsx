@@ -1,35 +1,46 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import BackupCard from "@/components/BackupCard";
 import LogoutButton from "@/components/LogoutButton";
+import PasswordCard from "@/components/PasswordCard";
 import ProfileForm from "@/components/ProfileForm";
 import StatusCard from "@/components/StatusCard";
 import { ChevronIcon } from "@/components/Icons";
-import { currentUserId } from "@/lib/api";
-import { authEnabled } from "@/lib/session";
+import { currentUser } from "@/lib/api";
+import { getOrgName } from "@/lib/org";
 import { backupNudge, getStatus } from "@/lib/status";
 
 export const dynamic = "force-dynamic";
 
 const row = "card flex min-h-[56px] items-center justify-between font-medium hover:bg-slate-50";
 
-export default function Settings() {
-  const status = getStatus(currentUserId());
+export default async function Settings() {
+  const me = await currentUser();
+  if (!me) redirect("/login");
+  const admin = me.role === "admin";
+  const status = getStatus(me.id);
   const hasData = status.counts.expenses + status.counts.trips > 0;
   return (
     <main className="space-y-4">
-      <h1 className="page-title">Settings</h1>
+      <div>
+        <h1 className="page-title">Settings</h1>
+        <p className="text-sm text-slate-500">{getOrgName(me.orgId)} · {admin ? "Admin" : "User"}</p>
+      </div>
       <ProfileForm />
-      <Link href="/settings/accounts" className={row}>Chart of accounts <ChevronIcon /></Link>
-      <Link href="/settings/mileage" className={row}>Mileage rate <ChevronIcon /></Link>
-      <BackupCard lastBackupAt={status.lastBackupAt} nudge={backupNudge(status.lastBackupAt, hasData)} />
-      <StatusCard s={status} />
-      {authEnabled() ? (
-        <LogoutButton />
+      <PasswordCard email={me.email} />
+      {admin ? (
+        <>
+          <h2 className="pt-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Admin</h2>
+          <Link href="/settings/organization" className={row}>People &amp; invites <ChevronIcon /></Link>
+          <Link href="/settings/accounts" className={row}>Chart of accounts <ChevronIcon /></Link>
+          <Link href="/settings/mileage" className={row}>Mileage rate <ChevronIcon /></Link>
+          <BackupCard lastBackupAt={status.lastBackupAt} nudge={backupNudge(status.lastBackupAt, hasData)} />
+          <StatusCard s={status} />
+        </>
       ) : (
-        <p role="note" className="alert alert-warn">
-          No password is set (APP_PASSWORD is empty). Only run this on a private network.
-        </p>
+        <Link href="/settings/mileage" className={row}>Mileage rate <ChevronIcon /></Link>
       )}
+      <LogoutButton />
     </main>
   );
 }

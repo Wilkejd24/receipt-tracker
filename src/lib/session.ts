@@ -9,13 +9,9 @@ function key() {
   return new TextEncoder().encode(secret);
 }
 
-/** Auth is off when APP_PASSWORD is empty/unset (private-network use). */
-export function authEnabled(): boolean {
-  return (process.env.APP_PASSWORD ?? "").length > 0;
-}
-
-export async function createSessionToken(userId: string): Promise<string> {
-  return new SignJWT({})
+/** `sv` is the user's session version: bumping it in the database signs that person out everywhere. */
+export async function createSessionToken(userId: string, sv = 0): Promise<string> {
+  return new SignJWT({ sv })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(userId)
     .setIssuedAt()
@@ -23,12 +19,26 @@ export async function createSessionToken(userId: string): Promise<string> {
     .sign(key());
 }
 
-export async function verifySessionToken(token: string | undefined): Promise<string | null> {
+export interface SessionClaims { userId: string; sv: number }
+
+export async function verifySessionToken(token: string | undefined): Promise<SessionClaims | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key());
-    return payload.sub ?? null;
+    return payload.sub ? { userId: payload.sub, sv: typeof payload.sv === "number" ? payload.sv : 0 } : null;
   } catch {
     return null;
   }
+}
+
+export function sessionCookie(token: string) {
+  return {
+    name: COOKIE_NAME,
+    value: token,
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.COOKIE_SECURE === "true",
+    path: "/",
+    maxAge: SESSION_DAYS * 24 * 60 * 60,
+  };
 }

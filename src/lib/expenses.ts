@@ -1,3 +1,4 @@
+import { orgIdOf } from "./org";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
@@ -150,7 +151,7 @@ export function saveExpense(userId: string, id: string, p: SaveInput): SaveResul
   if (allocs.length) {
     const ids = [...new Set(allocs.map((a) => a.accountId))];
     if (ids.length !== allocs.length) return { ok: false, status: 400, error: "Each account can appear only once in a split." };
-    const owned = db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.userId, userId), inArray(accounts.id, ids))).all();
+    const owned = db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.orgId, orgIdOf(userId)), inArray(accounts.id, ids))).all();
     if (owned.length !== ids.length) return { ok: false, status: 400, error: "Unknown account." };
   }
   if (allocs.length > 1) {

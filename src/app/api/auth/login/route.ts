@@ -1,33 +1,28 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getDb, DEFAULT_USER_ID } from "@/db";
-import { checkPassword } from "@/lib/password";
+import { getDb } from "@/db";
+import { authenticate, normalizeEmail } from "@/lib/auth";
 import { clearFailures, isLimited, recordFailure } from "@/lib/ratelimit";
-import { COOKIE_NAME, SESSION_DAYS, createSessionToken } from "@/lib/session";
+import { createSessionToken, sessionCookie } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
-  const configured = process.env.APP_PASSWORD ?? "";
-  if (!configured) return NextResponse.json({ ok: true });
-
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const body = (await req.json().catch(() => ({}))) as { email?: string; password?: string };
+  const email = normalizeEmail(body.email);
+  // Limit by network address and by the email being guessed, so neither many guesses at one account
+  // nor many accounts from one place gets through.
+  const keys = [`ip:${ip}`, ...(email ? [`email:${email}`] : [])];
   const db = getDb();
-  if (isLimited(db, ip)) {
-    return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
+  if (keys.some((k) => isLimited(db, k))) return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
+
+  const user = await authenticate(body.email, body.password ?? "");
+  if (!user) {
+    keys.forEach((k) => recordFailure(db, k));
+    return NextResponse.json({ error: "That email and password don't match." }, { status: 401 });
   }
-  const body = (await req.json().catch(() => ({}))) as { password?: string };
-  if (!(await checkPassword(body.password ?? "", configured))) {
-    recordFailure(db, ip);
-    return NextResponse.json({ error: "Incorrect password." }, { status: 401 });
-  }
-  clearFailures(db, ip);
+  keys.forEach((k) => clearFailures(db, k));
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(COOKIE_NAME, await createSessionToken(DEFAULT_USER_ID), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.COOKIE_SECURE === "true",
-    path: "/",
-    maxAge: SESSION_DAYS * 24 * 60 * 60,
-  });
+  res.cookies.set(sessionCookie(await createSessionToken(user.id, user.sv)));
   return res;
 }

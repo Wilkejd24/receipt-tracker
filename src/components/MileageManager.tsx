@@ -17,6 +17,7 @@ export default function MileageManager() {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [frequent, setFrequent] = useState<Freq[]>([]);
   const [hasRates, setHasRates] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [summary, setSummary] = useState<Summary>({ trips: 0, totalMilesX100: 0, unrated: 0, cents: 0 });
   const [sheet, setSheet] = useState<{ trip: Trip | null } | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
@@ -30,7 +31,7 @@ export default function MileageManager() {
     if (r.from) p.set("from", r.from);
     if (r.to) p.set("to", r.to);
     const d = await (await fetch(`/api/mileage?${p}`)).json();
-    setTrips(d.trips ?? []); setFrequent(d.frequent ?? []); setSummary(d.summary); setHasRates((d.rates ?? []).length > 0); setRateCheck(d.rateCheck ?? null); setLoaded(true);
+    setTrips(d.trips ?? []); setFrequent(d.frequent ?? []); setSummary(d.summary); setHasRates((d.rates ?? []).length > 0); setRateCheck(d.rateCheck ?? null); setIsAdmin(!!d.isAdmin); setLoaded(true);
   }, [period]);
   useEffect(() => { load(); }, [load]);
 
@@ -51,7 +52,7 @@ export default function MileageManager() {
       <button onClick={() => setSheet({ trip: null })} className="btn btn-primary btn-lg">+ Add trip</button>
 
       {loaded && !hasRates && (
-        <p className="alert alert-warn">No mileage rate is set yet, so dollar amounts can’t be figured. Set it in Settings → Mileage rate.</p>
+        <p className="alert alert-warn">No mileage rate is set yet, so dollar amounts can’t be figured. {isAdmin ? "Set it in Settings → Mileage rate." : "Ask your admin to set it."}</p>
       )}
 
       {loaded && hasRates && rateCheck?.due && (

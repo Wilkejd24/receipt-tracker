@@ -8,7 +8,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(_: NextRequest, { params }: Ctx) {
   const { id } = await params;
-  const userId = currentUserId();
+  const userId = await currentUserId();
   const e = getExpense(userId, id);
   if (!e) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ expense: e, duplicates: findDuplicates(userId, id) });
@@ -27,13 +27,13 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
-  const r = saveExpense(currentUserId(), id, parsed.data);
+  const r = saveExpense(await currentUserId(), id, parsed.data);
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(_: NextRequest, { params }: Ctx) {
   const { id } = await params;
-  deleteExpense(currentUserId(), id);
+  deleteExpense(await currentUserId(), id);
   return NextResponse.json({ ok: true });
 }

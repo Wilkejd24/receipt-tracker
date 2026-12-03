@@ -5,11 +5,48 @@ const id = () => text("id").primaryKey();
 const createdAt = () =>
   text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`);
 
+/** One organization per deployment for now. Charts of accounts and mileage rates belong to it. */
+export const organizations = sqliteTable("organizations", {
+  id: id(),
+  name: text("name").notNull().default("My organization"),
+  /** Date (YYYY-MM-DD) an admin last confirmed the mileage rate against the IRS. */
+  mileageRateCheckedAt: text("mileage_rate_checked_at"),
+  /** How often to remind admins to re-check the IRS rate: 1, 3 or 6 months. */
+  mileageCheckMonths: integer("mileage_check_months").notNull().default(1),
+  createdAt: createdAt(),
+});
+
+export const DEFAULT_ORG_ID = "default-org";
+
 export const users = sqliteTable("users", {
   id: id(),
   name: text("name").notNull().default(""),
+  orgId: text("org_id").notNull().default(DEFAULT_ORG_ID).references(() => organizations.id),
+  /** Null until the person has set up a login (the original single user claims theirs on first visit). */
+  email: text("email"),
+  passwordHash: text("password_hash"),
+  /** "admin" manages the chart of accounts, mileage rates and members. "user" does not. */
+  role: text("role").notNull().default("user"),
+  disabledAt: text("disabled_at"),
+  /** Bumped on password change/reset/disable so older sessions stop working. */
+  sessionVersion: integer("session_version").notNull().default(0),
   createdAt: createdAt(),
-});
+}, (t) => [uniqueIndex("users_email").on(t.email)]);
+
+/** One-time links an admin hands out: invite someone, or reset a forgotten password. Only a hash is stored. */
+export const userTokens = sqliteTable("user_tokens", {
+  id: id(),
+  orgId: text("org_id").notNull().references(() => organizations.id),
+  kind: text("kind").notNull(), // invite | reset
+  email: text("email"),
+  role: text("role").notNull().default("user"), // for invites
+  userId: text("user_id").references(() => users.id), // for resets
+  tokenHash: text("token_hash").notNull(),
+  createdBy: text("created_by").notNull().references(() => users.id),
+  expiresAt: text("expires_at").notNull(),
+  usedAt: text("used_at"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("user_tokens_hash").on(t.tokenHash)]);
 
 export const settings = sqliteTable("settings", {
   userId: text("user_id").primaryKey().references(() => users.id),
@@ -17,9 +54,9 @@ export const settings = sqliteTable("settings", {
   defaultReimbursable: integer("default_reimbursable", { mode: "boolean" }).notNull().default(true),
   /** e.g. "Pastor for Discipleship": biases account suggestions toward that role's accounts. */
   roleTitle: text("role_title").notNull().default(""),
-  /** Date (YYYY-MM-DD) the user last confirmed the mileage rate against the IRS. */
+  /** Deprecated: moved to the organization. Kept so older databases migrate cleanly. */
   mileageRateCheckedAt: text("mileage_rate_checked_at"),
-  /** How often to ask the user to re-check the IRS rate: 1, 3 or 6 months. */
+  /** Deprecated: moved to the organization. */
   mileageCheckMonths: integer("mileage_check_months").notNull().default(1),
   /** When the user last downloaded a backup (ISO timestamp). */
   lastBackupAt: text("last_backup_at"),
@@ -30,7 +67,9 @@ export const accounts = sqliteTable(
   "accounts",
   {
     id: id(),
+    /** Who created it. The chart itself belongs to the organization. */
     userId: text("user_id").notNull().references(() => users.id),
+    orgId: text("org_id").notNull().default(DEFAULT_ORG_ID).references(() => organizations.id),
     number: text("number").notNull(),
     name: text("name").notNull(),
     /** Section heading from the imported chart (e.g. "Hospitality & Relational Expense"). */
@@ -41,7 +80,7 @@ export const accounts = sqliteTable(
     archivedAt: text("archived_at"),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("accounts_user_year_number").on(t.userId, t.chartYear, t.number)],
+  (t) => [uniqueIndex("accounts_org_year_number").on(t.orgId, t.chartYear, t.number)],
 );
 
 export const expenses = sqliteTable(
@@ -205,6 +244,7 @@ export const frequentTrips = sqliteTable("frequent_trips", {
 export const mileageRates = sqliteTable("mileage_rates", {
   id: id(),
   userId: text("user_id").notNull().references(() => users.id),
+  orgId: text("org_id").notNull().default(DEFAULT_ORG_ID).references(() => organizations.id),
   effectiveFrom: text("effective_from").notNull(),
   effectiveTo: text("effective_to"),
   rateX10000: integer("rate_x10000").notNull(),

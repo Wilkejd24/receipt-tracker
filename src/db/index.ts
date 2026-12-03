@@ -19,7 +19,7 @@ export function openDb(file: string): { db: DB; sqlite: Database.Database } {
   sqlite.pragma("busy_timeout = 5000");
   const db = drizzle(sqlite, { schema });
   migrate(db, { migrationsFolder: process.env.MIGRATIONS_DIR ?? "./drizzle" });
-  db.insert(schema.users).values({ id: DEFAULT_USER_ID }).onConflictDoNothing().run();
+  db.insert(schema.users).values({ id: DEFAULT_USER_ID, role: "admin" }).onConflictDoNothing().run();
   db.insert(schema.settings).values({ userId: DEFAULT_USER_ID }).onConflictDoNothing().run();
   return { db, sqlite };
 }

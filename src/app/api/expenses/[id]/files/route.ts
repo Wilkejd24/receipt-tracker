@@ -8,7 +8,7 @@ export const maxDuration = 120;
 /** Add more images/pages to an existing expense. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const userId = currentUserId();
+  const userId = await currentUserId();
   if (!getExpense(userId, id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const form = await req.formData();
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);

@@ -20,7 +20,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     .innerJoin(expenses, eq(expenses.id, expenseFiles.expenseId))
     .where(eq(expenseFiles.id, id))
     .get();
-  if (!row || row.userId !== currentUserId()) return new NextResponse("Not found", { status: 404 });
+  if (!row || row.userId !== await currentUserId()) return new NextResponse("Not found", { status: 404 });
 
   const v = req.nextUrl.searchParams.get("v") ?? "processed";
   const page = Math.max(1, parseInt(req.nextUrl.searchParams.get("page") ?? "1", 10) || 1);

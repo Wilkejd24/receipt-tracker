@@ -2,13 +2,14 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { accounts } from "@/db/schema";
 import type { ParsedAccount } from "./accounts-import";
+import { orgIdOf } from "./org";
 import { newId } from "./expenses";
 
 const num = (s: string) => parseFloat(s);
 
 /** Accounts for one year's chart (or all years when `year` is omitted), in numeric order. */
 export function listAccounts(userId: string, includeArchived = true, year?: number) {
-  const conds = [eq(accounts.userId, userId)];
+  const conds = [eq(accounts.orgId, orgIdOf(userId))];
   if (!includeArchived) conds.push(isNull(accounts.archivedAt));
   if (year !== undefined) conds.push(eq(accounts.chartYear, year));
   const rows = getDb().select().from(accounts).where(and(...conds)).orderBy(asc(accounts.sort), asc(accounts.createdAt)).all();
@@ -19,7 +20,7 @@ export function listChartYears(userId: string): { year: number; total: number; a
   const rows = getDb()
     .select({ year: accounts.chartYear, total: sql<number>`count(*)`, active: sql<number>`sum(case when ${accounts.archivedAt} is null then 1 else 0 end)` })
     .from(accounts)
-    .where(eq(accounts.userId, userId))
+    .where(eq(accounts.orgId, orgIdOf(userId)))
     .groupBy(accounts.chartYear)
     .all();
   return rows.sort((a, b) => b.year - a.year);
@@ -29,16 +30,16 @@ export function createAccount(userId: string, number: string, name: string, grou
   const n = number.trim();
   const nm = name.trim();
   if (!n || !nm) return { error: "Both a number and a name are required." } as const;
-  const dup = getDb().select({ id: accounts.id }).from(accounts).where(and(eq(accounts.userId, userId), eq(accounts.chartYear, year), eq(accounts.number, n))).get();
+  const dup = getDb().select({ id: accounts.id }).from(accounts).where(and(eq(accounts.orgId, orgIdOf(userId)), eq(accounts.chartYear, year), eq(accounts.number, n))).get();
   if (dup) return { error: `Account ${n} already exists in the ${year} chart.` } as const;
   const id = newId();
-  getDb().insert(accounts).values({ id, userId, chartYear: year, number: n, name: nm, groupName: group }).run();
+  getDb().insert(accounts).values({ id, userId, orgId: orgIdOf(userId), chartYear: year, number: n, name: nm, groupName: group }).run();
   return { id } as const;
 }
 
 export function updateAccount(userId: string, id: string, patch: { number?: string; name?: string; archived?: boolean }) {
   const db = getDb();
-  const cur = db.select().from(accounts).where(and(eq(accounts.id, id), eq(accounts.userId, userId))).get();
+  const cur = db.select().from(accounts).where(and(eq(accounts.id, id), eq(accounts.orgId, orgIdOf(userId)))).get();
   if (!cur) return { error: "Not found" } as const;
   const set: Partial<typeof accounts.$inferInsert> = {};
   if (patch.name !== undefined) {
@@ -48,7 +49,7 @@ export function updateAccount(userId: string, id: string, patch: { number?: stri
   if (patch.number !== undefined && patch.number.trim() !== cur.number) {
     const n = patch.number.trim();
     if (!n) return { error: "Number can't be empty." } as const;
-    const dup = db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.userId, userId), eq(accounts.chartYear, cur.chartYear), eq(accounts.number, n))).get();
+    const dup = db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.orgId, orgIdOf(userId)), eq(accounts.chartYear, cur.chartYear), eq(accounts.number, n))).get();
     if (dup) return { error: `Account ${n} already exists in the ${cur.chartYear} chart.` } as const;
     set.number = n;
   }
@@ -91,7 +92,7 @@ export function applyImport(userId: string, parsed: ParsedAccount[], year: numbe
   const ts = new Date().toISOString();
   db.transaction((tx) => {
     plan.fresh.forEach((p, i) =>
-      tx.insert(accounts).values({ id: newId(), userId, chartYear: year, number: p.number, name: p.name, groupName: p.group, sort: base + i }).run(),
+      tx.insert(accounts).values({ id: newId(), userId, orgId: orgIdOf(userId), chartYear: year, number: p.number, name: p.name, groupName: p.group, sort: base + i }).run(),
     );
     if (mode === "replace") {
       for (const p of parsed) {
@@ -118,7 +119,7 @@ export function copyYear(userId: string, fromYear: number, toYear: number) {
   if (src.length === 0) return { error: `There is no ${fromYear} chart to copy.` } as const;
   db.transaction((tx) => {
     src.forEach((a, i) =>
-      tx.insert(accounts).values({ id: newId(), userId, chartYear: toYear, number: a.number, name: a.name, groupName: a.groupName, sort: i }).run(),
+      tx.insert(accounts).values({ id: newId(), userId, orgId: orgIdOf(userId), chartYear: toYear, number: a.number, name: a.name, groupName: a.groupName, sort: i }).run(),
     );
   });
   return { copied: src.length } as const;

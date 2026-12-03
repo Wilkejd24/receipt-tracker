@@ -20,7 +20,7 @@ export const maxDuration = 300;
 export async function GET(req: NextRequest, { params }: { params: Promise<{ kind: string }> }) {
   const { kind } = await params;
   if (!["packet", "csv", "xlsx"].includes(kind)) return NextResponse.json({ error: "Unknown export" }, { status: 404 });
-  const userId = currentUserId();
+  const userId = await currentUserId();
   const q = req.nextUrl.searchParams;
   const filter = parseFilter(q);
   const sort = parseSort(q.get("sort") ?? "date_asc");

@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ kind: string }> }) {
   const { kind } = await params;
   if (!["report", "csv", "xlsx"].includes(kind)) return NextResponse.json({ error: "Unknown export" }, { status: 404 });
-  const userId = currentUserId();
+  const userId = await currentUserId();
   const q = req.nextUrl.searchParams;
   const from = isDate(q.get("from")) ? q.get("from")! : undefined;
   const to = isDate(q.get("to")) ? q.get("to")! : undefined;

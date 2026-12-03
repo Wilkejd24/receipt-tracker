@@ -5,14 +5,14 @@ import { getSettings, updateSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
-export function GET() {
-  return NextResponse.json({ settings: getSettings(currentUserId()) });
+export async function GET() {
+  return NextResponse.json({ settings: getSettings(await currentUserId()) });
 }
 
 const body = z.object({ displayName: z.string().max(200).optional(), roleTitle: z.string().max(200).optional(), defaultReimbursable: z.boolean().optional() });
 export async function PUT(req: NextRequest) {
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
-  updateSettings(currentUserId(), p.data);
+  updateSettings(await currentUserId(), p.data);
   return NextResponse.json({ ok: true });
 }

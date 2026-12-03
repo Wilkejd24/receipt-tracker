@@ -1,7 +1,8 @@
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { getDb } from "@/db";
-import { frequentTrips, mileageRates, mileageTrips, settings } from "@/db/schema";
+import { frequentTrips, mileageRates, mileageTrips, organizations } from "@/db/schema";
 import { newId } from "./expenses";
+import { orgIdOf } from "./org";
 
 /**
  * Mileage rules
@@ -74,7 +75,7 @@ export const tripCents = (t: Pick<TripView, "totalMilesX100" | "rateX10000">) =>
 
 // ---------- rates ----------
 export function listRates(userId: string): Rate[] {
-  return getDb().select().from(mileageRates).where(eq(mileageRates.userId, userId)).orderBy(desc(mileageRates.effectiveFrom)).all();
+  return getDb().select().from(mileageRates).where(eq(mileageRates.orgId, orgIdOf(userId))).orderBy(desc(mileageRates.effectiveFrom)).all();
 }
 
 export function saveRate(userId: string, input: { id?: string; from: string; to: string | null; rate: string }): { ok: true; id: string } | { error: string } {
@@ -90,18 +91,18 @@ export function saveRate(userId: string, input: { id?: string; from: string; to:
   }
   const values = { effectiveFrom: input.from, effectiveTo: input.to, rateX10000: rate };
   if (input.id) {
-    const res = getDb().update(mileageRates).set(values).where(and(eq(mileageRates.id, input.id), eq(mileageRates.userId, userId))).run();
+    const res = getDb().update(mileageRates).set(values).where(and(eq(mileageRates.id, input.id), eq(mileageRates.orgId, orgIdOf(userId)))).run();
     if (res.changes === 0) return { error: "Rate not found." };
     confirmRateChecked(userId);
     return { ok: true, id: input.id };
   }
   const id = newId();
-  getDb().insert(mileageRates).values({ id, userId, ...values }).run();
+  getDb().insert(mileageRates).values({ id, userId, orgId: orgIdOf(userId), ...values }).run();
   confirmRateChecked(userId);
   return { ok: true, id };
 }
 export function removeRate(userId: string, id: string) {
-  getDb().delete(mileageRates).where(and(eq(mileageRates.id, id), eq(mileageRates.userId, userId))).run();
+  getDb().delete(mileageRates).where(and(eq(mileageRates.id, id), eq(mileageRates.orgId, orgIdOf(userId)))).run();
 }
 
 // ---------- trips ----------
@@ -205,19 +206,17 @@ export function rateReminder(checkedAt: string | null, hasRates: boolean, today:
 export const todayIso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export function getRateCheckedAt(userId: string): string | null {
-  return getDb().select({ v: settings.mileageRateCheckedAt }).from(settings).where(eq(settings.userId, userId)).get()?.v ?? null;
+  return getDb().select({ v: organizations.mileageRateCheckedAt }).from(organizations).where(eq(organizations.id, orgIdOf(userId))).get()?.v ?? null;
 }
 export function confirmRateChecked(userId: string, today = todayIso()) {
-  getDb().insert(settings).values({ userId }).onConflictDoNothing().run();
-  getDb().update(settings).set({ mileageRateCheckedAt: today }).where(eq(settings.userId, userId)).run();
+  getDb().update(organizations).set({ mileageRateCheckedAt: today }).where(eq(organizations.id, orgIdOf(userId))).run();
 }
 
 export function getCheckMonths(userId: string): number {
-  return getDb().select({ v: settings.mileageCheckMonths }).from(settings).where(eq(settings.userId, userId)).get()?.v ?? DEFAULT_CHECK_MONTHS;
+  return getDb().select({ v: organizations.mileageCheckMonths }).from(organizations).where(eq(organizations.id, orgIdOf(userId))).get()?.v ?? DEFAULT_CHECK_MONTHS;
 }
 export function setCheckMonths(userId: string, months: number): { ok: true } | { error: string } {
   if (!(CHECK_MONTH_CHOICES as readonly number[]).includes(months)) return { error: "Choose 1, 3 or 6 months." };
-  getDb().insert(settings).values({ userId }).onConflictDoNothing().run();
-  getDb().update(settings).set({ mileageCheckMonths: months }).where(eq(settings.userId, userId)).run();
+  getDb().update(organizations).set({ mileageCheckMonths: months }).where(eq(organizations.id, orgIdOf(userId))).run();
   return { ok: true };
 }

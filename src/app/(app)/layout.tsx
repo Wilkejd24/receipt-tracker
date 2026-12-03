@@ -1,10 +1,16 @@
+import { redirect } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
+import { currentUser } from "@/lib/api";
 import { storageStatus } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const storage = storageStatus();
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  // Re-check against the database on every page: a removed or disabled person, or one whose password was
+  // changed elsewhere, is sent to sign in again.
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const storage = user.role === "admin" ? storageStatus() : { risk: false, message: "" };
   return (
     <div className="mx-auto max-w-xl px-4 pb-28 pt-6">
       {storage.risk && (

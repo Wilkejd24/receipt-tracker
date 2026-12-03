@@ -5,7 +5,7 @@ interface Rate { id: string; effectiveFrom: string; effectiveTo: string | null; 
 const rateText = (x: number) => { let s = (x / 10000).toFixed(4); while (s.endsWith("0") && /\.\d{3,}$/.test(s)) s = s.slice(0, -1); return s; };
 const empty = { id: "", from: "", to: "", rate: "" };
 
-export default function MileageRates() {
+export default function MileageRates({ readOnly = false }: { readOnly?: boolean }) {
   const [rates, setRates] = useState<Rate[]>([]);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [irsUrl, setIrsUrl] = useState("");
@@ -35,8 +35,10 @@ export default function MileageRates() {
 
   return (
     <div className="space-y-4">
-      <p className="text-slate-600">The reimbursement rate in dollars per mile. Each trip uses the rate in effect on its date, so when the IRS changes the rate, add the new one starting that day.</p>
-      <div className="card space-y-2">
+      <p className="text-slate-600">{readOnly
+        ? "The reimbursement rate in dollars per mile, set by your admin. Each trip uses the rate in effect on its date."
+        : "The reimbursement rate in dollars per mile. Each trip uses the rate in effect on its date, so when the IRS changes the rate, add the new one starting that day."}</p>
+      {!readOnly && <div className="card space-y-2">
         <p className="text-sm">
           <b>Checked against the IRS:</b> {checkedAt ?? "not yet"}. The IRS usually sets the new rate in December and can change it mid-year, so the Mileage screen reminds you every December and January, and on the schedule below.
         </p>
@@ -53,20 +55,20 @@ export default function MileageRates() {
           {irsUrl && <a href={irsUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">See the IRS rate ↗</a>}
           {rates.length > 0 && <button className="btn btn-secondary btn-sm" onClick={async () => { await fetch("/api/mileage/rates/confirm", { method: "POST" }); load(); }}>My rate is current</button>}
         </div>
-      </div>
+      </div>}
       <ul className="list">
         {rates.length === 0 && <li className="p-4 text-slate-500">No rates yet.</li>}
         {rates.map((r) => (
           <li key={r.id} className="flex items-center justify-between p-4">
             <div><b>${rateText(r.rateX10000)}</b> per mile<div className="text-sm text-slate-500">from {r.effectiveFrom} {r.effectiveTo ? `to ${r.effectiveTo}` : "· no end date"}</div></div>
-            <div className="flex gap-1">
+            {!readOnly && <div className="flex gap-1">
               <button className="btn btn-ghost btn-sm text-brand" onClick={() => setForm({ id: r.id, from: r.effectiveFrom, to: r.effectiveTo ?? "", rate: rateText(r.rateX10000) })}>Edit</button>
               <button className="btn btn-ghost btn-sm text-red-700" onClick={() => drop(r)}>Remove</button>
-            </div>
+            </div>}
           </li>
         ))}
       </ul>
-      <div className="card space-y-3">
+      {!readOnly && <div className="card space-y-3">
         <h2 className="font-semibold">{form.id ? "Edit rate" : "Add a rate"}</h2>
         <div><label className="label" htmlFor="r-rate">Dollars per mile</label><input id="r-rate" inputMode="decimal" className="field" placeholder="0.70" value={form.rate} onChange={(e) => setForm((f) => ({ ...f, rate: e.target.value }))} /></div>
         <div className="grid grid-cols-2 gap-3">
@@ -78,7 +80,7 @@ export default function MileageRates() {
           <button onClick={save} className="btn btn-primary flex-1">{form.id ? "Save rate" : "Add rate"}</button>
           {form.id && <button onClick={() => { setForm(empty); setMsg(null); }} className="btn btn-secondary">Cancel</button>}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

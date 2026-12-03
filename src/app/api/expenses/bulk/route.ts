@@ -18,7 +18,7 @@ const body = z.object({
 export async function POST(req: NextRequest) {
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
-  const userId = currentUserId();
+  const userId = await currentUserId();
   const list = queryExpenses(userId, parseFilter(new URLSearchParams(p.data.query)));
   if (list.length !== p.data.expectedCount) {
     return NextResponse.json({ error: `The list changed (now ${list.length} expenses). Reload and try again.` }, { status: 409 });

@@ -9,3 +9,24 @@ export async function checkPassword(input: string, configured: string): Promise<
   const b = crypto.createHash("sha256").update(configured).digest();
   return crypto.timingSafeEqual(a, b);
 }
+
+export const MIN_PASSWORD = 8;
+
+export function hashPassword(pw: string): Promise<string> {
+  return bcrypt.hash(pw, 11);
+}
+
+/** Returns a message if the password isn't acceptable, else null. */
+export function passwordProblem(pw: string, email?: string | null): string | null {
+  if (pw.length < MIN_PASSWORD) return `Use at least ${MIN_PASSWORD} characters.`;
+  if (pw.length > 200) return "That password is too long.";
+  if (email && pw.toLowerCase() === email.toLowerCase()) return "The password can't be your email address.";
+  return null;
+}
+
+// A real hash to compare against when the email is unknown, so timing doesn't reveal which emails exist.
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 11);
+export async function verifyUserPassword(pw: string, hash: string | null): Promise<boolean> {
+  const ok = await bcrypt.compare(pw, hash ?? DUMMY_HASH);
+  return hash ? ok : false;
+}

@@ -11,7 +11,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const q = req.nextUrl.searchParams;
   const total = q.get("total");
-  const s = await getSuggestions(currentUserId(), id, {
+  const s = await getSuggestions(await currentUserId(), id, {
     vendor: q.get("vendor") ?? undefined,
     name: q.get("name") ?? undefined,
     date: q.get("date") ?? undefined,
