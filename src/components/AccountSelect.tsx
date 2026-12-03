@@ -69,7 +69,7 @@ export default function AccountSelect({
               enterKeyHint="search"
               aria-label="Search accounts" className="field"
             />
-            <button type="button" onClick={() => { setOpen(false); setQ(""); }} className="btn btn-ghost !text-blue-600 shrink-0">Cancel</button>
+            <button type="button" onClick={() => { setOpen(false); setQ(""); }} className="btn btn-ghost !text-brand shrink-0">Cancel</button>
           </div>
           <ul className="flex-1 divide-y overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
             {clearLabel && !q && (
@@ -86,7 +86,7 @@ export default function AccountSelect({
                   type="button"
                   onClick={() => pick(a.id)}
                   aria-current={a.id === value || undefined}
-                  className={`min-h-[48px] w-full px-4 py-3 text-left hover:bg-slate-50 ${a.id === value ? "bg-blue-50" : ""}`}
+                  className={`min-h-[48px] w-full px-4 py-3 text-left hover:bg-slate-50 ${a.id === value ? "bg-peach-100" : ""}`}
                 >
                   <span className="block"><span className="font-mono text-sm text-slate-500">{a.number}</span> {a.name}{a.archivedAt ? " (archived)" : ""}</span>
                   {!grouped && a.groupName && <span className="block truncate text-xs text-slate-500">{a.groupName}</span>}

@@ -25,11 +25,11 @@ export default function Home() {
         <section aria-label="Summary" className="grid grid-cols-2 gap-3">
           <div className="card">
             <p className="text-sm text-slate-500">Awaiting reimbursement</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">{formatCents(owedCents)}</p>
+            <p className="mt-1 text-2xl font-extrabold tabular-nums">{formatCents(owedCents)}</p>
           </div>
           <div className="card">
             <p className="text-sm text-slate-500">Not yet submitted</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">{toSubmit}</p>
+            <p className="mt-1 text-2xl font-extrabold tabular-nums">{toSubmit}</p>
           </div>
         </section>
       )}
@@ -37,7 +37,7 @@ export default function Home() {
       <section aria-labelledby="recent" className="space-y-2">
         <div className="flex items-baseline justify-between">
           <h2 id="recent" className="font-semibold">Recent</h2>
-          {rows.length > 0 && <Link href="/expenses" className="text-sm font-medium text-blue-600">View all</Link>}
+          {rows.length > 0 && <Link href="/expenses" className="text-sm font-medium text-brand">View all</Link>}
         </div>
         {recent.length === 0 ? (
           <div className="card py-8 text-center">

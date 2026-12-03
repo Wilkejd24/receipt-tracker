@@ -23,9 +23,9 @@ export default function BottomNav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-medium transition ${active ? "text-blue-600" : "text-slate-500 hover:text-slate-800"}`}
+                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-medium transition ${active ? "text-brand" : "text-slate-500 hover:text-slate-800"}`}
               >
-                <span className={`rounded-full px-4 py-0.5 ${active ? "bg-blue-50" : ""}`}><Icon /></span>
+                <span className={`rounded-full px-4 py-0.5 ${active ? "bg-peach-100" : ""}`}><Icon /></span>
                 {label}
               </Link>
             </li>

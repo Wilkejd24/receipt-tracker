@@ -215,7 +215,7 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
             <ZoomImage key={f.id} src={`/api/files/${f.id}`} alt="Receipt" />
           ),
         )}
-        <label className="flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-slate-300 p-3 text-center text-sm font-medium text-slate-600 transition hover:border-blue-400 hover:bg-blue-50 focus-within:ring-2 focus-within:ring-blue-600/30">
+        <label className="flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-slate-300 p-3 text-center text-sm font-medium text-slate-600 transition hover:border-peach-400 hover:bg-peach-50 focus-within:ring-2 focus-within:ring-ink/20">
           {uploading ? "Uploading…" : "+ Add another photo or page"}
           <input type="file" multiple accept="image/*,.heic,.heif,application/pdf" className="hidden" onChange={(e) => addFiles(e.target.files)} />
         </label>
@@ -268,7 +268,7 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
         <textarea id="f-purpose" rows={3} className={input} value={form.purpose} onChange={(e) => set("purpose", e.target.value)} placeholder="Who was it for and why?" /></div>
       <label className="card flex min-h-[56px] cursor-pointer items-center justify-between !py-3">
         <span className="text-base font-medium">Reimbursable</span>
-        <input type="checkbox" className="h-6 w-6 accent-blue-600" checked={form.reimbursable} onChange={(e) => set("reimbursable", e.target.checked)} />
+        <input type="checkbox" className="h-6 w-6 accent-ink" checked={form.reimbursable} onChange={(e) => set("reimbursable", e.target.checked)} />
       </label>
       <div><label htmlFor="f-status" className={label}>Status</label>
         <select id="f-status" className={input} value={form.status} onChange={(e) => set("status", e.target.value as Exp["status"])}>

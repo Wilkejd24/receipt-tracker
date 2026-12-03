@@ -95,7 +95,7 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); go(draft); }}>
         <input aria-label="Search expenses" className={input} type="search" placeholder="Search name, vendor, notes…" value={draft.q} onChange={(e) => set("q", e.target.value)} />
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-          className={`btn btn-sm !min-h-[48px] shrink-0 ring-1 ring-inset ${activeCount ? "bg-blue-50 text-blue-700 ring-blue-200" : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-50"}`}>
+          className={`btn btn-sm !min-h-[48px] shrink-0 ring-1 ring-inset ${activeCount ? "bg-peach-100 text-brand ring-peach-300" : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-50"}`}>
           Filters{activeCount ? ` (${activeCount})` : ""}
         </button>
       </form>
@@ -150,8 +150,8 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
       <div className="flex items-center justify-between text-sm text-slate-600">
         <span><b>{count}</b> expense{count === 1 ? "" : "s"} · <b>{totalLabel}</b></span>
         <span className="flex gap-1">
-          {activeCount > 0 && <button onClick={saveCurrent} className="btn btn-ghost btn-sm !text-blue-600">Save filter</button>}
-          <button disabled={count === 0} onClick={() => setExportOpen((o) => !o)} className="btn btn-ghost btn-sm !text-blue-600">Export / actions</button>
+          {activeCount > 0 && <button onClick={saveCurrent} className="btn btn-ghost btn-sm !text-brand">Save filter</button>}
+          <button disabled={count === 0} onClick={() => setExportOpen((o) => !o)} className="btn btn-ghost btn-sm !text-brand">Export / actions</button>
         </span>
       </div>
 
@@ -160,11 +160,11 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
           <section className="space-y-2">
             <h3 className="font-semibold">Print packet (PDF)</h3>
             <p className="text-sm text-slate-600">One Letter page per receipt for the {count} expenses shown, account and name at the top.</p>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-blue-600" checked={summary} onChange={(e) => setSummary(e.target.checked)} />Include summary page</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={summary} onChange={(e) => setSummary(e.target.checked)} />Include summary page</label>
             <select aria-label="Order" className={input} value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)}>
               <option value="date_asc">Order by date</option><option value="account">Group by account</option>
             </select>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-blue-600" checked={markSubmitted} onChange={(e) => setMarkSubmitted(e.target.checked)} />Also mark these as submitted</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={markSubmitted} onChange={(e) => setMarkSubmitted(e.target.checked)} />Also mark these as submitted</label>
             <button onClick={() => download("packet")} className="btn btn-primary w-full">Create PDF</button>
           </section>
           <section className="space-y-2 border-t pt-3">

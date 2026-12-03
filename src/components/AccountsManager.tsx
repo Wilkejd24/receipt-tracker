@@ -107,15 +107,15 @@ export default function AccountsManager() {
           {yearList.map((y) => (
             <button key={y} onClick={() => { setYear(y); setPreview(null); setFilter(""); }}
               aria-pressed={y === year}
-              className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition ${y === year ? "bg-blue-600 text-white" : "bg-white ring-1 ring-slate-300 hover:bg-slate-50"}`}>{y}</button>
+              className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition ${y === year ? "bg-ink text-white" : "bg-white ring-1 ring-slate-300 hover:bg-slate-50"}`}>{y}</button>
           ))}
-          <button onClick={() => { setAddingYear((v) => !v); setNewYear(String((latest ?? new Date().getFullYear()) + 1)); }} className="min-h-[44px] rounded-full px-4 py-2 text-sm font-medium text-blue-600 ring-1 ring-blue-200 hover:bg-blue-50">+ Add year</button>
+          <button onClick={() => { setAddingYear((v) => !v); setNewYear(String((latest ?? new Date().getFullYear()) + 1)); }} className="min-h-[44px] rounded-full px-4 py-2 text-sm font-medium text-brand ring-1 ring-peach-300 hover:bg-peach-50">+ Add year</button>
         </div>
         {addingYear && (
           <div className="space-y-2 rounded-lg bg-slate-50 p-3">
             <input aria-label="Year" className={`${input} !w-32`} inputMode="numeric" value={newYear} onChange={(e) => setNewYear(e.target.value)} />
             {latest && (
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-blue-600" checked={copyFrom} onChange={(e) => setCopyFrom(e.target.checked)} />Start from a copy of the {latest} chart</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={copyFrom} onChange={(e) => setCopyFrom(e.target.checked)} />Start from a copy of the {latest} chart</label>
             )}
             <button onClick={createYear} className="btn btn-primary btn-sm">Create year</button>
           </div>
@@ -184,7 +184,7 @@ export default function AccountsManager() {
         <section className="space-y-3">
           <div className="flex items-center gap-3">
             <input aria-label="Search accounts" className={input} placeholder={`Search ${info?.active ?? 0} accounts in ${year}`} value={filter} onChange={(e) => setFilter(e.target.value)} />
-            <label className="flex min-h-[44px] shrink-0 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-blue-600" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Archived</label>
+            <label className="flex min-h-[44px] shrink-0 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Archived</label>
           </div>
           <ul className="list">
             {shown.map((a) => (
@@ -202,7 +202,7 @@ export default function AccountsManager() {
                       {a.groupName && <p className="truncate text-xs text-slate-500">{a.groupName}</p>}
                     </div>
                     <div className="flex shrink-0 gap-1">
-                      <button className="btn btn-ghost btn-sm !text-blue-600" onClick={() => { setEditing(a.id); setEditName(a.name); }}>Rename</button>
+                      <button className="btn btn-ghost btn-sm !text-brand" onClick={() => { setEditing(a.id); setEditName(a.name); }}>Rename</button>
                       <button className="btn btn-ghost btn-sm" onClick={() => patch(a.id, { archived: !a.archivedAt })}>{a.archivedAt ? "Restore" : "Archive"}</button>
                     </div>
                   </div>

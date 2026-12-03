@@ -54,7 +54,7 @@ export default function AccountPicker(props: {
                 type="button"
                 onClick={() => onChange([{ accountId: s.accountId, amount: "" }])}
                 aria-pressed={on}
-                className={`min-h-[44px] rounded-full px-4 py-2 text-left text-sm transition ${on ? "bg-blue-600 font-medium text-white" : "bg-white ring-1 ring-slate-300 hover:bg-slate-50"}`}
+                className={`min-h-[44px] rounded-full px-4 py-2 text-left text-sm transition ${on ? "bg-ink font-medium text-white" : "bg-white ring-1 ring-slate-300 hover:bg-slate-50"}`}
               >
                 {i === 0 && <span className="mr-1 text-xs opacity-80">Best:</span>}
                 {s.number} {s.name}
@@ -85,7 +85,7 @@ export default function AccountPicker(props: {
       ))}
 
       {split && (
-        <p role="status" className={`text-sm ${diff === 0 && totalC > 0 ? "text-green-700" : "text-amber-700"}`}>
+        <p role="status" className={`text-sm ${diff === 0 && totalC > 0 ? "text-brand" : "text-amber-700"}`}>
           {totalC === 0
             ? "Enter the total above to split it."
             : diff === 0
@@ -98,7 +98,7 @@ export default function AccountPicker(props: {
       <div className="flex gap-2 text-sm">
         <button
           type="button"
-          className="btn btn-ghost btn-sm !text-blue-600"
+          className="btn btn-ghost btn-sm !text-brand"
           onClick={() => onChange([...(allocs.length === 1 ? [{ accountId: allocs[0].accountId, amount: "" }] : allocs), { accountId: "", amount: "" }])}
         >
           {split ? "+ Add another part" : "Split across accounts"}

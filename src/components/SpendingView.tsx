@@ -8,7 +8,7 @@ import { colorFor, describeRange, pieSlices, type Spending } from "@/lib/spendin
 import { ChevronIcon } from "./Icons";
 
 // The validated categorical palette, in its fixed order. Other = neutral gray.
-const COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+const COLORS = ["#1a7f56", "#f47230", "#257de0", "#f2a600", "#ee7fac", "#6a4ce2", "#00b894", "#ec4647"];
 const OTHER = "#9ca3af";
 const swatch = (c: number | "other") => (c === "other" ? OTHER : COLORS[c]);
 
@@ -108,12 +108,12 @@ export default function SpendingView({ data, preset, from, to }: { data: Spendin
                 {selected ? (
                   <>
                     <span className="line-clamp-2 text-xs text-slate-500">{selected.number ? `${selected.number} ${selected.name}` : selected.name}</span>
-                    <span className="text-xl font-bold tabular-nums">{formatCents(selected.totalCents)}</span>
+                    <span className="text-xl font-extrabold tabular-nums">{formatCents(selected.totalCents)}</span>
                   </>
                 ) : (
                   <>
                     <span className="text-xs text-slate-500">Total spent</span>
-                    <span className="text-xl font-bold tabular-nums">{formatCents(data.totalCents)}</span>
+                    <span className="text-xl font-extrabold tabular-nums">{formatCents(data.totalCents)}</span>
                     <span className="text-xs text-slate-500">{data.expenseCount} expense{data.expenseCount === 1 ? "" : "s"}</span>
                   </>
                 )}

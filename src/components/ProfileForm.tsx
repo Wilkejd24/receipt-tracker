@@ -42,7 +42,7 @@ export default function ProfileForm() {
       </div>
       <div className="flex items-center gap-3">
         <button disabled={saving} className="btn btn-primary btn-sm">{saving ? "Saving…" : "Save"}</button>
-        <span role="status" className={`text-sm ${msg?.ok === false ? "text-red-700" : "text-green-700"}`}>{msg?.text}</span>
+        <span role="status" className={`text-sm ${msg?.ok === false ? "text-red-700" : "text-brand"}`}>{msg?.text}</span>
       </div>
     </form>
   );

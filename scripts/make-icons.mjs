@@ -6,13 +6,13 @@ import fs from "node:fs";
 const svg = (pad) => {
   const s = 512, inner = s - 2 * pad, k = inner / 512;
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
-  <rect width="${s}" height="${s}" fill="#1d4ed8"/>
+  <rect width="${s}" height="${s}" fill="#111111"/>
   <g transform="translate(${pad} ${pad}) scale(${k})">
     <path d="M128 64h256v344l-32-24-32 24-32-24-32 24-32-24-32 24-32-24-32 24z" fill="#ffffff"/>
-    <rect x="176" y="128" width="160" height="22" rx="11" fill="#1d4ed8"/>
-    <rect x="176" y="184" width="160" height="22" rx="11" fill="#93a8f4"/>
-    <rect x="176" y="240" width="96" height="22" rx="11" fill="#93a8f4"/>
-    <path d="M176 318l24 24 48-52" fill="none" stroke="#16a34a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="176" y="128" width="160" height="22" rx="11" fill="#111111"/>
+    <rect x="176" y="184" width="160" height="22" rx="11" fill="#eec1a0"/>
+    <rect x="176" y="240" width="96" height="22" rx="11" fill="#eec1a0"/>
+    <path d="M176 318l24 24 48-52" fill="none" stroke="#1e6b4a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
   </g></svg>`);
 };
 fs.mkdirSync("public/icons", { recursive: true });

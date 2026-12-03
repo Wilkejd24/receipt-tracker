@@ -85,7 +85,7 @@ export default function TripSheet({ trip, frequent, lastDate, onClose, onSaved }
             <div><label className="label" htmlFor="m-to">To</label><input id="m-to" className="field" value={f.endLocation} onChange={(e) => set("endLocation", e.target.value)} /></div>
           </div>
         ) : (
-          <button className="text-sm text-blue-700 underline" onClick={() => setMore(true)}>Add from / to places</button>
+          <button className="text-sm text-brand underline" onClick={() => setMore(true)}>Add from / to places</button>
         )}
         {err && <p role="alert" className="alert alert-error">{err}</p>}
       </div>

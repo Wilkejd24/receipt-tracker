@@ -60,7 +60,7 @@ export default function MileageRates() {
           <li key={r.id} className="flex items-center justify-between p-4">
             <div><b>${rateText(r.rateX10000)}</b> per mile<div className="text-sm text-slate-500">from {r.effectiveFrom} {r.effectiveTo ? `to ${r.effectiveTo}` : "· no end date"}</div></div>
             <div className="flex gap-1">
-              <button className="btn btn-ghost btn-sm text-blue-700" onClick={() => setForm({ id: r.id, from: r.effectiveFrom, to: r.effectiveTo ?? "", rate: rateText(r.rateX10000) })}>Edit</button>
+              <button className="btn btn-ghost btn-sm text-brand" onClick={() => setForm({ id: r.id, from: r.effectiveFrom, to: r.effectiveTo ?? "", rate: rateText(r.rateX10000) })}>Edit</button>
               <button className="btn btn-ghost btn-sm text-red-700" onClick={() => drop(r)}>Remove</button>
             </div>
           </li>

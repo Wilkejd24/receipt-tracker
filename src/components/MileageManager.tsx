@@ -75,7 +75,7 @@ export default function MileageManager() {
       </div>
 
       <div className="card">
-        <div className="text-3xl font-bold">{formatCents(summary.cents)}</div>
+        <div className="text-3xl font-extrabold">{formatCents(summary.cents)}</div>
         <div className="text-sm text-slate-500">{miles(summary.totalMilesX100)} miles · {summary.trips} trip{summary.trips === 1 ? "" : "s"}</div>
         {summary.unrated > 0 && <p className="mt-2 text-sm text-red-700">{summary.unrated} trip{summary.unrated === 1 ? "" : "s"} with no rate set {summary.unrated === 1 ? "isn’t" : "aren’t"} counted.</p>}
         {summary.trips > 0 && (
