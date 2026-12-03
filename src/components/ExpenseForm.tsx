@@ -154,21 +154,25 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
     router.push("/expenses");
   }
 
-  if (!exp) return <p className="text-slate-500">Loading…</p>;
+  if (!exp) return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading">
+      <div className="skeleton h-8 w-48" /><div className="skeleton h-56" /><div className="skeleton h-12" /><div className="skeleton h-12" />
+    </div>
+  );
 
   const low = (field: string, empty: boolean) => {
     if (exp.extractionStatus !== "ok") return false;
     return empty || exp.fieldConfidence?.[field] === "low" || exp.fieldConfidence?.[field] === "medium";
   };
   const ring = (field: string, empty: boolean) =>
-    low(field, empty) && !touched.current.has(field === "payment_method" ? "paymentMethod" : field) ? "border-amber-400 bg-amber-50" : "border-slate-300 bg-white";
-  const input = "w-full rounded-lg border px-3 py-3 text-base";
-  const label = "mb-1 block text-sm font-medium text-slate-600";
+    low(field, empty) && !touched.current.has(field === "payment_method" ? "paymentMethod" : field) ? "field-flag" : "";
+  const input = "field";
+  const label = "label";
   const pending = exp.extractionStatus === "pending";
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold">{mode === "review" ? "Review receipt" : "Edit expense"}</h1>
+      <h1 className="page-title">{mode === "review" ? "Review receipt" : "Edit expense"}</h1>
 
       <div className="space-y-3">
         {exp.files.map((f) =>
@@ -180,82 +184,82 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
             <ZoomImage key={f.id} src={`/api/files/${f.id}`} alt="Receipt" />
           ),
         )}
-        <label className="block cursor-pointer rounded-lg border border-dashed border-slate-300 p-3 text-center text-sm text-slate-600">
+        <label className="flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-slate-300 p-3 text-center text-sm font-medium text-slate-600 transition hover:border-blue-400 hover:bg-blue-50 focus-within:ring-2 focus-within:ring-blue-600/30">
           {uploading ? "Uploading…" : "+ Add another photo or page"}
           <input type="file" multiple accept="image/*,.heic,.heif,application/pdf" className="hidden" onChange={(e) => addFiles(e.target.files)} />
         </label>
       </div>
 
-      {pending && <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">Reading receipt… you can start filling in fields.</p>}
+      {pending && <p role="status" className="alert alert-info">Reading receipt… you can start filling in fields.</p>}
       {exp.extractionStatus === "failed" && (
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          Couldn’t read this receipt automatically. Fill it in yourself, or <button className="underline" onClick={reread}>try again</button>.
+        <p role="alert" className="alert alert-error">
+          Couldn’t read this receipt automatically. Fill it in yourself, or <button className="font-semibold underline" onClick={reread}>try again</button>.
           {exp.extractionError && <span className="mt-1 block break-words text-xs text-red-700">Reason: {exp.extractionError}</span>}
         </p>
       )}
       {exp.extractionStatus === "skipped" && (
-        <p className="rounded-lg bg-slate-100 p-3 text-sm text-slate-600">Automatic reading is off (no API key). Fill in the fields below.</p>
+        <p className="alert alert-neutral">Automatic reading is off (no API key). Fill in the fields below.</p>
       )}
       {exp.flags?.totalsMismatch && (
-        <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">
+        <p role="alert" className="alert alert-warn">
           Check the amounts: line items + tax + tip are off from the total by {fmt(Math.abs(exp.flags.totalsDiffCents ?? 0))}. Nothing was changed.
         </p>
       )}
       {dups.length > 0 && (
-        <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">
+        <p role="alert" className="alert alert-warn">
           Possible duplicate: you already have “{dups[0].name}” with the same vendor, date and total.
         </p>
       )}
-      {exp.extractionStatus === "ok" && <p className="text-xs text-slate-500">Highlighted fields are low-confidence or missing — please check them.</p>}
+      {exp.extractionStatus === "ok" && <p className="hint">Highlighted fields are low-confidence or missing — please check them.</p>}
 
-      <div><label className={label}>Expense name</label>
-        <input className={`${input} border-slate-300 bg-white`} value={form.name} onChange={(e) => set("name", e.target.value)} /></div>
-      <div><label className={label}>Vendor</label>
-        <input className={`${input} ${ring("vendor", !form.vendor)}`} value={form.vendor} onChange={(e) => set("vendor", e.target.value)} onBlur={vendorBlur} /></div>
+      <div><label htmlFor="f-name" className={label}>Expense name</label>
+        <input id="f-name" className={input} value={form.name} onChange={(e) => set("name", e.target.value)} /></div>
+      <div><label htmlFor="f-vendor" className={label}>Vendor</label>
+        <input id="f-vendor" className={`${input} ${ring("vendor", !form.vendor)}`} autoComplete="organization" value={form.vendor} onChange={(e) => set("vendor", e.target.value)} onBlur={vendorBlur} /></div>
       <div className="grid grid-cols-2 gap-3">
-        <div><label className={label}>Date</label>
-          <input type="date" className={`${input} ${ring("date", !form.date)}`} value={form.date} onChange={(e) => set("date", e.target.value)} /></div>
-        <div><label className={label}>Total ($)</label>
-          <input inputMode="decimal" className={`${input} ${ring("total", !form.total)}`} value={form.total} onChange={(e) => set("total", e.target.value)} /></div>
+        <div><label htmlFor="f-date" className={label}>Date</label>
+          <input id="f-date" type="date" className={`${input} ${ring("date", !form.date)}`} value={form.date} onChange={(e) => set("date", e.target.value)} /></div>
+        <div><label htmlFor="f-total" className={label}>Total ($)</label>
+          <input id="f-total" inputMode="decimal" className={`${input} ${ring("total", !form.total)}`} value={form.total} onChange={(e) => set("total", e.target.value)} /></div>
       </div>
       <AccountPicker
         accts={accts} sugg={sugg} loading={suggLoading} allocs={allocs} total={form.total}
         onChange={(a) => { allocTouched.current = true; setAllocs(a); }}
         input={input} label={label}
       />
-      <div><label className={label}>Payment method</label>
-        <input className={`${input} ${ring("payment_method", false)}`} value={form.paymentMethod} onChange={(e) => set("paymentMethod", e.target.value)} /></div>
-      <div><label className={label}>Business purpose / notes</label>
-        <textarea rows={3} className={`${input} border-slate-300 bg-white`} value={form.purpose} onChange={(e) => set("purpose", e.target.value)} placeholder="Who was it for and why?" /></div>
-      <div className="flex items-center justify-between rounded-lg bg-white px-3 py-3 ring-1 ring-slate-200">
-        <span className="text-base">Reimbursable</span>
-        <input type="checkbox" className="h-6 w-6" checked={form.reimbursable} onChange={(e) => set("reimbursable", e.target.checked)} />
-      </div>
-      <div><label className={label}>Status</label>
-        <select className={`${input} border-slate-300 bg-white`} value={form.status} onChange={(e) => set("status", e.target.value as Exp["status"])}>
+      <div><label htmlFor="f-pay" className={label}>Payment method</label>
+        <input id="f-pay" className={`${input} ${ring("payment_method", false)}`} value={form.paymentMethod} onChange={(e) => set("paymentMethod", e.target.value)} /></div>
+      <div><label htmlFor="f-purpose" className={label}>Business purpose / notes</label>
+        <textarea id="f-purpose" rows={3} className={input} value={form.purpose} onChange={(e) => set("purpose", e.target.value)} placeholder="Who was it for and why?" /></div>
+      <label className="card flex min-h-[56px] cursor-pointer items-center justify-between !py-3">
+        <span className="text-base font-medium">Reimbursable</span>
+        <input type="checkbox" className="h-6 w-6 accent-blue-600" checked={form.reimbursable} onChange={(e) => set("reimbursable", e.target.checked)} />
+      </label>
+      <div><label htmlFor="f-status" className={label}>Status</label>
+        <select id="f-status" className={input} value={form.status} onChange={(e) => set("status", e.target.value as Exp["status"])}>
           <option value="unsubmitted">Unsubmitted</option><option value="submitted">Submitted</option><option value="reimbursed">Reimbursed</option>
         </select></div>
 
       {exp.lineItems.length > 0 && (
-        <details className="rounded-lg bg-white p-3 ring-1 ring-slate-200">
-          <summary className="cursor-pointer text-sm font-medium">Line items ({exp.lineItems.length})</summary>
+        <details className="card">
+          <summary className="min-h-[24px] cursor-pointer text-sm font-medium">Line items ({exp.lineItems.length})</summary>
           <ul className="mt-2 divide-y text-sm">
             {exp.lineItems.map((li) => (
-              <li key={li.id} className="flex justify-between py-1"><span>{li.qty && li.qty !== 1 ? `${li.qty} × ` : ""}{li.description}</span><span>{fmt(li.amountCents)}</span></li>
+              <li key={li.id} className="flex justify-between gap-3 py-1.5"><span>{li.qty && li.qty !== 1 ? `${li.qty} × ` : ""}{li.description}</span><span className="tabular-nums">{fmt(li.amountCents)}</span></li>
             ))}
           </ul>
         </details>
       )}
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <div className="space-y-2">
-        <button onClick={save} disabled={saving} className="w-full rounded-xl bg-blue-600 py-4 text-lg font-semibold text-white disabled:opacity-50">
+      {error && <p role="alert" className="alert alert-error">{error}</p>}
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] -mx-4 space-y-1 border-t border-slate-200 bg-slate-50/95 px-4 pb-1 pt-3 backdrop-blur">
+        <button onClick={save} disabled={saving} className="btn btn-primary btn-lg">
           {saving ? "Saving…" : "Save"}
         </button>
         {(exp.extractionStatus === "ok" || exp.extractionStatus === "failed") && (
-          <button onClick={reread} className="w-full py-2 text-sm text-slate-600 underline">Re-read receipt with all pages</button>
+          <button onClick={reread} className="btn btn-ghost btn-sm w-full">Re-read receipt with all pages</button>
         )}
-        <button onClick={discard} className="w-full py-2 text-sm text-red-600">{mode === "review" ? "Discard" : "Delete expense"}</button>
+        <button onClick={discard} className="btn btn-sm w-full text-red-700 hover:bg-red-50">{mode === "review" ? "Discard" : "Delete expense"}</button>
       </div>
     </div>
   );

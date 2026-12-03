@@ -58,8 +58,8 @@ export default function AccountPicker(props: {
     return (
       <div>
         <label className={label}>Account / category</label>
-        <p className="rounded-lg bg-slate-100 p-3 text-sm text-slate-600">
-          No accounts yet. <a className="underline" href="/settings/accounts">Import your chart of accounts</a> in Settings.
+        <p className="alert alert-neutral">
+          No accounts yet. <a className="font-semibold underline" href="/settings/accounts">Import your chart of accounts</a> in Settings.
         </p>
       </div>
     );
@@ -68,7 +68,7 @@ export default function AccountPicker(props: {
   return (
     <div className="space-y-2">
       <label className={label}>Account / category</label>
-      {loading && sugg.length === 0 && <p className="text-xs text-slate-500">Finding likely accounts…</p>}
+      {loading && sugg.length === 0 && <p role="status" className="hint">Finding likely accounts…</p>}
       {!split && sugg.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {sugg.map((s, i) => {
@@ -78,7 +78,8 @@ export default function AccountPicker(props: {
                 key={s.accountId}
                 type="button"
                 onClick={() => onChange([{ accountId: s.accountId, amount: "" }])}
-                className={`rounded-full px-3 py-2 text-left text-sm ${on ? "bg-blue-600 text-white" : "bg-white ring-1 ring-slate-300"}`}
+                aria-pressed={on}
+                className={`min-h-[44px] rounded-full px-4 py-2 text-left text-sm transition ${on ? "bg-blue-600 font-medium text-white" : "bg-white ring-1 ring-slate-300 hover:bg-slate-50"}`}
               >
                 {i === 0 && <span className="mr-1 text-xs opacity-80">Best:</span>}
                 {s.number} {s.name}
@@ -87,11 +88,11 @@ export default function AccountPicker(props: {
           })}
         </div>
       )}
-      {!split && reason && <p className="text-xs text-slate-600">{reason}</p>}
+      {!split && reason && <p className="hint">{reason}</p>}
 
       {allocs.map((a, i) => (
         <div key={i} className="flex gap-2">
-          <select className={`${input} border-slate-300 bg-white`} value={a.accountId} onChange={(e) => set(i, { accountId: e.target.value })}>
+          <select aria-label="Account" className={input} value={a.accountId} onChange={(e) => set(i, { accountId: e.target.value })}>
             {options}
           </select>
           {split && (
@@ -100,18 +101,18 @@ export default function AccountPicker(props: {
                 inputMode="decimal"
                 placeholder="$"
                 aria-label="Amount"
-                className={`${input} w-28 border-slate-300 bg-white`}
+                className={`${input} !w-28`}
                 value={a.amount}
                 onChange={(e) => set(i, { amount: e.target.value })}
               />
-              <button type="button" aria-label="Drop this part" className="px-2 text-slate-500" onClick={() => dropPart(i)}>✕</button>
+              <button type="button" aria-label="Drop this part" className="btn btn-ghost !min-w-[44px] !px-2" onClick={() => dropPart(i)}>✕</button>
             </>
           )}
         </div>
       ))}
 
       {split && (
-        <p className={`text-sm ${diff === 0 && totalC > 0 ? "text-green-700" : "text-amber-700"}`}>
+        <p role="status" className={`text-sm ${diff === 0 && totalC > 0 ? "text-green-700" : "text-amber-700"}`}>
           {totalC === 0
             ? "Enter the total above to split it."
             : diff === 0
@@ -121,16 +122,16 @@ export default function AccountPicker(props: {
                 : `$${(-diff / 100).toFixed(2)} over the total`}
         </p>
       )}
-      <div className="flex gap-4 text-sm">
+      <div className="flex gap-2 text-sm">
         <button
           type="button"
-          className="text-blue-600 underline"
+          className="btn btn-ghost btn-sm !text-blue-600"
           onClick={() => onChange([...(allocs.length === 1 ? [{ accountId: allocs[0].accountId, amount: "" }] : allocs), { accountId: "", amount: "" }])}
         >
           {split ? "+ Add another part" : "Split across accounts"}
         </button>
         {split && (
-          <button type="button" className="text-slate-500 underline" onClick={() => onChange([{ accountId: allocs[0].accountId, amount: "" }])}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange([{ accountId: allocs[0].accountId, amount: "" }])}>
             Use one account
           </button>
         )}

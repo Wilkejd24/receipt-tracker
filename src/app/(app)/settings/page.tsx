@@ -1,6 +1,7 @@
 import Link from "next/link";
 import LogoutButton from "@/components/LogoutButton";
 import ProfileForm from "@/components/ProfileForm";
+import { ChevronIcon } from "@/components/Icons";
 import { authEnabled } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -8,15 +9,15 @@ export const dynamic = "force-dynamic";
 export default function Settings() {
   return (
     <main className="space-y-4">
-      <h1 className="text-2xl font-semibold">Settings</h1>
+      <h1 className="page-title">Settings</h1>
       <ProfileForm />
-      <Link href="/settings/accounts" className="block rounded-xl bg-white p-4 font-medium ring-1 ring-slate-200">
-        Chart of accounts →
+      <Link href="/settings/accounts" className="card flex min-h-[56px] items-center justify-between font-medium hover:bg-slate-50">
+        Chart of accounts <ChevronIcon />
       </Link>
       {authEnabled() ? (
         <LogoutButton />
       ) : (
-        <p className="rounded bg-amber-50 p-3 text-sm text-amber-800">
+        <p role="note" className="alert alert-warn">
           No password is set (APP_PASSWORD is empty). Only run this on a private network.
         </p>
       )}

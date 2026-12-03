@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CameraIcon, FileIcon, ImageIcon } from "./Icons";
 
 export default function AddReceiptButtons() {
   const router = useRouter();
@@ -27,22 +28,22 @@ export default function AddReceiptButtons() {
     }
   }
 
-  const btn = "w-full rounded-xl py-4 text-lg font-semibold disabled:opacity-50";
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" aria-busy={busy}>
       <input ref={cam} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => upload(e.target.files)} />
       <input ref={lib} type="file" accept="image/*" multiple className="hidden" onChange={(e) => upload(e.target.files)} />
       <input ref={file} type="file" accept="image/*,.heic,.heif,application/pdf" multiple className="hidden" onChange={(e) => upload(e.target.files)} />
-      <button disabled={busy} onClick={() => cam.current?.click()} className={`${btn} bg-blue-600 text-white`}>
-        {busy ? "Uploading…" : "Take photo"}
+      <button disabled={busy} onClick={() => cam.current?.click()} className="btn btn-primary btn-lg">
+        <CameraIcon /> {busy ? "Uploading…" : "Take photo"}
       </button>
-      <button disabled={busy} onClick={() => lib.current?.click()} className={`${btn} bg-white text-blue-600 ring-1 ring-blue-200`}>
-        Choose from photo library
+      <button disabled={busy} onClick={() => lib.current?.click()} className="btn btn-secondary btn-lg">
+        <ImageIcon /> Choose from photo library
       </button>
-      <button disabled={busy} onClick={() => file.current?.click()} className={`${btn} bg-white text-slate-700 ring-1 ring-slate-200`}>
-        Upload a file (PDF, image)
+      <button disabled={busy} onClick={() => file.current?.click()} className="btn btn-secondary btn-lg">
+        <FileIcon /> Upload a file (PDF, image)
       </button>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      <p role="status" className="sr-only">{busy ? "Uploading receipt" : ""}</p>
+      {error && <p role="alert" className="alert alert-error">{error}</p>}
     </div>
   );
 }
