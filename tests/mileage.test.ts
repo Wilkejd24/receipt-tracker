@@ -4,36 +4,37 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import ExcelJS from "exceljs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { formatRate, parseMilesX100, parseRateX10000, rangesOverlap, rateForDate, summarizeTrips } from "@/lib/mileage";
 
 const U = "me";
+let pure: typeof import("@/lib/mileage");
 let m: { mileage: typeof import("@/lib/mileage"); report: typeof import("@/lib/mileage-report") };
 const trip = (date: string, miles: string, roundTrip = false, description = "") => ({ date, miles, roundTrip, description });
 
 beforeAll(async () => {
   process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "rt-mile-"));
-  m = { mileage: await import("@/lib/mileage"), report: await import("@/lib/mileage-report") };
+  pure = await import("@/lib/mileage");
+  m = { mileage: pure, report: await import("@/lib/mileage-report") };
   (await import("@/db")).getDb();
 });
 
 describe("parsing", () => {
   it("parses miles to hundredths and rejects junk", () => {
-    expect(parseMilesX100("12.4")).toBe(1240);
-    expect(parseMilesX100("1,200")).toBe(120000);
-    expect(parseMilesX100("0")).toBeNull();
-    expect(parseMilesX100("abc")).toBeNull();
-    expect(parseMilesX100("-3")).toBeNull();
+    expect(pure.parseMilesX100("12.4")).toBe(1240);
+    expect(pure.parseMilesX100("1,200")).toBe(120000);
+    expect(pure.parseMilesX100("0")).toBeNull();
+    expect(pure.parseMilesX100("abc")).toBeNull();
+    expect(pure.parseMilesX100("-3")).toBeNull();
   });
   it("parses rates to ten-thousandths, up to 4 decimals", () => {
-    expect(parseRateX10000("0.70")).toBe(7000);
-    expect(parseRateX10000("$0.655")).toBe(6550);
-    expect(parseRateX10000(".67")).toBe(6700);
-    expect(parseRateX10000("0.12345")).toBeNull();
-    expect(parseRateX10000("0")).toBeNull();
-    expect(parseRateX10000("70")).toBeNull();
-    expect(formatRate(7000)).toBe("0.70");
-    expect(formatRate(6550)).toBe("0.655");
-    expect(formatRate(6725)).toBe("0.6725");
+    expect(pure.parseRateX10000("0.70")).toBe(7000);
+    expect(pure.parseRateX10000("$0.655")).toBe(6550);
+    expect(pure.parseRateX10000(".67")).toBe(6700);
+    expect(pure.parseRateX10000("0.12345")).toBeNull();
+    expect(pure.parseRateX10000("0")).toBeNull();
+    expect(pure.parseRateX10000("70")).toBeNull();
+    expect(pure.formatRate(7000)).toBe("0.70");
+    expect(pure.formatRate(6550)).toBe("0.655");
+    expect(pure.formatRate(6725)).toBe("0.6725");
   });
 });
 
@@ -43,15 +44,15 @@ describe("rate ranges", () => {
     { id: "a", effectiveFrom: "2025-01-01", effectiveTo: "2025-12-31", rateX10000: 7000 },
   ];
   it("picks the range that contains the date, null if none", () => {
-    expect(rateForDate(rates, "2025-12-31")?.rateX10000).toBe(7000);
-    expect(rateForDate(rates, "2026-01-01")?.rateX10000).toBe(7250);
-    expect(rateForDate(rates, "2030-06-01")?.rateX10000).toBe(7250);
-    expect(rateForDate(rates, "2024-12-31")).toBeNull();
+    expect(pure.rateForDate(rates, "2025-12-31")?.rateX10000).toBe(7000);
+    expect(pure.rateForDate(rates, "2026-01-01")?.rateX10000).toBe(7250);
+    expect(pure.rateForDate(rates, "2030-06-01")?.rateX10000).toBe(7250);
+    expect(pure.rateForDate(rates, "2024-12-31")).toBeNull();
   });
   it("detects overlaps including open-ended ranges", () => {
-    expect(rangesOverlap({ from: "2026-06-01", to: null }, { from: "2026-01-01", to: null })).toBe(true);
-    expect(rangesOverlap({ from: "2025-01-01", to: "2025-12-31" }, { from: "2026-01-01", to: null })).toBe(false);
-    expect(rangesOverlap({ from: "2025-12-31", to: "2026-02-01" }, { from: "2026-01-01", to: null })).toBe(true);
+    expect(pure.rangesOverlap({ from: "2026-06-01", to: null }, { from: "2026-01-01", to: null })).toBe(true);
+    expect(pure.rangesOverlap({ from: "2025-01-01", to: "2025-12-31" }, { from: "2026-01-01", to: null })).toBe(false);
+    expect(pure.rangesOverlap({ from: "2025-12-31", to: "2026-02-01" }, { from: "2026-01-01", to: null })).toBe(true);
   });
 });
 
@@ -59,11 +60,11 @@ describe("rounding on the total", () => {
   it("rounds once, not per trip", () => {
     // 0.5 mi at $0.67 = 33.5 cents each. Per-trip rounding would give 34+34+34=102; exact total is 100.5 -> 101 (round once)
     const t = { totalMilesX100: 50, rateX10000: 6700 };
-    expect(summarizeTrips([t, t, t]).cents).toBe(101);
-    expect(summarizeTrips([t, t, t]).totalMilesX100).toBe(150);
+    expect(pure.summarizeTrips([t, t, t]).cents).toBe(101);
+    expect(pure.summarizeTrips([t, t, t]).totalMilesX100).toBe(150);
   });
   it("excludes trips with no rate from the amount but counts them", () => {
-    const s = summarizeTrips([{ totalMilesX100: 1000, rateX10000: 7000 }, { totalMilesX100: 500, rateX10000: null }]);
+    const s = pure.summarizeTrips([{ totalMilesX100: 1000, rateX10000: 7000 }, { totalMilesX100: 500, rateX10000: null }]);
     expect(s).toMatchObject({ cents: 700, unrated: 1, totalMilesX100: 1500, trips: 2 });
   });
 });

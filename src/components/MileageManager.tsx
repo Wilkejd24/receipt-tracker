@@ -8,8 +8,8 @@ interface Rate { id: string; effectiveFrom: string; effectiveTo: string | null; 
 interface Freq { id: string; label: string; milesX100: number; roundTrip: boolean; description: string; startLocation: string | null; endLocation: string | null }
 interface Summary { trips: number; totalMilesX100: number; unrated: number; cents: number }
 
-const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base";
-const label = "mb-1 block text-sm font-medium text-slate-600";
+const input = "field";
+const label = "label";
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const miles = (x: number) => (x / 100).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 const rateText = (x: number) => { let s = (x / 10000).toFixed(4); while (s.endsWith("0") && /\.\d{3,}$/.test(s)) s = s.slice(0, -1); return s; };
@@ -106,7 +106,7 @@ export default function MileageManager() {
   return (
     <div className="space-y-4">
       {/* quick add */}
-      <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
+      <section className="space-y-3 card">
         <h2 className="font-semibold">{editId ? "Edit trip" : "Add a trip"}</h2>
         {frequent.length > 0 && !editId && (
           <div className="flex flex-wrap gap-2">
@@ -132,16 +132,16 @@ export default function MileageManager() {
         ) : (
           <button className="text-sm text-blue-600 underline" onClick={() => setMore(true)}>Add from / to</button>
         )}
-        {msg && <p className={`rounded-lg p-3 text-sm ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
+        {msg && <p role={msg.ok ? "status" : "alert"} className={`alert ${msg.ok ? "alert-info" : "alert-error"}`}>{msg.text}</p>}
         <div className="flex gap-2">
-          <button disabled={busy} onClick={save} className="flex-1 rounded-lg bg-blue-600 py-3 font-semibold text-white disabled:opacity-50">{editId ? "Save changes" : "Add trip"}</button>
+          <button disabled={busy} onClick={save} className="btn btn-primary flex-1">{editId ? "Save changes" : "Add trip"}</button>
           {editId ? (
-            <button onClick={() => { setEditId(null); setForm(blank()); setMsg(null); }} className="rounded-lg px-4 py-3 ring-1 ring-slate-300">Cancel</button>
+            <button onClick={() => { setEditId(null); setForm(blank()); setMsg(null); }} className="btn btn-secondary">Cancel</button>
           ) : (
-            <button onClick={saveFrequent} className="rounded-lg px-3 py-3 text-sm ring-1 ring-slate-300">Save as frequent</button>
+            <button onClick={saveFrequent} className="btn btn-secondary text-sm">Save as frequent</button>
           )}
         </div>
-        {rates.length === 0 && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">No mileage rate is set yet, so no dollar amounts can be figured. Set one under “Mileage rates” below.</p>}
+        {rates.length === 0 && <p className="alert alert-warn">No mileage rate is set yet, so no dollar amounts can be figured. Set one under “Mileage rates” below.</p>}
       </section>
 
       {/* period + summary */}
@@ -156,7 +156,7 @@ export default function MileageManager() {
           <div><label className={label}>From</label><input type="date" className={input} value={range.from} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} /></div>
           <div><label className={label}>To</label><input type="date" className={input} value={range.to} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} /></div>
         </div>
-        <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
+        <div className="card">
           <div className="flex items-end justify-between">
             <div><div className="text-sm text-slate-500">{summary.trips} trip{summary.trips === 1 ? "" : "s"} · {miles(summary.totalMilesX100)} miles</div>
               <div className="text-2xl font-semibold">{formatCents(summary.cents)}</div></div>
@@ -165,9 +165,9 @@ export default function MileageManager() {
           {summary.unrated > 0 && <p className="mt-2 text-sm text-red-700">{summary.unrated} trip{summary.unrated === 1 ? " has" : "s have"} no rate for its date and {summary.unrated === 1 ? "isn't" : "aren't"} in this amount.</p>}
           {summary.trips > 0 && (
             <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
-              <a href={exportUrl("report")} target="_blank" rel="noreferrer" className="rounded-lg bg-blue-600 py-2.5 text-center font-semibold text-white">PDF report</a>
-              <a href={exportUrl("csv")} className="rounded-lg py-2.5 text-center ring-1 ring-slate-300">CSV</a>
-              <a href={exportUrl("xlsx")} className="rounded-lg py-2.5 text-center ring-1 ring-slate-300">XLSX</a>
+              <a href={exportUrl("report")} target="_blank" rel="noreferrer" className="btn btn-primary">PDF report</a>
+              <a href={exportUrl("csv")} className="btn btn-secondary">CSV</a>
+              <a href={exportUrl("xlsx")} className="btn btn-secondary">XLSX</a>
             </div>
           )}
         </div>
@@ -175,9 +175,9 @@ export default function MileageManager() {
 
       {/* list */}
       <section className="space-y-2">
-        {trips.length === 0 && <p className="rounded-xl bg-white p-4 text-slate-500 ring-1 ring-slate-200">No trips in this period.</p>}
+        {trips.length === 0 && <p className="card text-slate-500">No trips in this period.</p>}
         {trips.map((t) => (
-          <div key={t.id} className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
+          <div key={t.id} className="card !p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="font-medium">{t.description || "Trip"}</div>
@@ -197,7 +197,7 @@ export default function MileageManager() {
       </section>
 
       {/* rates */}
-      <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
+      <section className="card">
         <button className="flex w-full items-center justify-between font-semibold" onClick={() => setRatesOpen((o) => !o)}>
           <span>Mileage rates</span><span className="text-slate-400">{ratesOpen ? "−" : "+"}</span>
         </button>
@@ -219,8 +219,8 @@ export default function MileageManager() {
             </div>
             <div><label className={label}>Dollars per mile</label><input inputMode="decimal" className={input} placeholder="0.70" value={rateForm.rate} onChange={(e) => setRateForm((f) => ({ ...f, rate: e.target.value }))} /></div>
             <div className="flex gap-2">
-              <button onClick={saveRate} className="flex-1 rounded-lg bg-blue-600 py-3 font-semibold text-white">{rateForm.id ? "Save rate" : "Add rate"}</button>
-              {rateForm.id && <button onClick={() => setRateForm({ id: "", from: "", to: "", rate: "" })} className="rounded-lg px-4 py-3 ring-1 ring-slate-300">Cancel</button>}
+              <button onClick={saveRate} className="btn btn-primary flex-1">{rateForm.id ? "Save rate" : "Add rate"}</button>
+              {rateForm.id && <button onClick={() => setRateForm({ id: "", from: "", to: "", rate: "" })} className="btn btn-secondary">Cancel</button>}
             </div>
           </div>
         )}
