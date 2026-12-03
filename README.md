@@ -13,7 +13,8 @@ a spreadsheet. Log mileage and print a signed report. Your own database is the s
 - **Installs on your iPhone Home Screen** like an app.
 - One-tap **backup** of everything.
 
-Built for one user, but every table already carries a `user_id`, so multiple users can be added later.
+Built for an organization: admins manage the chart of accounts, mileage rates and people; everyone has their own
+email + password login and sees only their own receipts and trips.
 
 ---
 
@@ -32,7 +33,7 @@ Built for one user, but every table already carries a `user_id`, so multiple use
    and shows a red warning on every screen if it can't find one.
 3. Add these **Variables** (type values in Railway, never in chat or in the repo):
    - `SESSION_SECRET`: a long random string (32+ characters).
-   - `APP_PASSWORD`: your login password. The app refuses to run on Railway without one.
+   - `APP_PASSWORD`: the one-time **setup code** you type on the first-run screen to create the first admin login. The app refuses to run on Railway without one.
    - `ANTHROPIC_API_KEY`: so Claude can read receipts (optional; you can type receipts by hand without it).
    - `COOKIE_SECURE=true`
 4. Under Settings → Networking, generate a domain. Open it on your phone.
@@ -63,12 +64,23 @@ app on the phone.
 | Var | Purpose |
 |---|---|
 | `SESSION_SECRET` | 32+ character random string that signs the login cookie (required). |
-| `APP_PASSWORD` | Login password (plain text or a bcrypt hash). **Empty = no login**; only for a private network. Required on Railway. |
+| `APP_PASSWORD` | Setup code for the first-run screen (plain text or a bcrypt hash). Required on Railway. After setup, people sign in with their own email + password. |
 | `COOKIE_SECURE` | `true` when served over HTTPS. |
 | `DATA_DIR` | Data folder (`/data` in Docker). On Railway the attached volume's path is used automatically. |
 | `ANTHROPIC_API_KEY` | Lets Claude read receipts and suggest accounts. |
 | `ANTHROPIC_MODEL` | Optional. Defaults to `claude-sonnet-5-5`. |
 | `EXTRACT_MOCK` | `1` = fake extraction for testing (no API calls). |
+
+## People and logins
+
+- **First visit**: a setup screen asks for the `APP_PASSWORD` code, then your name, email and a password. Your existing
+  receipts, trips and accounts become yours, and you are the first admin.
+- **Add someone**: Settings → Organization → *Make invite link*, then send them the link (text, email, anything).
+  It works once and expires in 7 days. They choose their name and password.
+- **Forgot password**: an admin taps *Reset password* next to the person and sends them the one-time link (24 hours).
+- **Roles**: *Admin* can manage accounts, mileage rates, people, backup and status. *User* logs their own receipts and mileage.
+- Turning someone off signs them out everywhere. There is always at least one active admin.
+- Emailing links automatically can be added later; for now an admin copies and sends them.
 
 ## Using it
 
@@ -89,7 +101,7 @@ app on the phone.
 
 ## Backups and restoring
 
-**Make a backup** often (the app nudges you after 30 days): Settings → **Download backup**. You get
+**Make a backup** (admins only; it contains everyone's data) often (the app nudges you after 30 days): Settings → **Download backup**. You get
 `receipts-backup-YYYY-MM-DD.zip` containing:
 
 - `app.db`: a consistent snapshot of the whole database (safe to take while the app is in use)

@@ -21,8 +21,8 @@ function memDb() {
 
 describe("session tokens", () => {
   it("round-trips and rejects tampering", async () => {
-    const t = await createSessionToken("me");
-    expect(await verifySessionToken(t)).toBe("me");
+    const t = await createSessionToken("me", 3);
+    expect(await verifySessionToken(t)).toEqual({ userId: "me", sv: 3 });
     expect(await verifySessionToken(t + "x")).toBeNull();
     expect(await verifySessionToken(undefined)).toBeNull();
   });
