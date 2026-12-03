@@ -4,9 +4,16 @@ import { COOKIE_NAME, verifySessionToken } from "@/lib/session";
 const PUBLIC = ["/login", "/api/auth/login", "/api/health", "/manifest.webmanifest"];
 
 export async function middleware(req: NextRequest) {
-  if ((process.env.APP_PASSWORD ?? "").length === 0) return NextResponse.next(); // auth disabled
   const { pathname } = req.nextUrl;
   if (PUBLIC.some((p) => pathname === p)) return NextResponse.next();
+
+  if ((process.env.APP_PASSWORD ?? "").length === 0) {
+    // Auth is off. That is fine on a private network, but never on a public host:
+    // fail closed when running on Railway/Fly/Render without a password.
+    const hosted = process.env.RAILWAY_ENVIRONMENT || process.env.FLY_APP_NAME || process.env.RENDER;
+    if (hosted) return new NextResponse("APP_PASSWORD is not set. Set it in your host's variables to use this app.", { status: 503 });
+    return NextResponse.next();
+  }
 
   const user = await verifySessionToken(req.cookies.get(COOKIE_NAME)?.value);
   if (user) return NextResponse.next();
