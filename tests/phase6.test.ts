@@ -104,7 +104,7 @@ describe("PWA", () => {
     expect(mf.start_url).toBe("/");
     const sizes = (mf.icons ?? []).map((i) => `${i.sizes}${i.purpose ? ":" + i.purpose : ""}`);
     expect(sizes).toEqual(expect.arrayContaining(["192x192", "512x512", "512x512:maskable"]));
-    for (const i of mf.icons ?? []) expect(fs.existsSync(path.join("public", i.src))).toBe(true);
+    for (const i of mf.icons ?? []) expect(fs.existsSync(path.join("public", i.src.split("?")[0]))).toBe(true);
     expect(fs.existsSync("public/icons/apple-touch-icon.png")).toBe(true);
   });
   it("service worker only fetches pages and build assets, never API or receipt images", () => {

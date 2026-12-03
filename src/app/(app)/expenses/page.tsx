@@ -1,3 +1,4 @@
+import PageTitle from "@/components/PageTitle";
 import Link from "next/link";
 import { Suspense } from "react";
 import ExpensesToolbar from "@/components/ExpensesToolbar";
@@ -18,7 +19,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   return (
     <main className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="page-title">Expenses</h1>
+        <PageTitle>Expenses</PageTitle>
         <Link href="/add" className="btn btn-primary btn-sm"><PlusIcon /> Add</Link>
       </div>
       <Suspense fallback={null}>

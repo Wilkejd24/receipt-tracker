@@ -1,3 +1,4 @@
+import PageTitle from "@/components/PageTitle";
 import Link from "next/link";
 import { currentUserId } from "@/lib/api";
 import { listExpenses } from "@/lib/expenses";
@@ -16,7 +17,7 @@ export default async function Home() {
 
   return (
     <main className="space-y-6">
-      <h1 className="page-title">Receipts &amp; Mileage</h1>
+      <PageTitle>Receipts &amp; Mileage</PageTitle>
 
       <QuickCapture />
       <Link href="/mileage?add=1" className="btn btn-secondary btn-lg !min-h-[72px] !rounded-2xl text-xl">

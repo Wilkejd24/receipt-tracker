@@ -1,4 +1,5 @@
 "use client";
+import PageTitle from "@/components/PageTitle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { pickChartYear, yearOfDate } from "@/lib/chart-year";
@@ -28,7 +29,7 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
   const router = useRouter();
   const [exp, setExp] = useState<Exp | null>(null);
   const [dups, setDups] = useState<Dup[]>([]);
-  const [form, setForm] = useState({ name: "", vendor: "", date: "", total: "", paymentMethod: "", purpose: "", reimbursable: true, status: "unsubmitted" as Exp["status"] });
+  const [form, setForm] = useState({ name: "", vendor: "", date: "", total: "", paymentMethod: "", purpose: "", reimbursable: false, status: "unsubmitted" as Exp["status"] });
   const touched = useRef(new Set<string>());
   const stage = useRef<"none" | "pending" | "done">("none");
   const [saving, setSaving] = useState(false);
@@ -205,7 +206,7 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
 
   return (
     <div className="space-y-5">
-      <h1 className="page-title">{mode === "review" ? "Review receipt" : "Edit expense"}</h1>
+      <PageTitle>{mode === "review" ? "Review receipt" : "Edit expense"}</PageTitle>
 
       <div className="space-y-3">
         {exp.files.map((f) =>

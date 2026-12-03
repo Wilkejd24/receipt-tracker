@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
-import { Logo } from "@/components/Logo";
 import Walkthrough from "@/components/Walkthrough";
 import { currentUser } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
@@ -22,9 +20,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <b>Your data is not being saved.</b> {storage.message} In Railway, add a Volume to this service with mount path <code>/data</code>.
         </p>
       )}
-      <Link href="/" aria-label="Home" className="mb-4 inline-block">
-        <Logo size={36} />
-      </Link>
       {children}
       <BottomNav />
       <Walkthrough auto={!getSettings(user.id).tourDoneAt} />

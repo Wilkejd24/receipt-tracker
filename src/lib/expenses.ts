@@ -18,7 +18,7 @@ export function createDraft(userId = DEFAULT_USER_ID) {
   const id = newId();
   getDb()
     .insert(expenses)
-    .values({ id, userId, extractionStatus: extractionAvailable() ? "pending" : "skipped" })
+    .values({ id, userId, reimbursable: false, extractionStatus: extractionAvailable() ? "pending" : "skipped" })
     .run();
   return id;
 }

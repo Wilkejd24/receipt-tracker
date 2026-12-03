@@ -1,3 +1,4 @@
+import PageTitle from "@/components/PageTitle";
 import SpendingView from "@/components/SpendingView";
 import { currentUserId } from "@/lib/api";
 import { datePreset } from "@/lib/date-presets";
@@ -24,7 +25,7 @@ export default async function Spending({ searchParams }: { searchParams: Promise
   const data = getSpending(await currentUserId(), { from, to });
   return (
     <main className="space-y-4">
-      <h1 className="page-title">Spending</h1>
+      <PageTitle>Spending</PageTitle>
       <SpendingView key={`${preset}|${from}|${to}`} data={data} preset={preset} from={from} to={to} />
     </main>
   );

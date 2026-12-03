@@ -1,3 +1,4 @@
+import PageTitle from "@/components/PageTitle";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AccountsManager from "@/components/AccountsManager";
@@ -10,7 +11,7 @@ export default async function AccountsPage() {
   return (
     <main className="space-y-4">
       <Link href="/settings" className="inline-flex min-h-[44px] items-center text-sm font-medium text-brand">← Settings</Link>
-      <h1 className="page-title">Chart of accounts</h1>
+      <PageTitle>Chart of accounts</PageTitle>
       <AccountsManager />
     </main>
   );

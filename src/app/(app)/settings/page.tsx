@@ -1,3 +1,4 @@
+import PageTitle from "@/components/PageTitle";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import BackupCard from "@/components/BackupCard";
@@ -24,7 +25,7 @@ export default async function Settings() {
   return (
     <main className="space-y-4">
       <div>
-        <h1 className="page-title">Settings</h1>
+        <PageTitle>Settings</PageTitle>
         <p className="text-sm text-slate-500">{getOrgName(me.orgId)} · {admin ? "Admin" : "User"}</p>
       </div>
       <ProfileForm />

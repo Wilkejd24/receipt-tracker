@@ -1,3 +1,4 @@
+import PageTitle from "@/components/PageTitle";
 import MileageManager from "@/components/MileageManager";
 
 export const dynamic = "force-dynamic";
@@ -6,7 +7,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const { add } = await searchParams;
   return (
     <main className="space-y-4">
-      <h1 className="page-title">Mileage</h1>
+      <PageTitle>Mileage</PageTitle>
       <MileageManager startWithNewTrip={add === "1"} />
     </main>
   );

@@ -1,3 +1,4 @@
+import PageTitle from "@/components/PageTitle";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import OrgManager from "@/components/OrgManager";
@@ -10,7 +11,7 @@ export default async function Page() {
   return (
     <main className="space-y-4">
       <Link href="/settings" className="inline-flex min-h-[44px] items-center text-sm font-medium text-brand">← Settings</Link>
-      <h1 className="page-title">Organization</h1>
+      <PageTitle>Organization</PageTitle>
       <OrgManager />
     </main>
   );
