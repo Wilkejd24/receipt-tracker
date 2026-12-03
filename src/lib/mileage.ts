@@ -170,15 +170,26 @@ export function removeFrequent(userId: string, id: string) {
 
 // ---------- keeping the rate current ----------
 export const IRS_RATES_URL = "https://www.irs.gov/tax-professionals/standard-mileage-rates";
-export const RATE_CHECK_DAYS = 45;
+export const CHECK_MONTH_CHOICES = [1, 3, 6] as const;
+export const DEFAULT_CHECK_MONTHS = 1;
 
 const dayNumber = (iso: string) => Math.floor(Date.parse(iso + "T00:00:00Z") / 86_400_000);
 
+function addMonths(iso: string, n: number): string {
+  const d = new Date(iso + "T00:00:00Z");
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return d.toISOString().slice(0, 10);
+}
+
 /**
  * The IRS sometimes changes the rate mid-year, and the app can't look it up itself. So we ask the user to
- * re-confirm it against the IRS every 45 days (and whenever it has never been confirmed).
+ * re-confirm it against the IRS on the schedule the user chose (1, 3 or 6 months), plus every December/January.
  */
-export function rateReminder(checkedAt: string | null, hasRates: boolean, today: string): { due: boolean; daysSince: number | null; newYear: boolean } {
+export function rateReminder(checkedAt: string | null, hasRates: boolean, today: string, months: number = DEFAULT_CHECK_MONTHS): { due: boolean; daysSince: number | null; newYear: boolean } {
   if (!hasRates) return { due: false, daysSince: null, newYear: false }; // the "no rate set" notice covers this
   const month = Number(today.slice(5, 7));
   const year = Number(today.slice(0, 4));
@@ -187,7 +198,8 @@ export function rateReminder(checkedAt: string | null, hasRates: boolean, today:
   const valid = !!checkedAt && isDate(checkedAt);
   const daysSince = valid ? dayNumber(today) - dayNumber(checkedAt!) : null;
   const newYear = windowStart !== null && (!valid || checkedAt! < windowStart);
-  return { due: newYear || !valid || daysSince! >= RATE_CHECK_DAYS, daysSince, newYear };
+  const next = valid ? addMonths(checkedAt!, months) : null;
+  return { due: newYear || !valid || today >= next!, daysSince, newYear };
 }
 
 export const todayIso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -198,4 +210,14 @@ export function getRateCheckedAt(userId: string): string | null {
 export function confirmRateChecked(userId: string, today = todayIso()) {
   getDb().insert(settings).values({ userId }).onConflictDoNothing().run();
   getDb().update(settings).set({ mileageRateCheckedAt: today }).where(eq(settings.userId, userId)).run();
+}
+
+export function getCheckMonths(userId: string): number {
+  return getDb().select({ v: settings.mileageCheckMonths }).from(settings).where(eq(settings.userId, userId)).get()?.v ?? DEFAULT_CHECK_MONTHS;
+}
+export function setCheckMonths(userId: string, months: number): { ok: true } | { error: string } {
+  if (!(CHECK_MONTH_CHOICES as readonly number[]).includes(months)) return { error: "Choose 1, 3 or 6 months." };
+  getDb().insert(settings).values({ userId }).onConflictDoNothing().run();
+  getDb().update(settings).set({ mileageCheckMonths: months }).where(eq(settings.userId, userId)).run();
+  return { ok: true };
 }

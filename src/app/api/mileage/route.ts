@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUserId } from "@/lib/api";
-import { IRS_RATES_URL, createTrip, getRateCheckedAt, listFrequent, listRates, queryTrips, rateReminder, summarizeTrips, todayIso } from "@/lib/mileage";
+import { IRS_RATES_URL, createTrip, getCheckMonths, getRateCheckedAt, listFrequent, listRates, queryTrips, rateReminder, summarizeTrips, todayIso } from "@/lib/mileage";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export function GET(req: NextRequest) {
   const checkedAt = getRateCheckedAt(userId);
   return NextResponse.json({
     trips, summary: summarizeTrips(trips), rates, frequent: listFrequent(userId),
-    rateCheck: { checkedAt, irsUrl: IRS_RATES_URL, ...rateReminder(checkedAt, rates.length > 0, todayIso()), current: rates.find((r) => r.effectiveTo === null)?.rateX10000 ?? null },
+    rateCheck: { checkedAt, irsUrl: IRS_RATES_URL, ...rateReminder(checkedAt, rates.length > 0, todayIso(), getCheckMonths(userId)), current: rates.find((r) => r.effectiveTo === null)?.rateX10000 ?? null },
   });
 }
 

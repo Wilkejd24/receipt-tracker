@@ -19,6 +19,8 @@ export const settings = sqliteTable("settings", {
   roleTitle: text("role_title").notNull().default(""),
   /** Date (YYYY-MM-DD) the user last confirmed the mileage rate against the IRS. */
   mileageRateCheckedAt: text("mileage_rate_checked_at"),
+  /** How often to ask the user to re-check the IRS rate: 1, 3 or 6 months. */
+  mileageCheckMonths: integer("mileage_check_months").notNull().default(1),
 });
 
 /** Account numbers are TEXT: the chart contains values like "5050.1". */

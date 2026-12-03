@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `mileage_check_months` integer DEFAULT 1 NOT NULL;

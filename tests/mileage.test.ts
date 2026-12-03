@@ -158,10 +158,15 @@ describe("exports", () => {
 });
 
 describe("rate reminder", () => {
-  it("asks for a check when never checked or 45+ days old, and stays quiet otherwise", () => {
+  it("asks for a check when never checked or past the chosen schedule, and stays quiet otherwise", () => {
     expect(pure.rateReminder(null, true, "2026-07-01")).toMatchObject({ due: true, daysSince: null });
-    expect(pure.rateReminder("2026-06-01", true, "2026-07-01")).toMatchObject({ due: false, daysSince: 30 });
-    expect(pure.rateReminder("2026-05-17", true, "2026-07-01")).toMatchObject({ due: true, daysSince: 45 });
+    expect(pure.rateReminder("2026-06-10", true, "2026-07-01")).toMatchObject({ due: false, daysSince: 21 });
+    expect(pure.rateReminder("2026-06-01", true, "2026-07-01")).toMatchObject({ due: true }); // exactly 1 month (default)
+    expect(pure.rateReminder("2026-06-01", true, "2026-07-01", 3)).toMatchObject({ due: false });
+    expect(pure.rateReminder("2026-04-01", true, "2026-07-01", 3)).toMatchObject({ due: true });
+    expect(pure.rateReminder("2026-01-31", true, "2026-02-27", 1)).toMatchObject({ due: false }); // Feb 28 is the due day
+    expect(pure.rateReminder("2026-03-01", true, "2026-08-31", 6)).toMatchObject({ due: false });
+    expect(pure.rateReminder("2026-03-01", true, "2026-09-01", 6)).toMatchObject({ due: true });
     expect(pure.rateReminder(null, false, "2026-07-01").due).toBe(false);
   });
   it("asks again every December and January until checked since Dec 1", () => {
@@ -169,7 +174,13 @@ describe("rate reminder", () => {
     expect(pure.rateReminder("2026-12-03", true, "2026-12-20")).toMatchObject({ due: false, newYear: false });
     expect(pure.rateReminder("2026-11-30", true, "2027-01-10")).toMatchObject({ due: true, newYear: true });
     expect(pure.rateReminder("2026-12-15", true, "2027-01-10")).toMatchObject({ due: false });
-    expect(pure.rateReminder("2026-11-20", true, "2027-02-01")).toMatchObject({ due: true, newYear: false }); // 73 days: the 45-day rule
+    expect(pure.rateReminder("2026-11-20", true, "2027-02-01")).toMatchObject({ due: true, newYear: false }); // over a month, default schedule
+  });
+  it("stores the chosen schedule and rejects other values", () => {
+    expect(m.mileage.getCheckMonths(U)).toBe(1);
+    expect(m.mileage.setCheckMonths(U, 6)).toEqual({ ok: true });
+    expect(m.mileage.getCheckMonths(U)).toBe(6);
+    expect(m.mileage.setCheckMonths(U, 2)).toHaveProperty("error");
   });
   it("saving a rate counts as checking it, and confirming records today", () => {
     m.mileage.confirmRateChecked(U, "2026-01-05");

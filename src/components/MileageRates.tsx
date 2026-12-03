@@ -9,11 +9,12 @@ export default function MileageRates() {
   const [rates, setRates] = useState<Rate[]>([]);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [irsUrl, setIrsUrl] = useState("");
+  const [months, setMonths] = useState(1);
   const [form, setForm] = useState(empty);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const load = useCallback(async () => {
     const d = await (await fetch("/api/mileage/rates")).json();
-    setRates(d.rates ?? []); setCheckedAt(d.checkedAt ?? null); setIrsUrl(d.irsUrl ?? "");
+    setRates(d.rates ?? []); setCheckedAt(d.checkedAt ?? null); setIrsUrl(d.irsUrl ?? ""); setMonths(d.checkMonths ?? 1);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -37,8 +38,17 @@ export default function MileageRates() {
       <p className="text-slate-600">The reimbursement rate in dollars per mile. Each trip uses the rate in effect on its date, so when the IRS changes the rate, add the new one starting that day.</p>
       <div className="card space-y-2">
         <p className="text-sm">
-          <b>Checked against the IRS:</b> {checkedAt ?? "not yet"}. The IRS usually sets the new rate in December and can change it mid-year, so the Mileage screen reminds you every December and January, and whenever it has been 45 days since you checked.
+          <b>Checked against the IRS:</b> {checkedAt ?? "not yet"}. The IRS usually sets the new rate in December and can change it mid-year, so the Mileage screen reminds you every December and January, and on the schedule below.
         </p>
+        <div>
+          <label className="label" htmlFor="r-every">Remind me to check the rate every</label>
+          <select id="r-every" className="field" value={months} onChange={async (e) => {
+            const v = Number(e.target.value); setMonths(v);
+            await fetch("/api/mileage/rates/interval", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ months: v }) });
+          }}>
+            <option value={1}>1 month</option><option value={3}>3 months</option><option value={6}>6 months</option>
+          </select>
+        </div>
         <div className="flex flex-wrap gap-2">
           {irsUrl && <a href={irsUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">See the IRS rate ↗</a>}
           {rates.length > 0 && <button className="btn btn-secondary btn-sm" onClick={async () => { await fetch("/api/mileage/rates/confirm", { method: "POST" }); load(); }}>My rate is current</button>}
