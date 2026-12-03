@@ -1,0 +1,167 @@
+import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { getDb } from "@/db";
+import { frequentTrips, mileageRates, mileageTrips } from "@/db/schema";
+import { newId } from "./expenses";
+
+/**
+ * Mileage rules
+ * - Miles are stored in hundredths (12.40 -> 1240). The miles you enter are ONE WAY;
+ *   "round trip" doubles them.
+ * - Rates are dollars per mile stored in ten-thousandths (0.70 -> 7000, 0.655 -> 6550)
+ *   and apply by date range. Nothing is hardcoded: no rate for a date = no amount.
+ * - Money is rounded ONCE, on the total, never per trip.
+ */
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const isDate = (s: unknown): s is string =>
+  typeof s === "string" && DATE.test(s) && !Number.isNaN(Date.parse(s + "T00:00:00Z")) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
+
+export function parseMilesX100(input: unknown): number | null {
+  const s = String(input ?? "").replace(/[,\s]/g, "");
+  if (!/^\d*\.?\d+$/.test(s)) return null;
+  const v = Math.round(parseFloat(s) * 100);
+  return v > 0 && v <= 10_000_000 ? v : null;
+}
+export const formatMiles = (x100: number) => (x100 / 100).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+
+/** "0.70", "$0.655", ".67" -> ten-thousandths. Up to 4 decimals, must be > 0 and < $10. */
+export function parseRateX10000(input: unknown): number | null {
+  const s = String(input ?? "").replace(/[$\s]/g, "");
+  if (!/^\d*\.?\d{1,4}$|^\d+$/.test(s)) return null;
+  const v = Math.round(parseFloat(s) * 10000);
+  return v > 0 && v < 100000 ? v : null;
+}
+/** 7000 -> "0.70", 6550 -> "0.655" (at least two decimals, no useless trailing zeros). */
+export function formatRate(x: number): string {
+  let s = (x / 10000).toFixed(4);
+  while (s.endsWith("0") && /\.\d{3,}$/.test(s)) s = s.slice(0, -1);
+  return s;
+}
+
+export interface Rate { id: string; effectiveFrom: string; effectiveTo: string | null; rateX10000: number }
+export function rateForDate(rates: Rate[], date: string): Rate | null {
+  return rates.find((r) => r.effectiveFrom <= date && (r.effectiveTo === null || date <= r.effectiveTo)) ?? null;
+}
+export function rangesOverlap(a: { from: string; to: string | null }, b: { from: string; to: string | null }): boolean {
+  return a.from <= (b.to ?? "9999-12-31") && b.from <= (a.to ?? "9999-12-31");
+}
+
+export interface TripView {
+  id: string; date: string; milesX100: number; roundTrip: boolean; totalMilesX100: number;
+  description: string; startLocation: string | null; endLocation: string | null;
+  rateX10000: number | null;
+}
+export interface MileageSummary { trips: number; totalMilesX100: number; unrated: number; cents: number }
+
+export const effectiveMilesX100 = (t: { milesX100: number; roundTrip: boolean }) => t.milesX100 * (t.roundTrip ? 2 : 1);
+
+/** Sum miles x rate exactly in integers, then round to cents once. Trips with no rate are excluded and counted. */
+export function summarizeTrips(trips: Pick<TripView, "totalMilesX100" | "rateX10000">[]): MileageSummary {
+  let units = 0;
+  let miles = 0;
+  let unrated = 0;
+  for (const t of trips) {
+    miles += t.totalMilesX100;
+    if (t.rateX10000 === null) unrated++;
+    else units += t.totalMilesX100 * t.rateX10000; // hundredths of a mile x ten-thousandths of $ = 1e-6 $
+  }
+  return { trips: trips.length, totalMilesX100: miles, unrated, cents: Math.round(units / 10000) };
+}
+
+/** Value of one trip in dollars-cents, for display only (the report total is rounded once, not summed from these). */
+export const tripCents = (t: Pick<TripView, "totalMilesX100" | "rateX10000">) =>
+  t.rateX10000 === null ? null : (t.totalMilesX100 * t.rateX10000) / 10000;
+
+// ---------- rates ----------
+export function listRates(userId: string): Rate[] {
+  return getDb().select().from(mileageRates).where(eq(mileageRates.userId, userId)).orderBy(desc(mileageRates.effectiveFrom)).all();
+}
+
+export function saveRate(userId: string, input: { id?: string; from: string; to: string | null; rate: string }): { ok: true; id: string } | { error: string } {
+  const rate = parseRateX10000(input.rate);
+  if (rate === null) return { error: "Enter the rate in dollars per mile, like 0.70 or 0.655." };
+  if (!isDate(input.from)) return { error: "Enter the date the rate starts." };
+  if (input.to !== null && !isDate(input.to)) return { error: "The end date isn't a valid date." };
+  if (input.to !== null && input.to < input.from) return { error: "The end date is before the start date." };
+  for (const r of listRates(userId)) {
+    if (r.id === input.id) continue;
+    if (rangesOverlap({ from: input.from, to: input.to }, { from: r.effectiveFrom, to: r.effectiveTo }))
+      return { error: `That overlaps the rate of $${formatRate(r.rateX10000)} (${r.effectiveFrom} to ${r.effectiveTo ?? "no end"}). Change that one first.` };
+  }
+  const values = { effectiveFrom: input.from, effectiveTo: input.to, rateX10000: rate };
+  if (input.id) {
+    const res = getDb().update(mileageRates).set(values).where(and(eq(mileageRates.id, input.id), eq(mileageRates.userId, userId))).run();
+    if (res.changes === 0) return { error: "Rate not found." };
+    return { ok: true, id: input.id };
+  }
+  const id = newId();
+  getDb().insert(mileageRates).values({ id, userId, ...values }).run();
+  return { ok: true, id };
+}
+export function removeRate(userId: string, id: string) {
+  getDb().delete(mileageRates).where(and(eq(mileageRates.id, id), eq(mileageRates.userId, userId))).run();
+}
+
+// ---------- trips ----------
+export interface TripInput {
+  date: string; miles: string; roundTrip: boolean; description: string;
+  startLocation?: string | null; endLocation?: string | null;
+}
+function clean(userInput: TripInput): { ok: true; v: { date: string; milesX100: number; roundTrip: boolean; description: string; startLocation: string | null; endLocation: string | null } } | { error: string } {
+  if (!isDate(userInput.date)) return { error: "Pick the date of the trip." };
+  const miles = parseMilesX100(userInput.miles);
+  if (miles === null) return { error: "Enter the miles as a number greater than zero." };
+  const t = (s: string | null | undefined) => (s?.trim() ? s.trim().slice(0, 200) : null);
+  return { ok: true, v: { date: userInput.date, milesX100: miles, roundTrip: !!userInput.roundTrip, description: (userInput.description ?? "").trim().slice(0, 500), startLocation: t(userInput.startLocation), endLocation: t(userInput.endLocation) } };
+}
+
+export function createTrip(userId: string, input: TripInput): { ok: true; id: string } | { error: string } {
+  const c = clean(input);
+  if ("error" in c) return c;
+  const id = newId();
+  getDb().insert(mileageTrips).values({ id, userId, ...c.v }).run();
+  return { ok: true, id };
+}
+export function updateTrip(userId: string, id: string, input: TripInput): { ok: true } | { error: string } {
+  const c = clean(input);
+  if ("error" in c) return c;
+  const r = getDb().update(mileageTrips).set(c.v).where(and(eq(mileageTrips.id, id), eq(mileageTrips.userId, userId))).run();
+  return r.changes ? { ok: true } : { error: "Trip not found." };
+}
+export function removeTrip(userId: string, id: string) {
+  getDb().delete(mileageTrips).where(and(eq(mileageTrips.id, id), eq(mileageTrips.userId, userId))).run();
+}
+
+export interface TripFilter { from?: string; to?: string }
+export function queryTrips(userId: string, f: TripFilter = {}, order: "asc" | "desc" = "desc"): TripView[] {
+  const conds = [eq(mileageTrips.userId, userId)];
+  if (f.from && isDate(f.from)) conds.push(gte(mileageTrips.date, f.from));
+  if (f.to && isDate(f.to)) conds.push(lte(mileageTrips.date, f.to));
+  const rows = getDb().select().from(mileageTrips).where(and(...conds))
+    .orderBy(order === "asc" ? asc(mileageTrips.date) : desc(mileageTrips.date), asc(mileageTrips.createdAt)).all();
+  const rates = listRates(userId);
+  return rows.map((r) => ({
+    id: r.id, date: r.date, milesX100: r.milesX100, roundTrip: r.roundTrip, totalMilesX100: effectiveMilesX100(r),
+    description: r.description, startLocation: r.startLocation, endLocation: r.endLocation,
+    rateX10000: rateForDate(rates, r.date)?.rateX10000 ?? null,
+  }));
+}
+
+// ---------- frequent trips ----------
+export function listFrequent(userId: string) {
+  return getDb().select().from(frequentTrips).where(eq(frequentTrips.userId, userId)).orderBy(asc(frequentTrips.label)).all();
+}
+export function saveFrequent(userId: string, label: string, input: TripInput): { ok: true } | { error: string } {
+  if (!label.trim()) return { error: "Give the frequent trip a name." };
+  const c = clean({ ...input, date: "2000-01-01" });
+  if ("error" in c) return c;
+  const { date: _d, ...rest } = c.v;
+  void _d;
+  const existing = listFrequent(userId).find((f) => f.label.toLowerCase() === label.trim().toLowerCase());
+  if (existing) getDb().update(frequentTrips).set(rest).where(eq(frequentTrips.id, existing.id)).run();
+  else getDb().insert(frequentTrips).values({ id: newId(), userId, label: label.trim().slice(0, 60), ...rest }).run();
+  return { ok: true };
+}
+export function removeFrequent(userId: string, id: string) {
+  getDb().delete(frequentTrips).where(and(eq(frequentTrips.id, id), eq(frequentTrips.userId, userId))).run();
+}
