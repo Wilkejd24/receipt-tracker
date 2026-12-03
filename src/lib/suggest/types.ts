@@ -14,10 +14,16 @@ export interface HistoryEntry {
   correction: boolean;
 }
 
+/** One filed receipt's account, used to learn what a person (or a role) files most often. */
+export interface UsageEntry {
+  accountId: string;
+  at: number; // epoch ms
+}
+
 export interface Suggestion {
   accountId: string;
   reason: string;
-  source: "history" | "claude";
+  source: "history" | "claude" | "habit" | "role";
   score: number;
 }
 
@@ -43,4 +49,6 @@ export type LlmRanker = (input: {
   examples: ExampleExpense[];
   /** The user's job title, e.g. "Pastor for Discipleship"; accounts for that role are likelier. */
   userRole?: string;
+  /** Accounts this person files under most, and accounts others in their role file under. */
+  habits?: { mine: AccountRef[]; role: AccountRef[] };
 }) => Promise<{ accountId: string; reason: string }[]>;

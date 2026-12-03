@@ -7,9 +7,11 @@ import { searchAccounts, type SearchableAccount } from "@/lib/account-search";
  * or any words from the name (e.g. "5603" or "hospitality"), tap an account.
  */
 export default function AccountSelect({
-  accounts, value, onChange, placeholder = "Choose an account…", clearLabel, className = "",
+  accounts, frequentIds, value, onChange, placeholder = "Choose an account…", clearLabel, className = "",
 }: {
   accounts: SearchableAccount[];
+  /** The accounts this person uses most; listed first, above the full chart, when nothing is typed. */
+  frequentIds?: string[];
   value: string;
   onChange: (id: string) => void;
   placeholder?: string;
@@ -26,6 +28,7 @@ export default function AccountSelect({
   // No cap: with no search typed, the whole chart scrolls, grouped like the old dropdown.
   const shown = results;
   const grouped = !q.trim();
+  const frequentAccts = grouped && frequentIds ? frequentIds.map((id) => accounts.find((a) => a.id === id)).filter((a): a is SearchableAccount => Boolean(a)) : [];
 
   useEffect(() => {
     if (!open) return;
@@ -75,6 +78,21 @@ export default function AccountSelect({
             {clearLabel && !q && (
               <li>
                 <button type="button" onClick={() => pick("")} className="min-h-[48px] w-full px-4 py-3 text-left text-slate-600 hover:bg-slate-50">{clearLabel}</button>
+              </li>
+            )}
+            {frequentAccts.length > 0 && (
+              <li>
+                <p className="sticky top-0 z-10 bg-peach-100 px-4 py-1 text-xs font-semibold uppercase tracking-wide text-slate-700">Your most used</p>
+                <ul className="divide-y">
+                  {frequentAccts.map((a) => (
+                    <li key={a.id}>
+                      <button type="button" onClick={() => pick(a.id)} aria-current={a.id === value || undefined}
+                        className={`min-h-[48px] w-full px-4 py-3 text-left hover:bg-slate-50 ${a.id === value ? "bg-peach-100" : ""}`}>
+                        <span className="font-mono text-sm text-slate-500">{a.number}</span> {a.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </li>
             )}
             {shown.map((a, i) => (

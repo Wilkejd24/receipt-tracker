@@ -1,16 +1,52 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { accountChoices, accounts as accountsTable, expenseAllocations, expenses } from "@/db/schema";
+import { accountChoices, accounts as accountsTable, expenseAllocations, expenses, settings, users } from "@/db/schema";
 import { listAccounts } from "./accounts";
 import { pickChartYear, yearOfDate } from "./chart-year";
 import { getExpense } from "./expenses";
 import { getSettings } from "./settings";
 import { normalizeVendor } from "./vendor";
-import { suggestAccounts, type HistoryEntry } from "./suggest";
+import { rankUsage, suggestAccounts, USAGE_MIN_ENTRIES, type HistoryEntry, type UsageEntry } from "./suggest";
 import { claudeRanker, llmAvailable } from "./suggest/llm";
 
 /** Values typed on the review screen that are not saved yet. */
 export interface Overrides { vendor?: string; name?: string; totalCents?: number | null; date?: string }
+
+const normRole = (r: string) => r.trim().toLowerCase().replace(/\s+/g, " ");
+
+/** Account + time of every filed (non-draft) allocation for these users, newest first. */
+function filedUsage(userIds: string[], numberToId: Map<string, string>): UsageEntry[] {
+  if (userIds.length === 0) return [];
+  return getDb()
+    .select({ number: accountsTable.number, at: expenses.createdAt })
+    .from(expenseAllocations)
+    .innerJoin(expenses, eq(expenses.id, expenseAllocations.expenseId))
+    .innerJoin(accountsTable, eq(accountsTable.id, expenseAllocations.accountId))
+    .where(and(inArray(expenses.userId, userIds), eq(expenses.isDraft, false), isNotNull(expenseAllocations.accountId)))
+    .orderBy(sql`${expenses.createdAt} desc`)
+    .limit(500)
+    .all()
+    .flatMap((r) => {
+      const id = numberToId.get(r.number);
+      return id ? [{ accountId: id, at: Date.parse(r.at) }] : [];
+    });
+}
+
+/** Other active people in the same organization with the same job title (just their ids). */
+function peersInRole(userId: string, role: string): string[] {
+  const r = normRole(role);
+  if (!r) return [];
+  const me = getDb().select({ orgId: users.orgId }).from(users).where(eq(users.id, userId)).get();
+  if (!me) return [];
+  return getDb()
+    .select({ id: users.id, role: settings.roleTitle })
+    .from(users)
+    .innerJoin(settings, eq(settings.userId, users.id))
+    .where(and(eq(users.orgId, me.orgId), ne(users.id, userId), sql`${users.disabledAt} is null`))
+    .all()
+    .filter((p) => normRole(p.role) === r)
+    .map((p) => p.id);
+}
 
 /**
  * Loads the user's history + the right year's chart and runs the pure suggestion module.
@@ -18,6 +54,11 @@ export interface Overrides { vendor?: string; name?: string; totalCents?: number
  * starts out with everything the app has already learned.
  */
 export async function getSuggestions(userId: string, expenseId: string, o: Overrides = {}) {
+  return (await getSuggestionsWithFrequent(userId, expenseId, o))?.suggestions ?? null;
+}
+
+/** Same as getSuggestions, plus the accounts this person files under most (for the picker). */
+export async function getSuggestionsWithFrequent(userId: string, expenseId: string, o: Overrides = {}) {
   const exp = getExpense(userId, expenseId);
   if (!exp) return null;
   const db = getDb();
@@ -58,6 +99,11 @@ export async function getSuggestions(userId: string, expenseId: string, o: Overr
     .all()
     .map((r) => ({ vendor: r.vendor, name: r.name, accountNumber: r.number, accountName: r.accountName, totalCents: r.totalCents }));
 
+  // Personal habits (everything this person has filed) and, for newer users, what peers in the same role file.
+  const role = getSettings(userId).roleTitle;
+  const usage = filedUsage([userId], targetByNumber);
+  const peerUsage = usage.length >= 25 ? [] : filedUsage(peersInRole(userId, role), targetByNumber);
+
   const suggestions = await suggestAccounts({
     receipt: {
       vendor: o.vendor ?? exp.vendor,
@@ -70,8 +116,12 @@ export async function getSuggestions(userId: string, expenseId: string, o: Overr
     history,
     past,
     llm: llmAvailable() ? claudeRanker : null,
-    userRole: getSettings(userId).roleTitle,
+    userRole: role,
+    usage,
+    peerUsage,
   });
   const byId = new Map(accts.map((a) => [a.id, a]));
-  return suggestions.map((s) => ({ ...s, number: byId.get(s.accountId)!.number, name: byId.get(s.accountId)!.name }));
+  // The accounts this person uses most: shown first in the account picker.
+  const frequent = (usage.length >= USAGE_MIN_ENTRIES ? rankUsage(usage, refs) : []).slice(0, 5).map((u) => u.accountId);
+  return { suggestions: suggestions.map((s) => ({ ...s, number: byId.get(s.accountId)!.number, name: byId.get(s.accountId)!.name })), frequent };
 }

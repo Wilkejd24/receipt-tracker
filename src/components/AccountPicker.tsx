@@ -2,7 +2,7 @@
 import AccountSelect from "./AccountSelect";
 
 interface Acct { id: string; number: string; name: string; groupName: string | null; archivedAt: string | null }
-interface Sugg { accountId: string; number: string; name: string; reason: string; source: "history" | "claude" }
+interface Sugg { accountId: string; number: string; name: string; reason: string; source: "history" | "claude" | "habit" | "role" }
 interface Alloc { accountId: string; amount: string }
 
 const toCents = (s: string) => {
@@ -11,10 +11,10 @@ const toCents = (s: string) => {
 };
 
 export default function AccountPicker(props: {
-  accts: Acct[]; sugg: Sugg[]; loading: boolean; allocs: Alloc[]; total: string;
+  accts: Acct[]; sugg: Sugg[]; frequent?: string[]; loading: boolean; allocs: Alloc[]; total: string;
   onChange: (a: Alloc[]) => void; input: string; label: string;
 }) {
-  const { accts, sugg, loading, allocs, total, onChange, input, label } = props;
+  const { accts, sugg, frequent, loading, allocs, total, onChange, input, label } = props;
   const split = allocs.length > 1;
 
   const set = (i: number, patch: Partial<Alloc>) => onChange(allocs.map((a, j) => (j === i ? { ...a, ...patch } : a)));
@@ -67,7 +67,7 @@ export default function AccountPicker(props: {
 
       {allocs.map((a, i) => (
         <div key={i} className="flex gap-2">
-          <AccountSelect accounts={accts} value={a.accountId} onChange={(id) => set(i, { accountId: id })} />
+          <AccountSelect accounts={accts} frequentIds={frequent} value={a.accountId} onChange={(id) => set(i, { accountId: id })} />
           {split && (
             <>
               <input

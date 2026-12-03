@@ -5,6 +5,7 @@ Claude read it, file it under the right account, then print a packet (one receip
 a spreadsheet. Log mileage and print a signed report. Your own database is the source of truth.
 
 - **Capture** a receipt in seconds; the original photo/PDF is always kept untouched, plus a processed copy.
+- **Learns per person**: suggestions improve for each user from their own choices, their most-used accounts, and (for new users) what others in the same role use. Only account numbers are shared between people, never receipts.
 - **Claude reads** vendor, date, total, tax, tip and line items, and suggests an account. It learns from your choices.
 - **Chart of accounts by year**: add a new year, import or replace it; older receipts keep their old names.
 - **Print packet (PDF)**: US Letter, one expense per page, account number and name at the top, optional summary page.

@@ -19,7 +19,7 @@ interface Exp {
 }
 interface Dup { id: string; name: string; date: string | null }
 interface Acct { id: string; number: string; name: string; groupName: string | null; archivedAt: string | null; chartYear: number }
-interface Sugg { accountId: string; number: string; name: string; reason: string; source: "history" | "claude" }
+interface Sugg { accountId: string; number: string; name: string; reason: string; source: "history" | "claude" | "habit" | "role" }
 interface Alloc { accountId: string; amount: string }
 const money = (c: number | null) => (c === null ? "" : (c / 100).toFixed(2));
 const fmt = (c: number | null) => (c === null ? "" : `$${(c / 100).toFixed(2)}`);
@@ -37,6 +37,7 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
   const [allAccts, setAllAccts] = useState<Acct[]>([]);
   const [yearNote, setYearNote] = useState("");
   const [sugg, setSugg] = useState<Sugg[]>([]);
+  const [frequent, setFrequent] = useState<string[]>([]);
   const [suggLoading, setSuggLoading] = useState(false);
   const [allocs, setAllocs] = useState<Alloc[]>([{ accountId: "", amount: "" }]);
   const allocTouched = useRef(false);
@@ -79,8 +80,9 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
       const qs = o ? `?${new URLSearchParams({ vendor: o.vendor, name: o.name, total: o.total, ...(o.date ? { date: o.date } : {}) })}` : "";
       const res = await fetch(`/api/expenses/${id}/suggestions${qs}`);
       if (!res.ok) return;
-      const { suggestions } = (await res.json()) as { suggestions: Sugg[] };
+      const { suggestions, frequent: freq } = (await res.json()) as { suggestions: Sugg[]; frequent?: string[] };
       setSugg(suggestions);
+      setFrequent(freq ?? []);
       if (suggestions[0]) {
         topSuggestion.current = suggestions[0].accountId;
         // Preselect the top suggestion unless the user already chose something.
@@ -254,7 +256,7 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
           <input id="f-total" inputMode="decimal" className={`${input} ${ring("total", !form.total)}`} value={form.total} onChange={(e) => set("total", e.target.value)} /></div>
       </div>
       <AccountPicker
-        accts={accts} sugg={sugg} loading={suggLoading} allocs={allocs} total={form.total}
+        accts={accts} sugg={sugg} frequent={frequent} loading={suggLoading} allocs={allocs} total={form.total}
         onChange={(a) => { allocTouched.current = true; setAllocs(a); }}
         input={input} label={label}
       />
