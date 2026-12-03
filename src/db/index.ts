@@ -4,10 +4,11 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import fs from "node:fs";
 import path from "node:path";
 import * as schema from "./schema";
+import { resolveDataDir } from "@/lib/storage";
 
 export type DB = BetterSQLite3Database<typeof schema>;
 
-export const DATA_DIR = path.resolve(process.env.DATA_DIR ?? "./data");
+export const DATA_DIR = resolveDataDir();
 /** The single user for now; every table already carries user_id. */
 export const DEFAULT_USER_ID = "me";
 
