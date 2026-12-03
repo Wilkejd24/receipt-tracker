@@ -29,6 +29,7 @@ export default function ExpensesPage() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{e.name || e.vendor || "Untitled"}</p>
                   <p className="text-sm text-slate-500">{e.date ?? "No date"}</p>
+                  {e.accountLabel && <p className="truncate text-xs text-slate-400">{e.accountLabel}</p>}
                 </div>
                 <div className="text-right">
                   <p className="font-medium">{formatCents(e.totalCents)}</p>

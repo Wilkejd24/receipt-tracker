@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `role_title` text DEFAULT '' NOT NULL;

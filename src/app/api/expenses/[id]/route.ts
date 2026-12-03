@@ -19,13 +19,16 @@ const body = z.object({
   total: z.union([z.string(), z.number()]).nullable(),
   paymentMethod: z.string().nullable(), purpose: z.string(), reimbursable: z.boolean(),
   status: z.enum(["unsubmitted", "submitted", "reimbursed"]),
+  allocations: z.array(z.object({ accountId: z.string(), amount: z.union([z.string(), z.number()]).nullable() })).default([]),
+  suggestedAccountId: z.string().nullable().default(null),
 });
 
 export async function PUT(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
-  if (!saveExpense(currentUserId(), id, parsed.data)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const r = saveExpense(currentUserId(), id, parsed.data);
+  if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
   return NextResponse.json({ ok: true });
 }
 

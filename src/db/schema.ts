@@ -15,6 +15,8 @@ export const settings = sqliteTable("settings", {
   userId: text("user_id").primaryKey().references(() => users.id),
   displayName: text("display_name").notNull().default(""),
   defaultReimbursable: integer("default_reimbursable", { mode: "boolean" }).notNull().default(true),
+  /** e.g. "Pastor for Discipleship": biases account suggestions toward that role's accounts. */
+  roleTitle: text("role_title").notNull().default(""),
 });
 
 /** Account numbers are TEXT: the chart contains values like "5050.1". */

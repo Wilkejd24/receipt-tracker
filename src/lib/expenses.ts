@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import sharp from "sharp";
 import { DEFAULT_USER_ID, getDb } from "@/db";
-import { expenseFiles, expenseLineItems, expenses, extractions } from "@/db/schema";
+import { accountChoices, accounts, expenseAllocations, expenseFiles, expenseLineItems, expenses, extractions } from "@/db/schema";
 import { absPath, detectKind, storeUpload, MAX_UPLOAD_BYTES } from "./files";
 import { extractWithRetry, extractionAvailable, getModel, type Extraction } from "./extract";
 import { parseCents } from "./money";
@@ -102,10 +102,16 @@ export function getExpense(userId: string, id: string) {
   const db = getDb();
   const e = db.select().from(expenses).where(and(eq(expenses.id, id), eq(expenses.userId, userId))).get();
   if (!e) return null;
-  const lastExtraction = getDb().select({ error: extractions.error }).from(extractions).where(eq(extractions.expenseId, id)).orderBy(desc(extractions.createdAt)).limit(1).get();
+  const lastExtraction = db.select({ error: extractions.error }).from(extractions).where(eq(extractions.expenseId, id)).orderBy(desc(extractions.createdAt)).limit(1).get();
   return {
     ...e,
     extractionError: lastExtraction?.error ?? null,
+    allocations: db
+      .select({ accountId: expenseAllocations.accountId, amountCents: expenseAllocations.amountCents })
+      .from(expenseAllocations)
+      .where(eq(expenseAllocations.expenseId, id))
+      .orderBy(asc(expenseAllocations.position))
+      .all(),
     files: db.select().from(expenseFiles).where(eq(expenseFiles.expenseId, id)).orderBy(asc(expenseFiles.position)).all(),
     lineItems: db.select().from(expenseLineItems).where(eq(expenseLineItems.expenseId, id)).orderBy(asc(expenseLineItems.position)).all(),
   };
@@ -125,35 +131,100 @@ export interface SaveInput {
   name: string; vendor: string; date: string | null; total: string | number | null;
   paymentMethod: string | null; purpose: string; reimbursable: boolean;
   status: "unsubmitted" | "submitted" | "reimbursed";
+  /** One entry = whole expense. Several = a split whose amounts must add up to the total. */
+  allocations: { accountId: string; amount: string | number | null }[];
+  /** Top suggestion shown to the user; compared with the final choice to learn. */
+  suggestedAccountId: string | null;
 }
 
-export function saveExpense(userId: string, id: string, p: SaveInput) {
+export type SaveResult = { ok: true } | { ok: false; status: number; error: string };
+
+export function saveExpense(userId: string, id: string, p: SaveInput): SaveResult {
   const db = getDb();
   const cur = getExpense(userId, id);
-  if (!cur) return false;
+  if (!cur) return { ok: false, status: 404, error: "Not found" };
   const ts = now();
-  db.update(expenses)
-    .set({
-      name: p.name.trim(), vendor: p.vendor.trim(), vendorNormalized: normalizeVendor(p.vendor),
-      date: p.date || null, totalCents: parseCents(p.total),
-      paymentMethod: p.paymentMethod?.trim() || null, purpose: p.purpose, reimbursable: p.reimbursable,
-      status: p.status,
-      submittedAt: p.status === "unsubmitted" ? null : cur.submittedAt ?? ts,
-      reimbursedAt: p.status === "reimbursed" ? cur.reimbursedAt ?? ts : null,
-      isDraft: false, updatedAt: ts,
-    })
-    .where(and(eq(expenses.id, id), eq(expenses.userId, userId)))
-    .run();
-  return true;
+  const total = parseCents(p.total);
+  const allocs = p.allocations.filter((a) => a.accountId);
+
+  if (allocs.length) {
+    const ids = [...new Set(allocs.map((a) => a.accountId))];
+    if (ids.length !== allocs.length) return { ok: false, status: 400, error: "Each account can appear only once in a split." };
+    const owned = db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.userId, userId), inArray(accounts.id, ids))).all();
+    if (owned.length !== ids.length) return { ok: false, status: 400, error: "Unknown account." };
+  }
+  if (allocs.length > 1) {
+    const amounts = allocs.map((a) => parseCents(a.amount));
+    if (total === null || amounts.some((a) => a === null)) {
+      return { ok: false, status: 400, error: "Enter the total and an amount for each part of the split." };
+    }
+    const sum = (amounts as number[]).reduce((x, y) => x + y, 0);
+    if (sum !== total) {
+      return { ok: false, status: 400, error: `The split adds up to $${(sum / 100).toFixed(2)} but the total is $${(total / 100).toFixed(2)}.` };
+    }
+  }
+  const vendorNorm = normalizeVendor(p.vendor);
+
+  db.transaction((tx) => {
+    tx.update(expenses)
+      .set({
+        name: p.name.trim(), vendor: p.vendor.trim(), vendorNormalized: vendorNorm,
+        date: p.date || null, totalCents: total,
+        paymentMethod: p.paymentMethod?.trim() || null, purpose: p.purpose, reimbursable: p.reimbursable,
+        status: p.status,
+        submittedAt: p.status === "unsubmitted" ? null : cur.submittedAt ?? ts,
+        reimbursedAt: p.status === "reimbursed" ? cur.reimbursedAt ?? ts : null,
+        isDraft: false, updatedAt: ts,
+      })
+      .where(and(eq(expenses.id, id), eq(expenses.userId, userId)))
+      .run();
+
+    tx.delete(expenseAllocations).where(eq(expenseAllocations.expenseId, id)).run();
+    allocs.forEach((a, i) =>
+      tx.insert(expenseAllocations).values({
+        id: newId(), expenseId: id, accountId: a.accountId,
+        amountCents: allocs.length > 1 ? parseCents(a.amount) : null, position: i,
+      }).run(),
+    );
+
+    // Learning log. Replacing this expense's earlier rows means re-saving never double counts.
+    tx.delete(accountChoices).where(eq(accountChoices.expenseId, id)).run();
+    if (vendorNorm) {
+      for (const a of allocs) {
+        tx.insert(accountChoices).values({
+          id: newId(), userId, expenseId: id, vendorNormalized: vendorNorm,
+          suggestedAccountId: p.suggestedAccountId, chosenAccountId: a.accountId,
+          accepted: p.suggestedAccountId === a.accountId,
+        }).run();
+      }
+    }
+  });
+  return { ok: true };
 }
 
 export function listExpenses(userId: string) {
-  return getDb()
+  const db = getDb();
+  const rows = db
     .select()
     .from(expenses)
     .where(and(eq(expenses.userId, userId), eq(expenses.isDraft, false)))
     .orderBy(desc(expenses.date), desc(expenses.createdAt))
     .all();
+  const allocs = db
+    .select({ expenseId: expenseAllocations.expenseId, number: accounts.number, name: accounts.name })
+    .from(expenseAllocations)
+    .innerJoin(accounts, eq(accounts.id, expenseAllocations.accountId))
+    .innerJoin(expenses, eq(expenses.id, expenseAllocations.expenseId))
+    .where(eq(expenses.userId, userId))
+    .orderBy(asc(expenseAllocations.position))
+    .all();
+  const byExpense = new Map<string, { number: string; name: string }[]>();
+  for (const a of allocs) byExpense.set(a.expenseId, [...(byExpense.get(a.expenseId) ?? []), a]);
+  return rows.map((e) => {
+    const a = byExpense.get(e.id) ?? [];
+    const accountLabel = a.length === 0 ? null : a.length === 1 ? `${a[0].number} ${a[0].name}` : `Split: ${a.map((x) => x.number).join(", ")}`;
+    return { ...e, accountLabel };
+  });
 }
 
 export function deleteExpense(userId: string, id: string) {

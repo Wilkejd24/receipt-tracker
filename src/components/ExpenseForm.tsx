@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import AccountPicker from "./AccountPicker";
 import ZoomImage from "./ZoomImage";
 
 type Conf = "high" | "medium" | "low";
@@ -12,9 +13,13 @@ interface Exp {
   flags: { totalsMismatch?: boolean; totalsDiffCents?: number | null; missing?: Record<string, boolean> } | null;
   files: { id: string; kind: "image" | "pdf"; pageCount: number | null }[];
   lineItems: { id: string; description: string; qty: number | null; amountCents: number | null }[];
+  allocations: { accountId: string | null; amountCents: number | null }[];
   isDraft: boolean;
 }
 interface Dup { id: string; name: string; date: string | null }
+interface Acct { id: string; number: string; name: string; groupName: string | null; archivedAt: string | null }
+interface Sugg { accountId: string; number: string; name: string; reason: string; source: "history" | "claude" }
+interface Alloc { accountId: string; amount: string }
 const money = (c: number | null) => (c === null ? "" : (c / 100).toFixed(2));
 const fmt = (c: number | null) => (c === null ? "" : `$${(c / 100).toFixed(2)}`);
 
@@ -28,6 +33,13 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [accts, setAccts] = useState<Acct[]>([]);
+  const [sugg, setSugg] = useState<Sugg[]>([]);
+  const [suggLoading, setSuggLoading] = useState(false);
+  const [allocs, setAllocs] = useState<Alloc[]>([{ accountId: "", amount: "" }]);
+  const allocTouched = useRef(false);
+  const topSuggestion = useRef<string | null>(null);
+  const suggFetchedFor = useRef("");
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/expenses/${id}`);
@@ -44,6 +56,32 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
       };
       setForm((f) => Object.fromEntries(Object.entries(next).map(([k, v]) => [k, touched.current.has(k) ? f[k as keyof typeof f] : v])) as typeof f);
       stage.current = expense.extractionStatus === "pending" ? "pending" : "done";
+      if (expense.allocations.length > 0) {
+        allocTouched.current = true;
+        setAllocs(expense.allocations.map((a) => ({ accountId: a.accountId ?? "", amount: a.amountCents === null ? "" : money(a.amountCents) })));
+      }
+    }
+  }, [id]);
+
+  useEffect(() => {
+    fetch("/api/accounts").then((r) => r.json()).then((d) => setAccts(d.accounts ?? []));
+  }, []);
+
+  const loadSuggestions = useCallback(async (o?: { vendor: string; name: string; total: string }) => {
+    setSuggLoading(true);
+    try {
+      const qs = o ? `?${new URLSearchParams({ vendor: o.vendor, name: o.name, total: o.total })}` : "";
+      const res = await fetch(`/api/expenses/${id}/suggestions${qs}`);
+      if (!res.ok) return;
+      const { suggestions } = (await res.json()) as { suggestions: Sugg[] };
+      setSugg(suggestions);
+      if (suggestions[0]) {
+        topSuggestion.current = suggestions[0].accountId;
+        // Preselect the top suggestion unless the user already chose something.
+        if (!allocTouched.current) setAllocs([{ accountId: suggestions[0].accountId, amount: "" }]);
+      }
+    } finally {
+      setSuggLoading(false);
     }
   }, [id]);
 
@@ -53,6 +91,25 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
     const t = setInterval(load, 1000);
     return () => clearInterval(t);
   }, [exp?.extractionStatus, load]);
+
+  useEffect(() => {
+    if (!exp || exp.extractionStatus === "pending" || exp.allocations.length > 0) return;
+    if (suggFetchedFor.current === exp.id + exp.extractionStatus) return;
+    suggFetchedFor.current = exp.id + exp.extractionStatus;
+    // The server reads the saved vendor, so give it the extracted values (not yet edited ones).
+    loadSuggestions();
+  }, [exp, loadSuggestions]);
+
+  // When the user edits the vendor, ask again with what they typed.
+  const lastVendor = useRef<string | null>(null);
+  function vendorBlur() {
+    const v = form.vendor.trim();
+    if (!v || exp?.extractionStatus === "pending") return;
+    if (lastVendor.current === null && !touched.current.has("vendor")) { lastVendor.current = v; return; }
+    if (v === lastVendor.current) return;
+    lastVendor.current = v;
+    loadSuggestions({ vendor: v, name: form.name, total: form.total });
+  }
 
   function set<K extends keyof typeof form>(k: K, v: (typeof form)[K]) {
     touched.current.add(k);
@@ -64,10 +121,12 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
     setError("");
     const res = await fetch(`/api/expenses/${id}`, {
       method: "PUT", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: form.name, vendor: form.vendor, date: form.date || null, total: form.total || null, paymentMethod: form.paymentMethod || null, purpose: form.purpose, reimbursable: form.reimbursable, status: form.status }),
+      body: JSON.stringify({ name: form.name, vendor: form.vendor, date: form.date || null, total: form.total || null, paymentMethod: form.paymentMethod || null, purpose: form.purpose, reimbursable: form.reimbursable, status: form.status,
+        allocations: allocs.filter((a) => a.accountId).map((a) => ({ accountId: a.accountId, amount: allocs.length > 1 ? a.amount : null })),
+        suggestedAccountId: topSuggestion.current }),
     });
     if (res.ok) router.push("/expenses");
-    else { setError("Could not save. Check the fields and try again."); setSaving(false); }
+    else { setError((await res.json().catch(() => ({}))).error ?? "Could not save. Check the fields and try again."); setSaving(false); }
   }
 
   async function addFiles(list: FileList | null) {
@@ -152,15 +211,18 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
       <div><label className={label}>Expense name</label>
         <input className={`${input} border-slate-300 bg-white`} value={form.name} onChange={(e) => set("name", e.target.value)} /></div>
       <div><label className={label}>Vendor</label>
-        <input className={`${input} ${ring("vendor", !form.vendor)}`} value={form.vendor} onChange={(e) => set("vendor", e.target.value)} /></div>
+        <input className={`${input} ${ring("vendor", !form.vendor)}`} value={form.vendor} onChange={(e) => set("vendor", e.target.value)} onBlur={vendorBlur} /></div>
       <div className="grid grid-cols-2 gap-3">
         <div><label className={label}>Date</label>
           <input type="date" className={`${input} ${ring("date", !form.date)}`} value={form.date} onChange={(e) => set("date", e.target.value)} /></div>
         <div><label className={label}>Total ($)</label>
           <input inputMode="decimal" className={`${input} ${ring("total", !form.total)}`} value={form.total} onChange={(e) => set("total", e.target.value)} /></div>
       </div>
-      <div><label className={label}>Account / category</label>
-        <select disabled className={`${input} border-slate-200 bg-slate-100 text-slate-400`}><option>Account suggestions arrive in Phase 3</option></select></div>
+      <AccountPicker
+        accts={accts} sugg={sugg} loading={suggLoading} allocs={allocs} total={form.total}
+        onChange={(a) => { allocTouched.current = true; setAllocs(a); }}
+        input={input} label={label}
+      />
       <div><label className={label}>Payment method</label>
         <input className={`${input} ${ring("payment_method", false)}`} value={form.paymentMethod} onChange={(e) => set("paymentMethod", e.target.value)} /></div>
       <div><label className={label}>Business purpose / notes</label>
