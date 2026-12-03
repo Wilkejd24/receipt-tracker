@@ -139,7 +139,6 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
             <div><label className={label}>Min amount ($)</label><input inputMode="decimal" className={input} value={draft.min} onChange={(e) => set("min", e.target.value)} /></div>
             <div><label className={label}>Max amount ($)</label><input inputMode="decimal" className={input} value={draft.max} onChange={(e) => set("max", e.target.value)} /></div>
           </div>
-          <div><label className={label}>Payment method</label><input className={input} placeholder="e.g. Visa or 4242" value={draft.pm} onChange={(e) => set("pm", e.target.value)} /></div>
           <div className="flex gap-2">
             <button onClick={() => go(draft)} className="btn btn-primary flex-1">Apply</button>
             <button onClick={clear} className="btn btn-secondary">Clear</button>

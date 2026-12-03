@@ -265,8 +265,6 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
       {chartYear !== null && new Set(allAccts.map((a) => a.chartYear)).size > 1 && (
         <p className="hint -mt-3">Using the {chartYear} chart of accounts (based on the receipt date).</p>
       )}
-      <div><label htmlFor="f-pay" className={label}>Payment method</label>
-        <input id="f-pay" className={`${input} ${ring("payment_method", false)}`} value={form.paymentMethod} onChange={(e) => set("paymentMethod", e.target.value)} /></div>
       <div><label htmlFor="f-purpose" className={label}>Business purpose / notes</label>
         <textarea id="f-purpose" rows={3} className={input} value={form.purpose} onChange={(e) => set("purpose", e.target.value)} placeholder="Who was it for and why?" /></div>
       <label className="card flex min-h-[56px] cursor-pointer items-center justify-between !py-3">

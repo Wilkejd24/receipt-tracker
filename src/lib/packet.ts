@@ -159,8 +159,8 @@ function drawHeader(page: PDFPage, e: ExpenseView, f: Fonts, pageNo: number, pag
   // 3. Detail block (small)
   const rows: [string, string, string, string][] = [
     ["Vendor", e.vendor, "Date", fmtDate(e.date)],
-    ["Total", formatCents(e.totalCents), "Payment", e.paymentMethod ?? ""],
-    ["Status", statusLabel(e.status), "Reimbursable", e.reimbursable ? "Yes" : "No"],
+    ["Total", formatCents(e.totalCents), "Reimbursable", e.reimbursable ? "Yes" : "No"],
+    ["Status", statusLabel(e.status), "", ""],
   ];
   const colW = CONTENT_W / 2;
   for (const [l1, v1, l2, v2] of rows) {

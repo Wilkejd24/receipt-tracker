@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import type { ExpenseView } from "./expense-query";
 
 export const EXPENSE_COLUMNS = [
-  "Date", "Expense", "Vendor", "Account #", "Account", "Amount", "Receipt total", "Payment method",
+  "Date", "Expense", "Vendor", "Account #", "Account", "Amount", "Receipt total",
   "Business purpose", "Reimbursable", "Status", "Submitted on", "Reimbursed on", "Last exported",
 ] as const;
 
@@ -23,7 +23,7 @@ export function expenseRows(list: ExpenseView[]): Cell[][] {
         e.date ?? "", e.name, e.vendor, a.number, a.name,
         a.amountCents === null ? null : a.amountCents / 100,
         e.totalCents === null ? null : e.totalCents / 100,
-        e.paymentMethod ?? "", e.purpose, e.reimbursable ? "Yes" : "No", e.status,
+        e.purpose, e.reimbursable ? "Yes" : "No", e.status,
         day(e.submittedAt), day(e.reimbursedAt), day(e.lastExportedAt),
       ]);
     }
