@@ -4,3 +4,56 @@
 
 html { -webkit-text-size-adjust: 100%; }
 body { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Visible keyboard focus everywhere */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@layer components {
+  /* Buttons: min 44px touch target, consistent states */
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-base font-semibold
+      transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-lg { @apply min-h-[56px] w-full text-lg; }
+  .btn-primary { @apply bg-blue-600 text-white shadow-sm hover:bg-blue-700 active:bg-blue-800; }
+  .btn-secondary { @apply bg-white text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-50; }
+  .btn-danger { @apply bg-white text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50; }
+  .btn-ghost { @apply text-slate-600 hover:bg-slate-100; }
+  .btn-sm { @apply min-h-[40px] rounded-lg px-3 py-1.5 text-sm; }
+
+  /* Form fields */
+  .label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+  .hint { @apply mt-1 text-xs text-slate-500; }
+  .field {
+    @apply min-h-[48px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900
+      placeholder:text-slate-400 transition hover:border-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30;
+  }
+  .field-flag { @apply border-amber-400 bg-amber-50 hover:border-amber-500; }
+
+  /* Surfaces */
+  .card { @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200; }
+  .list { @apply divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200; }
+  .page-title { @apply text-2xl font-bold tracking-tight text-slate-900; }
+
+  /* Alerts: colour + icon-free text, always paired with role */
+  .alert { @apply rounded-xl border-l-4 p-3 text-sm; }
+  .alert-info { @apply border-blue-500 bg-blue-50 text-blue-900; }
+  .alert-warn { @apply border-amber-500 bg-amber-50 text-amber-900; }
+  .alert-error { @apply border-red-500 bg-red-50 text-red-900; }
+  .alert-neutral { @apply border-slate-400 bg-slate-100 text-slate-700; }
+
+  /* Status pills (text label always present, not colour alone) */
+  .pill { @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-medium capitalize; }
+  .pill-unsubmitted { @apply bg-slate-100 text-slate-700; }
+  .pill-submitted { @apply bg-blue-100 text-blue-800; }
+  .pill-reimbursed { @apply bg-green-100 text-green-800; }
+
+  .skeleton { @apply animate-pulse rounded-lg bg-slate-200; }
+}

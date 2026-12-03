@@ -10,7 +10,7 @@ interface Saved { id: string; name: string; query: string }
 const FIELDS = ["q", "from", "to", "account", "vendor", "status", "reimbursable", "min", "max", "pm"] as const;
 type Field = (typeof FIELDS)[number];
 
-const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base";
+const input = "field";
 
 export default function ExpensesToolbar({ count, totalLabel }: { count: number; totalLabel: string }) {
   const router = useRouter();
@@ -89,12 +89,13 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
     if (kind === "packet" && markSubmitted) setTimeout(() => { bulk("submitted").then(() => setMarkSubmitted(false)); }, 1500);
   }
 
-  const label = "mb-1 block text-sm font-medium text-slate-600";
+  const label = "label";
   return (
     <div className="space-y-3">
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); go(draft); }}>
-        <input className={input} type="search" placeholder="Search name, vendor, notes…" value={draft.q} onChange={(e) => set("q", e.target.value)} />
-        <button type="button" onClick={() => setOpen((o) => !o)} className={`shrink-0 rounded-lg px-3 text-sm font-medium ring-1 ${activeCount ? "bg-blue-50 text-blue-700 ring-blue-200" : "bg-white ring-slate-300"}`}>
+        <input aria-label="Search expenses" className={input} type="search" placeholder="Search name, vendor, notes…" value={draft.q} onChange={(e) => set("q", e.target.value)} />
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+          className={`btn btn-sm !min-h-[48px] shrink-0 ring-1 ring-inset ${activeCount ? "bg-blue-50 text-blue-700 ring-blue-200" : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-50"}`}>
           Filters{activeCount ? ` (${activeCount})` : ""}
         </button>
       </form>
@@ -102,19 +103,19 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
       {saved.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {saved.map((s) => (
-            <span key={s.id} className="inline-flex items-center rounded-full bg-white text-sm ring-1 ring-slate-300">
-              <button className="py-1.5 pl-3 pr-2" onClick={() => router.push(`${path}${s.query ? `?${s.query}` : ""}`)}>{s.name}</button>
-              <button aria-label={`Delete ${s.name}`} className="py-1.5 pl-1 pr-3 text-slate-400" onClick={() => dropSaved(s)}>✕</button>
+            <span key={s.id} className="inline-flex min-h-[44px] items-center rounded-full bg-white text-sm ring-1 ring-slate-300">
+              <button className="py-2 pl-4 pr-2" onClick={() => router.push(`${path}${s.query ? `?${s.query}` : ""}`)}>{s.name}</button>
+              <button aria-label={`Delete ${s.name}`} className="py-2 pl-1 pr-4 text-slate-500 hover:text-slate-800" onClick={() => dropSaved(s)}>✕</button>
             </span>
           ))}
         </div>
       )}
 
       {open && (
-        <div className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
+        <div className="card space-y-3">
           <div className="flex flex-wrap gap-2 text-sm">
             {([["this_month", "This month"], ["last_month", "Last month"], ["this_year", "This year"]] as const).map(([k, t]) => (
-              <button key={k} type="button" onClick={() => preset(k)} className="rounded-full bg-slate-100 px-3 py-1.5">{t}</button>
+              <button key={k} type="button" onClick={() => preset(k)} className="min-h-[40px] rounded-full bg-slate-100 px-4 py-1.5 font-medium text-slate-700 hover:bg-slate-200">{t}</button>
             ))}
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -140,49 +141,49 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
           </div>
           <div><label className={label}>Payment method</label><input className={input} placeholder="e.g. Visa or 4242" value={draft.pm} onChange={(e) => set("pm", e.target.value)} /></div>
           <div className="flex gap-2">
-            <button onClick={() => go(draft)} className="flex-1 rounded-lg bg-blue-600 py-3 font-semibold text-white">Apply</button>
-            <button onClick={clear} className="rounded-lg px-4 py-3 text-slate-600 ring-1 ring-slate-300">Clear</button>
+            <button onClick={() => go(draft)} className="btn btn-primary flex-1">Apply</button>
+            <button onClick={clear} className="btn btn-secondary">Clear</button>
           </div>
         </div>
       )}
 
       <div className="flex items-center justify-between text-sm text-slate-600">
         <span><b>{count}</b> expense{count === 1 ? "" : "s"} · <b>{totalLabel}</b></span>
-        <span className="flex gap-3">
-          {activeCount > 0 && <button onClick={saveCurrent} className="text-blue-600 underline">Save filter</button>}
-          <button disabled={count === 0} onClick={() => setExportOpen((o) => !o)} className="font-medium text-blue-600 underline disabled:opacity-40">Export / actions</button>
+        <span className="flex gap-1">
+          {activeCount > 0 && <button onClick={saveCurrent} className="btn btn-ghost btn-sm !text-blue-600">Save filter</button>}
+          <button disabled={count === 0} onClick={() => setExportOpen((o) => !o)} className="btn btn-ghost btn-sm !text-blue-600">Export / actions</button>
         </span>
       </div>
 
       {exportOpen && count > 0 && (
-        <div className="space-y-4 rounded-xl bg-white p-4 ring-1 ring-slate-200">
+        <div className="card space-y-4">
           <section className="space-y-2">
             <h3 className="font-semibold">Print packet (PDF)</h3>
             <p className="text-sm text-slate-600">One Letter page per receipt for the {count} expenses shown, account and name at the top.</p>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={summary} onChange={(e) => setSummary(e.target.checked)} />Include summary page</label>
-            <select className={input} value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)}>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-blue-600" checked={summary} onChange={(e) => setSummary(e.target.checked)} />Include summary page</label>
+            <select aria-label="Order" className={input} value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)}>
               <option value="date_asc">Order by date</option><option value="account">Group by account</option>
             </select>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={markSubmitted} onChange={(e) => setMarkSubmitted(e.target.checked)} />Also mark these as submitted</label>
-            <button onClick={() => download("packet")} className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white">Create PDF</button>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-blue-600" checked={markSubmitted} onChange={(e) => setMarkSubmitted(e.target.checked)} />Also mark these as submitted</label>
+            <button onClick={() => download("packet")} className="btn btn-primary w-full">Create PDF</button>
           </section>
           <section className="space-y-2 border-t pt-3">
             <h3 className="font-semibold">Spreadsheet (data only)</h3>
             <div className="flex gap-2">
-              <button onClick={() => download("csv")} className="flex-1 rounded-lg py-2.5 ring-1 ring-slate-300">CSV</button>
-              <button onClick={() => download("xlsx")} className="flex-1 rounded-lg py-2.5 ring-1 ring-slate-300">XLSX</button>
+              <button onClick={() => download("csv")} className="btn btn-secondary flex-1">CSV</button>
+              <button onClick={() => download("xlsx")} className="btn btn-secondary flex-1">XLSX</button>
             </div>
           </section>
           <section className="space-y-2 border-t pt-3">
             <h3 className="font-semibold">Update all {count}</h3>
             <div className="flex gap-2">
-              <button onClick={() => bulk("submitted")} className="flex-1 rounded-lg py-2.5 ring-1 ring-slate-300">Mark submitted</button>
-              <button onClick={() => bulk("reimbursed")} className="flex-1 rounded-lg py-2.5 ring-1 ring-slate-300">Mark reimbursed</button>
+              <button onClick={() => bulk("submitted")} className="btn btn-secondary flex-1">Mark submitted</button>
+              <button onClick={() => bulk("reimbursed")} className="btn btn-secondary flex-1">Mark reimbursed</button>
             </div>
           </section>
         </div>
       )}
-      {msg && <p className="rounded-lg bg-slate-100 p-3 text-sm">{msg}</p>}
+      {msg && <p role="status" className="alert alert-info">{msg}</p>}
     </div>
   );
 }

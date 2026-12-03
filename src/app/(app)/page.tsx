@@ -1,15 +1,68 @@
 import Link from "next/link";
+import { currentUserId } from "@/lib/api";
+import { listExpenses } from "@/lib/expenses";
+import { formatCents } from "@/lib/money";
+import { CameraIcon, ChevronIcon } from "@/components/Icons";
+
+export const dynamic = "force-dynamic";
 
 export default function Home() {
+  const rows = listExpenses(currentUserId());
+  const owed = rows.filter((r) => r.reimbursable && r.status !== "reimbursed");
+  const owedCents = owed.reduce((s, r) => s + (r.totalCents ?? 0), 0);
+  const toSubmit = rows.filter((r) => r.status === "unsubmitted").length;
+  const recent = rows.slice(0, 3);
+
   return (
     <main className="space-y-6">
-      <h1 className="text-2xl font-semibold">Receipts &amp; Mileage</h1>
-      <Link href="/add" className="block rounded-xl bg-blue-600 py-5 text-center text-xl font-semibold text-white">
-        Add receipt
+      <h1 className="page-title">Receipts &amp; Mileage</h1>
+
+      <Link href="/add" className="btn btn-primary btn-lg !min-h-[72px] !rounded-2xl text-xl">
+        <CameraIcon /> Add receipt
       </Link>
-      <Link href="/expenses" className="block rounded-xl bg-white py-4 text-center font-medium ring-1 ring-slate-200">
-        View expenses
-      </Link>
+
+      {rows.length > 0 && (
+        <section aria-label="Summary" className="grid grid-cols-2 gap-3">
+          <div className="card">
+            <p className="text-sm text-slate-500">Awaiting reimbursement</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums">{formatCents(owedCents)}</p>
+          </div>
+          <div className="card">
+            <p className="text-sm text-slate-500">Not yet submitted</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums">{toSubmit}</p>
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="recent" className="space-y-2">
+        <div className="flex items-baseline justify-between">
+          <h2 id="recent" className="font-semibold">Recent</h2>
+          {rows.length > 0 && <Link href="/expenses" className="text-sm font-medium text-blue-600">View all</Link>}
+        </div>
+        {recent.length === 0 ? (
+          <div className="card py-8 text-center">
+            <p className="font-medium">No expenses yet</p>
+            <p className="mt-1 text-sm text-slate-500">Snap a photo of a receipt and we’ll fill in the details.</p>
+          </div>
+        ) : (
+          <ul className="list">
+            {recent.map((e) => (
+              <li key={e.id}>
+                <Link href={`/expenses/${e.id}`} className="flex min-h-[64px] items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{e.name || e.vendor || "Untitled"}</p>
+                    <p className="text-sm text-slate-500">{e.date ?? "No date"}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium tabular-nums">{formatCents(e.totalCents)}</span>
+                    <span className="text-slate-400"><ChevronIcon /></span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }

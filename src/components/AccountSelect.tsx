@@ -46,12 +46,13 @@ export default function AccountSelect({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-3 text-left text-base ${className}`}
+        aria-haspopup="dialog"
+        className={`field flex items-center justify-between gap-2 text-left ${className}`}
       >
-        <span className={`truncate ${selected ? "" : "text-slate-400"}`}>
+        <span className={`truncate ${selected ? "" : "text-slate-500"}`}>
           {selected ? `${selected.number} ${selected.name}` : placeholder}
         </span>
-        <span className="shrink-0 text-slate-400" aria-hidden>▾</span>
+        <span className="shrink-0 text-slate-500" aria-hidden>▾</span>
       </button>
 
       {open && (
@@ -66,14 +67,14 @@ export default function AccountSelect({
               autoCapitalize="none"
               autoCorrect="off"
               enterKeyHint="search"
-              className="w-full rounded-lg border border-slate-300 px-3 py-3 text-base"
+              aria-label="Search accounts" className="field"
             />
-            <button type="button" onClick={() => { setOpen(false); setQ(""); }} className="shrink-0 px-2 py-2 text-blue-600">Cancel</button>
+            <button type="button" onClick={() => { setOpen(false); setQ(""); }} className="btn btn-ghost !text-blue-600 shrink-0">Cancel</button>
           </div>
           <ul className="flex-1 divide-y overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
             {clearLabel && !q && (
               <li>
-                <button type="button" onClick={() => pick("")} className="w-full px-4 py-3 text-left text-slate-500">{clearLabel}</button>
+                <button type="button" onClick={() => pick("")} className="min-h-[48px] w-full px-4 py-3 text-left text-slate-600 hover:bg-slate-50">{clearLabel}</button>
               </li>
             )}
             {shown.map((a, i) => (
@@ -84,10 +85,11 @@ export default function AccountSelect({
                 <button
                   type="button"
                   onClick={() => pick(a.id)}
-                  className={`w-full px-4 py-3 text-left ${a.id === value ? "bg-blue-50" : ""}`}
+                  aria-current={a.id === value || undefined}
+                  className={`min-h-[48px] w-full px-4 py-3 text-left hover:bg-slate-50 ${a.id === value ? "bg-blue-50" : ""}`}
                 >
                   <span className="block"><span className="font-mono text-sm text-slate-500">{a.number}</span> {a.name}{a.archivedAt ? " (archived)" : ""}</span>
-                  {!grouped && a.groupName && <span className="block truncate text-xs text-slate-400">{a.groupName}</span>}
+                  {!grouped && a.groupName && <span className="block truncate text-xs text-slate-500">{a.groupName}</span>}
                 </button>
               </li>
             ))}

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 export default function ProfileForm() {
   const [displayName, setDisplayName] = useState("");
   const [roleTitle, setRoleTitle] = useState("");
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     fetch("/api/settings").then((r) => r.json()).then(({ settings }) => {
@@ -13,32 +14,36 @@ export default function ProfileForm() {
     });
   }, []);
 
-  async function save() {
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
     const res = await fetch("/api/settings", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ displayName, roleTitle }),
     });
-    setMsg(res.ok ? "Saved" : "Could not save");
-    setTimeout(() => setMsg(""), 2000);
+    setSaving(false);
+    setMsg({ ok: res.ok, text: res.ok ? "Saved" : "Could not save" });
+    setTimeout(() => setMsg(null), 2500);
   }
 
-  const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base";
   return (
-    <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
+    <form onSubmit={save} className="card space-y-4">
       <h2 className="font-semibold">About you</h2>
       <div>
-        <label className="mb-1 block text-sm text-slate-600">Your name (shown on reports)</label>
-        <input className={input} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+        <label htmlFor="displayName" className="label">Your name</label>
+        <input id="displayName" className="field" autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+        <p className="hint">Shown on reports.</p>
       </div>
       <div>
-        <label className="mb-1 block text-sm text-slate-600">Your role (helps pick accounts)</label>
-        <input className={input} placeholder="e.g. Pastor for Discipleship" value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)} />
+        <label htmlFor="roleTitle" className="label">Your role</label>
+        <input id="roleTitle" className="field" placeholder="e.g. Pastor for Discipleship" value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)} />
+        <p className="hint">Helps pick the right accounts.</p>
       </div>
       <div className="flex items-center gap-3">
-        <button onClick={save} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Save</button>
-        <span className="text-sm text-green-700">{msg}</span>
+        <button disabled={saving} className="btn btn-primary btn-sm">{saving ? "Saving…" : "Save"}</button>
+        <span role="status" className={`text-sm ${msg?.ok === false ? "text-red-700" : "text-green-700"}`}>{msg?.text}</span>
       </div>
-    </section>
+    </form>
   );
 }

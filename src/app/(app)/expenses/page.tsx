@@ -5,14 +5,9 @@ import { currentUserId } from "@/lib/api";
 import { queryExpenses, summarize } from "@/lib/expense-query";
 import { parseFilter } from "@/lib/filters";
 import { formatCents } from "@/lib/money";
+import { ChevronIcon, PlusIcon } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
-
-const badge: Record<string, string> = {
-  unsubmitted: "bg-slate-100 text-slate-700",
-  submitted: "bg-blue-100 text-blue-800",
-  reimbursed: "bg-green-100 text-green-800",
-};
 
 export default async function ExpensesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filter = parseFilter(await searchParams);
@@ -23,30 +18,44 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   return (
     <main className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Expenses</h1>
-        <Link href="/add" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Add</Link>
+        <h1 className="page-title">Expenses</h1>
+        <Link href="/add" className="btn btn-primary btn-sm"><PlusIcon /> Add</Link>
       </div>
       <Suspense fallback={null}>
         <ExpensesToolbar count={count} totalLabel={formatCents(totalCents)} />
       </Suspense>
       {rows.length === 0 ? (
-        <p className="text-slate-500">{filtered ? "No expenses match these filters." : "No expenses yet. Tap Add to snap a receipt."}</p>
+        filtered ? (
+          <div className="card py-8 text-center">
+            <p className="font-medium">No expenses match these filters</p>
+            <p className="mt-1 text-sm text-slate-500">Try removing a filter or widening the date range.</p>
+          </div>
+        ) : (
+          <div className="card py-10 text-center">
+            <p className="font-medium">No expenses yet</p>
+            <p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">Snap a photo of a receipt and we’ll fill in the details.</p>
+            <Link href="/add" className="btn btn-primary mt-4">Add your first receipt</Link>
+          </div>
+        )
       ) : (
-        <ul className="divide-y rounded-xl bg-white ring-1 ring-slate-200">
+        <ul className="list">
           {rows.map((e) => {
             const a = e.allocations;
             const label = a.length === 0 ? null : a.length === 1 ? `${a[0].number} ${a[0].name}` : `Split: ${a.map((x) => x.number).join(", ")}`;
             return (
               <li key={e.id}>
-                <Link href={`/expenses/${e.id}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                <Link href={`/expenses/${e.id}`} className="flex min-h-[64px] items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{e.name || e.vendor || "Untitled"}</p>
                     <p className="text-sm text-slate-500">{e.date ?? "No date"}</p>
-                    {label && <p className="truncate text-xs text-slate-400">{label}</p>}
+                    {label && <p className="truncate text-xs text-slate-500">{label}</p>}
                   </div>
-                  <div className="text-right">
-                    <p className="font-medium">{formatCents(e.totalCents)}</p>
-                    <span className={`rounded px-2 py-0.5 text-xs ${badge[e.status]}`}>{e.status}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="text-right">
+                      <p className="font-medium tabular-nums">{formatCents(e.totalCents)}</p>
+                      <span className={`pill pill-${e.status}`}>{e.status}</span>
+                    </div>
+                    <span className="text-slate-400"><ChevronIcon /></span>
                   </div>
                 </Link>
               </li>
