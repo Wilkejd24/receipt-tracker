@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { milesFromMeters, routeMiles, searchPlaces, shortLabel } from "@/lib/geo";
+import { haversineMiles, milesFromMeters, routeMiles, searchPlaces, shortLabel } from "@/lib/geo";
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
 
@@ -25,6 +25,24 @@ describe("geo", () => {
     expect(url).toMatch(/countrycodes=us/);
     await searchPlaces("zion church peoria", f); // same query, different case: cached
     expect(calls).toBe(1);
+  });
+  it("favors places near the searcher, nearest first, and widens only when nothing is local", async () => {
+    const urls: string[] = [];
+    const peoria = [{ display_name: "Panera Bread, War Memorial Drive, Peoria, Illinois", lat: "40.75", lon: "-89.62" }, { display_name: "Panera Bread, Main Street, Peoria, Illinois", lat: "40.69", lon: "-89.59" }];
+    const f = ((u: string) => { urls.push(u); return json(u.includes("bounded=1") ? peoria : [{ display_name: "Panera Bread, Broadway, New York", lat: "40.78", lon: "-73.97" }]); }) as unknown as typeof fetch;
+    const here = { lat: 40.7, lon: -89.6 };
+    const r = await searchPlaces("Panera Bread", f, here);
+    expect(urls[0]).toMatch(/viewbox=.*&bounded=1/);
+    expect(r.map((p) => p.label)).toEqual(["Panera Bread, Main Street, Peoria, Illinois", "Panera Bread, War Memorial Drive, Peoria, Illinois"]);
+    expect(r[0].away).toBe(1);
+    // nothing nearby -> falls back to the whole country
+    const none = ((u: string) => json(u.includes("bounded=1") ? [] : [{ display_name: "Rare Place, Austin, Texas", lat: "30.27", lon: "-97.74" }])) as unknown as typeof fetch;
+    const far = await searchPlaces("Rare Place", none, here);
+    expect(far).toHaveLength(1);
+    expect(far[0].away).toBeGreaterThan(800);
+  }, 15_000);
+  it("measures straight-line distance", () => {
+    expect(Math.round(haversineMiles({ lat: 40.7128, lon: -74.006 }, { lat: 41.8781, lon: -87.6298 }))).toBe(711); // New York to Chicago
   });
   it("reports a failing search service", async () => {
     const f = (() => json({}, 503)) as unknown as typeof fetch;

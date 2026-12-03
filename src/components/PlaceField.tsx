@@ -1,7 +1,32 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-export interface Place { label: string; lat: number; lon: number }
+export interface Place { label: string; lat: number; lon: number; away?: number }
+
+const NEAR_KEY = "rt-near";
+let nearCache: { at: number; v: string } | null = null;
+
+/** Where the person is, so searches favor nearby places. Uses the phone's location if allowed,
+ *  else the last place they picked. Asked once, never blocks typing for more than a few seconds. */
+async function getNear(): Promise<string> {
+  if (nearCache && Date.now() - nearCache.at < 600_000) return nearCache.v;
+  let v = "";
+  try {
+    if (navigator.geolocation) {
+      v = await new Promise<string>((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (p) => resolve(`${p.coords.latitude.toFixed(4)},${p.coords.longitude.toFixed(4)}`),
+          () => resolve(""),
+          { timeout: 4000, maximumAge: 600_000 },
+        );
+      });
+    }
+  } catch { /* fall through */ }
+  if (!v) { try { v = localStorage.getItem(NEAR_KEY) ?? ""; } catch { /* ignore */ } }
+  nearCache = { at: Date.now(), v };
+  return v;
+}
+const rememberNear = (p: Place) => { try { localStorage.setItem(NEAR_KEY, `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`); } catch { /* ignore */ } };
 
 /**
  * Address box with suggestions as you type. Picking a suggestion gives the parent coordinates.
@@ -24,7 +49,8 @@ export default function PlaceField({ id, label, value, place, recents, allowMyLo
     const t = setTimeout(async () => {
       setBusy(true); setNote("");
       try {
-        const r = await fetch(`/api/geo/search?q=${encodeURIComponent(value)}`);
+        const near = await getNear();
+        const r = await fetch(`/api/geo/search?q=${encodeURIComponent(value)}${near ? `&near=${near}` : ""}`);
         const d = await r.json();
         if (mine !== seq.current) return;
         setResults(d.places ?? []);
@@ -42,9 +68,10 @@ export default function PlaceField({ id, label, value, place, recents, allowMyLo
   async function pickRecent(text: string) {
     setBusy(true); setNote("");
     try {
-      const d = await (await fetch(`/api/geo/search?q=${encodeURIComponent(text)}`)).json();
+      const near = await getNear();
+      const d = await (await fetch(`/api/geo/search?q=${encodeURIComponent(text)}${near ? `&near=${near}` : ""}`)).json();
       const first: Place | undefined = d.places?.[0];
-      if (first) onPick({ ...first, label: text });
+      if (first) { rememberNear(first); onPick({ ...first, label: text }); }
       else { onText(text); setNote("Couldn't find that one. Try the full address."); }
     } finally { setBusy(false); }
   }
@@ -53,7 +80,7 @@ export default function PlaceField({ id, label, value, place, recents, allowMyLo
     if (!navigator.geolocation) return setNote("Location isn't available on this device.");
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
-      (p) => { setBusy(false); onPick({ label: "My location", lat: p.coords.latitude, lon: p.coords.longitude }); },
+      (p) => { setBusy(false); nearCache = null; onPick({ label: "My location", lat: p.coords.latitude, lon: p.coords.longitude }); },
       () => { setBusy(false); setNote("Couldn't get your location. Allow location access, or type the address."); },
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
     );
@@ -79,7 +106,7 @@ export default function PlaceField({ id, label, value, place, recents, allowMyLo
             <li key={r}><button type="button" className="min-h-[48px] w-full truncate px-4 py-2 text-left hover:bg-slate-50" onMouseDown={(e) => e.preventDefault()} onClick={() => pickRecent(r)}>{r}</button></li>
           ))}
           {showResults && results.map((r, i) => (
-            <li key={`${r.lat},${r.lon},${i}`}><button type="button" role="option" aria-selected={false} className="min-h-[48px] w-full px-4 py-2 text-left text-sm hover:bg-slate-50" onMouseDown={(e) => e.preventDefault()} onClick={() => { setResults([]); onPick(r); }}>{r.label}</button></li>
+            <li key={`${r.lat},${r.lon},${i}`}><button type="button" role="option" aria-selected={false} className="min-h-[48px] w-full px-4 py-2 text-left text-sm hover:bg-slate-50" onMouseDown={(e) => e.preventDefault()} onClick={() => { setResults([]); rememberNear(r); onPick(r); }}>{r.label}{r.away !== undefined && <span className="ml-2 whitespace-nowrap text-xs text-slate-500">{r.away < 1 ? "<1" : r.away} mi away</span>}</button></li>
           ))}
         </ul>
       )}

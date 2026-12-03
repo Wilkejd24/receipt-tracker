@@ -4,7 +4,8 @@
  * NOMINATIM_URL / OSRM_URL. The public servers ask for polite use: one search per second and a
  * clear User-Agent, which this module enforces. Nothing is sent unless someone uses the feature.
  */
-export interface Place { label: string; lat: number; lon: number }
+export interface Place { label: string; lat: number; lon: number; /** straight-line miles from the searcher, when their location is known */ away?: number }
+export interface Near { lat: number; lon: number }
 type Fetch = typeof fetch;
 
 const UA = "ReceiptsMileageTracker/1.0 (self-hosted expense app)";
@@ -39,20 +40,47 @@ export function throttled<T>(fn: () => Promise<T>, gapMs = 1100): Promise<T> {
 const cache = new Map<string, { at: number; v: Place[] }>();
 const CACHE_MS = 3_600_000;
 
-export async function searchPlaces(query: string, f: Fetch = fetch): Promise<Place[]> {
-  const q = query.trim().replace(/\s+/g, " ");
-  if (q.length < 3) return [];
-  const key = q.toLowerCase();
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.v;
-  const url = `${nominatim()}/search?format=jsonv2&limit=5&countrycodes=${encodeURIComponent(process.env.GEO_COUNTRIES || "us")}&q=${encodeURIComponent(q)}`;
+/** Straight-line miles between two points. */
+export function haversineMiles(a: Near, b: Near): number {
+  const R = 3958.8, rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** About ±35 miles around the searcher: where "Panera Bread" should be looked for first. */
+const LOCAL_DEGREES = 0.5;
+
+async function fetchPlaces(q: string, near: Near | undefined, bounded: boolean, f: Fetch): Promise<Place[]> {
+  const box = near && bounded
+    ? `&viewbox=${near.lon - LOCAL_DEGREES * 1.3},${near.lat + LOCAL_DEGREES},${near.lon + LOCAL_DEGREES * 1.3},${near.lat - LOCAL_DEGREES}&bounded=1`
+    : "";
+  const url = `${nominatim()}/search?format=jsonv2&limit=${near ? 8 : 5}&countrycodes=${encodeURIComponent(process.env.GEO_COUNTRIES || "us")}${box}&q=${encodeURIComponent(q)}`;
   const res = await throttled(() => f(url, { headers: { "User-Agent": UA, "Accept-Language": "en" }, signal: AbortSignal.timeout(8000) }));
   if (!res.ok) throw new Error(`Address search failed (${res.status})`);
   const rows = (await res.json()) as { display_name?: string; lat?: string; lon?: string }[];
-  const out = (Array.isArray(rows) ? rows : []).flatMap((r) => {
+  return (Array.isArray(rows) ? rows : []).flatMap((r) => {
     const lat = Number(r.lat), lon = Number(r.lon);
     return r.display_name && Number.isFinite(lat) && Number.isFinite(lon) ? [{ label: shortLabel(r.display_name), lat, lon }] : [];
   });
+}
+
+/**
+ * Finds places by name or address. When the searcher's location is known, results near them come
+ * first (and are sorted nearest first), so "Panera Bread" finds the one down the road, not one in
+ * another state. Only if nothing is nearby does it search the whole country.
+ */
+export async function searchPlaces(query: string, f: Fetch = fetch, near?: Near): Promise<Place[]> {
+  const q = query.trim().replace(/\s+/g, " ");
+  if (q.length < 3) return [];
+  const key = `${q.toLowerCase()}|${near ? `${near.lat.toFixed(1)},${near.lon.toFixed(1)}` : ""}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.v;
+  let out = await fetchPlaces(q, near, true, f);
+  if (near && out.length === 0) out = await fetchPlaces(q, near, false, f);
+  if (near) {
+    out = out.map((p) => ({ ...p, away: Math.round(haversineMiles(near, p)) })).sort((a, b) => (a.away ?? 0) - (b.away ?? 0)).slice(0, 5);
+  }
   if (cache.size > 300) cache.clear();
   cache.set(key, { at: Date.now(), v: out });
   return out;
