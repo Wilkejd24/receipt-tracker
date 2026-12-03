@@ -14,6 +14,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const s = await getSuggestions(currentUserId(), id, {
     vendor: q.get("vendor") ?? undefined,
     name: q.get("name") ?? undefined,
+    date: q.get("date") ?? undefined,
     totalCents: total === null ? undefined : parseCents(total),
   });
   if (!s) return NextResponse.json({ error: "Not found" }, { status: 404 });

@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import AccountSelect from "./AccountSelect";
 
 interface Acct { id: string; number: string; name: string; groupName: string | null; archivedAt: string | null }
 interface Sugg { accountId: string; number: string; name: string; reason: string; source: "history" | "claude" }
@@ -16,31 +16,6 @@ export default function AccountPicker(props: {
 }) {
   const { accts, sugg, loading, allocs, total, onChange, input, label } = props;
   const split = allocs.length > 1;
-  const selectedKey = allocs.map((a) => a.accountId).join(",");
-
-  const groups = useMemo(() => {
-    const selected = new Set(selectedKey.split(","));
-    const m = new Map<string, Acct[]>();
-    for (const a of accts) {
-      if (a.archivedAt && !selected.has(a.id)) continue;
-      const g = a.groupName ?? "Other";
-      m.set(g, [...(m.get(g) ?? []), a]);
-    }
-    return [...m.entries()];
-  }, [accts, selectedKey]);
-
-  const options = (
-    <>
-      <option value="">Choose an account…</option>
-      {groups.map(([g, list]) => (
-        <optgroup key={g} label={g}>
-          {list.map((a) => (
-            <option key={a.id} value={a.id}>{a.number} {a.name}{a.archivedAt ? " (archived)" : ""}</option>
-          ))}
-        </optgroup>
-      ))}
-    </>
-  );
 
   const set = (i: number, patch: Partial<Alloc>) => onChange(allocs.map((a, j) => (j === i ? { ...a, ...patch } : a)));
   const sum = allocs.reduce((s, a) => s + toCents(a.amount), 0);
@@ -92,9 +67,7 @@ export default function AccountPicker(props: {
 
       {allocs.map((a, i) => (
         <div key={i} className="flex gap-2">
-          <select aria-label="Account" className={input} value={a.accountId} onChange={(e) => set(i, { accountId: e.target.value })}>
-            {options}
-          </select>
+          <AccountSelect accounts={accts} value={a.accountId} onChange={(id) => set(i, { accountId: id })} />
           {split && (
             <>
               <input

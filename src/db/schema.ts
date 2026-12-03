@@ -28,12 +28,14 @@ export const accounts = sqliteTable(
     number: text("number").notNull(),
     name: text("name").notNull(),
     /** Section heading from the imported chart (e.g. "Hospitality & Relational Expense"). */
+    /** Which year's chart this account belongs to. Old receipts keep pointing at their year's account. */
+    chartYear: integer("chart_year").notNull().default(0),
     groupName: text("group_name"),
     sort: integer("sort").notNull().default(0),
     archivedAt: text("archived_at"),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("accounts_user_number").on(t.userId, t.number)],
+  (t) => [uniqueIndex("accounts_user_year_number").on(t.userId, t.chartYear, t.number)],
 );
 
 export const expenses = sqliteTable(

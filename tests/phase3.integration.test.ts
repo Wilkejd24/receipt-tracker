@@ -43,7 +43,7 @@ beforeAll(async () => {
     schema: await import("@/db/schema"),
   };
   m.db.getDb(); // runs migrations + seeds the user
-  m.accounts.applyImport(U, m.parse.parseChart(CHART).accounts);
+  m.accounts.applyImport(U, m.parse.parseChart(CHART).accounts, 2026);
   for (const a of m.accounts.listAccounts(U)) ids[a.number] = a.id;
 });
 
@@ -51,12 +51,12 @@ describe("accounts", () => {
   it("imports once and never overwrites existing accounts", () => {
     expect(Object.keys(ids)).toHaveLength(5);
     m.accounts.updateAccount(U, ids["5603"], { name: "My renamed account" });
-    const again = m.accounts.applyImport(U, m.parse.parseChart(CHART).accounts);
+    const again = m.accounts.applyImport(U, m.parse.parseChart(CHART).accounts, 2026);
     expect(again.added).toBe(0);
     expect(m.accounts.listAccounts(U).find((a) => a.number === "5603")?.name).toBe("My renamed account");
   });
   it("rejects duplicate numbers and empty names", () => {
-    expect(m.accounts.createAccount(U, "5603", "x")).toHaveProperty("error");
+    expect(m.accounts.createAccount(U, "5603", "x", null, 2026)).toHaveProperty("error");
     expect(m.accounts.updateAccount(U, ids["5603"], { name: " " })).toHaveProperty("error");
   });
 });
