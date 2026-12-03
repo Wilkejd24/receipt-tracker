@@ -4,6 +4,7 @@ import BackupCard from "@/components/BackupCard";
 import LogoutButton from "@/components/LogoutButton";
 import PasswordCard from "@/components/PasswordCard";
 import ProfileForm from "@/components/ProfileForm";
+import TourButton from "@/components/TourButton";
 import StatusCard from "@/components/StatusCard";
 import { ChevronIcon } from "@/components/Icons";
 import { currentUser } from "@/lib/api";
@@ -40,6 +41,7 @@ export default async function Settings() {
       ) : (
         <Link href="/settings/mileage" className={row}>Mileage rate <ChevronIcon /></Link>
       )}
+      <TourButton />
       <LogoutButton />
     </main>
   );

@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
+import Walkthrough from "@/components/Walkthrough";
 import { currentUser } from "@/lib/api";
+import { getSettings } from "@/lib/settings";
 import { storageStatus } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       )}
       {children}
       <BottomNav />
+      <Walkthrough auto={!getSettings(user.id).tourDoneAt} />
     </div>
   );
 }

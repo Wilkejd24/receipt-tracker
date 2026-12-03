@@ -60,6 +60,8 @@ export const settings = sqliteTable("settings", {
   mileageCheckMonths: integer("mileage_check_months").notNull().default(1),
   /** When the user last downloaded a backup (ISO timestamp). */
   lastBackupAt: text("last_backup_at"),
+  /** When the person finished or skipped the first-run walkthrough (ISO timestamp). */
+  tourDoneAt: text("tour_done_at"),
 });
 
 /** Account numbers are TEXT: the chart contains values like "5050.1". */

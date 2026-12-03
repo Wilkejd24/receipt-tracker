@@ -50,6 +50,13 @@
       "when": 1796304666853,
       "tag": "0006_organizations_and_logins",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796312877178,
+      "tag": "0007_tour_done",
+      "breakpoints": true
     }
   ]
 }
