@@ -97,7 +97,9 @@ export function buildContent(input: ExtractInput): Anthropic.ContentBlockParam[]
       "These are pages/images of ONE purchase receipt (possibly an itemized receipt plus a card slip). " +
       "Extract the data with the record_receipt tool. Amounts are plain dollar numbers. " +
       "Use null for anything not visible; do not guess or compute missing values. " +
-      "Dates must be YYYY-MM-DD (assume the current year only if the year is missing).",
+      "Dates must be YYYY-MM-DD (assume the current year only if the year is missing). " +
+      "The vendor is the seller/merchant, never the \"Bill to\" customer. The transaction date is the date paid/purchased, not a service period or due date. " +
+      "The total is the amount actually paid. For invoices/receipts, ignore invoice and receipt numbers.",
   });
   return blocks;
 }
