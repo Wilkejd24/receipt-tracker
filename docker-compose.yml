@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    image: receipt-tracker:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+    volumes:
+      # Database + receipt files live here. Back up this folder.
+      - ./data:/data

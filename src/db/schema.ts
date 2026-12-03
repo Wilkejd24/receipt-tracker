@@ -1,0 +1,211 @@
+import { sql } from "drizzle-orm";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+const id = () => text("id").primaryKey();
+const createdAt = () =>
+  text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`);
+
+export const users = sqliteTable("users", {
+  id: id(),
+  name: text("name").notNull().default(""),
+  createdAt: createdAt(),
+});
+
+export const settings = sqliteTable("settings", {
+  userId: text("user_id").primaryKey().references(() => users.id),
+  displayName: text("display_name").notNull().default(""),
+  defaultReimbursable: integer("default_reimbursable", { mode: "boolean" }).notNull().default(true),
+});
+
+/** Account numbers are TEXT: the chart contains values like "5050.1". */
+export const accounts = sqliteTable(
+  "accounts",
+  {
+    id: id(),
+    userId: text("user_id").notNull().references(() => users.id),
+    number: text("number").notNull(),
+    name: text("name").notNull(),
+    /** Section heading from the imported chart (e.g. "Hospitality & Relational Expense"). */
+    groupName: text("group_name"),
+    sort: integer("sort").notNull().default(0),
+    archivedAt: text("archived_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("accounts_user_number").on(t.userId, t.number)],
+);
+
+export const expenses = sqliteTable(
+  "expenses",
+  {
+    id: id(),
+    userId: text("user_id").notNull().references(() => users.id),
+    name: text("name").notNull().default(""),
+    vendor: text("vendor").notNull().default(""),
+    vendorNormalized: text("vendor_normalized").notNull().default(""),
+    date: text("date"), // YYYY-MM-DD
+    subtotalCents: integer("subtotal_cents"),
+    taxCents: integer("tax_cents"),
+    tipCents: integer("tip_cents"),
+    totalCents: integer("total_cents"),
+    currency: text("currency").notNull().default("USD"),
+    paymentMethod: text("payment_method"),
+    cardLast4: text("card_last4"),
+    purpose: text("purpose").notNull().default(""),
+    reimbursable: integer("reimbursable", { mode: "boolean" }).notNull().default(true),
+    status: text("status", { enum: ["unsubmitted", "submitted", "reimbursed"] })
+      .notNull()
+      .default("unsubmitted"),
+    submittedAt: text("submitted_at"),
+    reimbursedAt: text("reimbursed_at"),
+    /** Date this expense last appeared in a generated report/packet/export. */
+    lastExportedAt: text("last_exported_at"),
+    extractionStatus: text("extraction_status", {
+      enum: ["pending", "ok", "failed", "skipped"],
+    })
+      .notNull()
+      .default("skipped"),
+    fieldConfidence: text("field_confidence", { mode: "json" }),
+    flags: text("flags", { mode: "json" }),
+    /** Draft until the user confirms on the review screen. */
+    isDraft: integer("is_draft", { mode: "boolean" }).notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: text("updated_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [
+    index("expenses_user_date").on(t.userId, t.date),
+    index("expenses_user_vendor").on(t.userId, t.vendorNormalized),
+    index("expenses_user_status").on(t.userId, t.status),
+  ],
+);
+
+/**
+ * Splits: an expense is allocated to one or more accounts. Allocation amounts
+ * should sum to the expense total (validated in app code, flagged if not).
+ */
+export const expenseAllocations = sqliteTable(
+  "expense_allocations",
+  {
+    id: id(),
+    expenseId: text("expense_id").notNull().references(() => expenses.id, { onDelete: "cascade" }),
+    accountId: text("account_id").references(() => accounts.id),
+    amountCents: integer("amount_cents"),
+    note: text("note"),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [index("alloc_expense").on(t.expenseId), index("alloc_account").on(t.accountId)],
+);
+
+export const expenseLineItems = sqliteTable("expense_line_items", {
+  id: id(),
+  expenseId: text("expense_id").notNull().references(() => expenses.id, { onDelete: "cascade" }),
+  description: text("description").notNull().default(""),
+  qty: real("qty"),
+  amountCents: integer("amount_cents"),
+  position: integer("position").notNull().default(0),
+});
+
+export const expenseFiles = sqliteTable("expense_files", {
+  id: id(),
+  expenseId: text("expense_id").notNull().references(() => expenses.id, { onDelete: "cascade" }),
+  position: integer("position").notNull().default(0),
+  kind: text("kind", { enum: ["image", "pdf"] }).notNull(),
+  originalPath: text("original_path").notNull(), // relative to DATA_DIR; never modified
+  processedPath: text("processed_path"),
+  thumbPath: text("thumb_path"),
+  mime: text("mime").notNull(),
+  pageCount: integer("page_count"),
+  sha256: text("sha256"),
+  createdAt: createdAt(),
+});
+
+export const extractions = sqliteTable("extractions", {
+  id: id(),
+  expenseId: text("expense_id").notNull().references(() => expenses.id, { onDelete: "cascade" }),
+  model: text("model").notNull(),
+  rawJson: text("raw_json", { mode: "json" }),
+  error: text("error"),
+  attempts: integer("attempts").notNull().default(1),
+  durationMs: integer("duration_ms"),
+  createdAt: createdAt(),
+});
+
+/** Learning log: every accept / change of a suggested account. */
+export const accountChoices = sqliteTable(
+  "account_choices",
+  {
+    id: id(),
+    userId: text("user_id").notNull().references(() => users.id),
+    expenseId: text("expense_id").references(() => expenses.id, { onDelete: "set null" }),
+    vendorNormalized: text("vendor_normalized").notNull(),
+    suggestedAccountId: text("suggested_account_id"),
+    chosenAccountId: text("chosen_account_id").notNull(),
+    accepted: integer("accepted", { mode: "boolean" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("choices_user_vendor").on(t.userId, t.vendorNormalized)],
+);
+
+export const savedFilters = sqliteTable("saved_filters", {
+  id: id(),
+  userId: text("user_id").notNull().references(() => users.id),
+  name: text("name").notNull(),
+  query: text("query", { mode: "json" }).notNull(),
+  createdAt: createdAt(),
+});
+
+/** One row per generated packet/report/export, so "when was this submitted" is recorded. */
+export const exportBatches = sqliteTable("export_batches", {
+  id: id(),
+  userId: text("user_id").notNull().references(() => users.id),
+  kind: text("kind").notNull(), // packet | csv | xlsx | mileage
+  filterDescription: text("filter_description"),
+  expenseCount: integer("expense_count").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+/** Mileage has no accounts (per user). Miles in hundredths. */
+export const mileageTrips = sqliteTable(
+  "mileage_trips",
+  {
+    id: id(),
+    userId: text("user_id").notNull().references(() => users.id),
+    date: text("date").notNull(),
+    milesX100: integer("miles_x100").notNull(),
+    roundTrip: integer("round_trip", { mode: "boolean" }).notNull().default(false),
+    description: text("description").notNull().default(""),
+    startLocation: text("start_location"),
+    endLocation: text("end_location"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("trips_user_date").on(t.userId, t.date)],
+);
+
+export const frequentTrips = sqliteTable("frequent_trips", {
+  id: id(),
+  userId: text("user_id").notNull().references(() => users.id),
+  label: text("label").notNull(),
+  milesX100: integer("miles_x100").notNull(),
+  roundTrip: integer("round_trip", { mode: "boolean" }).notNull().default(false),
+  description: text("description").notNull().default(""),
+  startLocation: text("start_location"),
+  endLocation: text("end_location"),
+});
+
+/** Dollars per mile stored as ten-thousandths of a dollar (0.70 -> 7000). */
+export const mileageRates = sqliteTable("mileage_rates", {
+  id: id(),
+  userId: text("user_id").notNull().references(() => users.id),
+  effectiveFrom: text("effective_from").notNull(),
+  effectiveTo: text("effective_to"),
+  rateX10000: integer("rate_x10000").notNull(),
+});
+
+export const loginAttempts = sqliteTable(
+  "login_attempts",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    ip: text("ip").notNull(),
+    at: integer("at").notNull(), // epoch ms
+  },
+  (t) => [index("login_attempts_ip_at").on(t.ip, t.at)],
+);
