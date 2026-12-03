@@ -62,6 +62,10 @@ export const settings = sqliteTable("settings", {
   lastBackupAt: text("last_backup_at"),
   /** When the person finished or skipped the first-run walkthrough (ISO timestamp). */
   tourDoneAt: text("tour_done_at"),
+  /** Home city or ZIP the person typed, and where it is. Used to favor nearby places when location sharing is off. */
+  homeLabel: text("home_label"),
+  homeLat: real("home_lat"),
+  homeLon: real("home_lon"),
 });
 
 /** Account numbers are TEXT: the chart contains values like "5050.1". */

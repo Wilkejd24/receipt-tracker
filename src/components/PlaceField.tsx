@@ -23,7 +23,7 @@ async function getNear(): Promise<string> {
     }
   } catch { /* fall through */ }
   if (!v) { try { v = localStorage.getItem(NEAR_KEY) ?? ""; } catch { /* ignore */ } }
-  nearCache = { at: Date.now(), v };
+  if (v) nearCache = { at: Date.now(), v }; // never remember "no location", so a later Allow takes effect
   return v;
 }
 const rememberNear = (p: Place) => { try { localStorage.setItem(NEAR_KEY, `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`); } catch { /* ignore */ } };
@@ -40,6 +40,7 @@ export default function PlaceField({ id, label, value, place, recents, allowMyLo
   const [focus, setFocus] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [source, setSource] = useState<"device" | "home" | "none" | "">("");
   const seq = useRef(0);
 
   // Search 700 ms after typing stops (the free map service asks for gentle use).
@@ -54,6 +55,7 @@ export default function PlaceField({ id, label, value, place, recents, allowMyLo
         const d = await r.json();
         if (mine !== seq.current) return;
         setResults(d.places ?? []);
+        setSource(d.source ?? "");
         if (!r.ok) setNote(d.error ?? "Address search isn't available right now.");
         else if ((d.places ?? []).length === 0) setNote("No matches. Try adding the city.");
       } catch {
@@ -111,6 +113,9 @@ export default function PlaceField({ id, label, value, place, recents, allowMyLo
         </ul>
       )}
       {note && <p className="hint" role="status">{note}</p>}
+      {source === "none" && results.length > 0 && !place && (
+        <p className="hint" role="status">These may be far from you. Allow location for this app, or set your home area in Settings so nearby places come first.</p>
+      )}
     </div>
   );
 }

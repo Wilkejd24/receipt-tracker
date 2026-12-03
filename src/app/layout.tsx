@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import RegisterSW from "@/components/RegisterSW";
+import UpdateBanner from "@/components/UpdateBanner";
+import { readBuildId } from "@/lib/build-id";
 
 export const metadata: Metadata = {
   title: "Receipts & Mileage",
@@ -22,7 +24,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">{children}<RegisterSW /></body>
+      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">{children}<RegisterSW /><UpdateBanner build={readBuildId()} /></body>
     </html>
   );
 }
