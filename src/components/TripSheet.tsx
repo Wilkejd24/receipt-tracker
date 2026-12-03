@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import PlaceField, { type Place } from "./PlaceField";
 
 export interface Trip { id: string; date: string; milesX100: number; roundTrip: boolean; totalMilesX100: number; description: string; startLocation: string | null; endLocation: string | null; rateX10000: number | null }
 export interface Freq { id: string; label: string; milesX100: number; roundTrip: boolean; description: string; startLocation: string | null; endLocation: string | null }
@@ -8,8 +9,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const num = (x: number) => String(x / 100);
 
 /** Full-screen form for adding or editing one trip. Only the four things you always need are shown first. */
-export default function TripSheet({ trip, frequent, lastDate, onClose, onSaved }: {
-  trip: Trip | null; frequent: Freq[]; lastDate: string; onClose: () => void; onSaved: () => void;
+export default function TripSheet({ trip, frequent, lastDate, recentPlaces = [], onClose, onSaved }: {
+  trip: Trip | null; frequent: Freq[]; lastDate: string; recentPlaces?: string[]; onClose: () => void; onSaved: () => void;
 }) {
   const [f, setF] = useState({
     date: trip?.date || lastDate || today(),
@@ -19,7 +20,10 @@ export default function TripSheet({ trip, frequent, lastDate, onClose, onSaved }
     startLocation: trip?.startLocation ?? "",
     endLocation: trip?.endLocation ?? "",
   });
-  const [more, setMore] = useState(!!(trip?.startLocation || trip?.endLocation));
+  const [from, setFrom] = useState<Place | null>(null);
+  const [to, setTo] = useState<Place | null>(null);
+  const [calc, setCalc] = useState<{ state: "idle" | "busy" | "ok" | "error"; text: string }>({ state: "idle", text: "" });
+  const calcSeq = useRef(0);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f, v: string | boolean) => setF((c) => ({ ...c, [k]: v }));
@@ -42,8 +46,24 @@ export default function TripSheet({ trip, frequent, lastDate, onClose, onSaved }
   }
   const fill = (q: Freq) => {
     setF((c) => ({ ...c, miles: num(q.milesX100), roundTrip: q.roundTrip, description: q.description || q.label, startLocation: q.startLocation ?? "", endLocation: q.endLocation ?? "" }));
-    setMore(!!(q.startLocation || q.endLocation));
+    setFrom(null); setTo(null); setCalc({ state: "idle", text: "" });
   };
+
+  // As soon as both places are chosen, work out the driving distance and fill in the miles.
+  useEffect(() => {
+    if (!from || !to) return;
+    const mine = ++calcSeq.current;
+    setCalc({ state: "busy", text: "Calculating…" });
+    fetch("/api/geo/route", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: { lat: from.lat, lon: from.lon }, to: { lat: to.lat, lon: to.lon } }) })
+      .then(async (r) => ({ ok: r.ok, d: await r.json() }))
+      .then(({ ok, d }) => {
+        if (mine !== calcSeq.current) return;
+        if (!ok) return setCalc({ state: "error", text: d.error ?? "Couldn't calculate. Enter the miles by hand." });
+        setF((c) => ({ ...c, miles: String(d.miles) }));
+        setCalc({ state: "ok", text: `${d.miles} miles one way by road. You can change it.` });
+      })
+      .catch(() => { if (mine === calcSeq.current) setCalc({ state: "error", text: "Couldn't calculate. Enter the miles by hand." }); });
+  }, [from, to]);
 
   return (
     <div role="dialog" aria-modal="true" aria-label={trip ? "Edit trip" : "Add a trip"} className="fixed inset-0 z-50 flex flex-col bg-slate-50">
@@ -63,12 +83,23 @@ export default function TripSheet({ trip, frequent, lastDate, onClose, onSaved }
             </div>
           </div>
         )}
+        <div className="space-y-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+          <p className="text-sm font-semibold">Find the miles for me</p>
+          <PlaceField id="m-from" label="From" value={f.startLocation} place={from} recents={recentPlaces} allowMyLocation
+            onText={(v) => { set("startLocation", v); setFrom(null); setCalc({ state: "idle", text: "" }); }}
+            onPick={(p) => { set("startLocation", p.label); setFrom(p); }} />
+          <PlaceField id="m-to" label="To" value={f.endLocation} place={to} recents={recentPlaces}
+            onText={(v) => { set("endLocation", v); setTo(null); setCalc({ state: "idle", text: "" }); }}
+            onPick={(p) => { set("endLocation", p.label); setTo(p); }} />
+          {calc.state !== "idle" && <p role="status" className={`text-sm ${calc.state === "error" ? "text-red-700" : calc.state === "ok" ? "font-medium text-brand" : "text-slate-500"}`}>{calc.text}</p>}
+          <p className="hint">Prefer to type the miles yourself? Skip this. Searching sends the addresses to OpenStreetMap services to find the route.</p>
+        </div>
         <div>
           <label className="label" htmlFor="m-miles">Miles, one way</label>
-          <input id="m-miles" autoFocus={!trip} inputMode="decimal" className="field text-2xl" placeholder="12.4" value={f.miles} onChange={(e) => set("miles", e.target.value)} />
+          <input id="m-miles" inputMode="decimal" className="field text-2xl" placeholder="12.4" value={f.miles} onChange={(e) => set("miles", e.target.value)} />
         </div>
         <label className="card flex items-center gap-3 !p-3">
-          <input type="checkbox" className="h-6 w-6" checked={f.roundTrip} onChange={(e) => set("roundTrip", e.target.checked)} />
+          <input type="checkbox" className="h-6 w-6 accent-ink" checked={f.roundTrip} onChange={(e) => set("roundTrip", e.target.checked)} />
           <span><b>Round trip</b><span className="block text-sm text-slate-500">Counts the miles twice</span></span>
         </label>
         <div>
@@ -79,14 +110,6 @@ export default function TripSheet({ trip, frequent, lastDate, onClose, onSaved }
           <label className="label" htmlFor="m-desc">What was it for?</label>
           <input id="m-desc" className="field" placeholder="Hospital visit, youth lunch…" value={f.description} onChange={(e) => set("description", e.target.value)} />
         </div>
-        {more ? (
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className="label" htmlFor="m-from">From</label><input id="m-from" className="field" value={f.startLocation} onChange={(e) => set("startLocation", e.target.value)} /></div>
-            <div><label className="label" htmlFor="m-to">To</label><input id="m-to" className="field" value={f.endLocation} onChange={(e) => set("endLocation", e.target.value)} /></div>
-          </div>
-        ) : (
-          <button className="text-sm text-brand underline" onClick={() => setMore(true)}>Add from / to places</button>
-        )}
         {err && <p role="alert" className="alert alert-error">{err}</p>}
       </div>
       <div className="space-y-2 border-t bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

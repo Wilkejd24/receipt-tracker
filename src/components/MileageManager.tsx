@@ -15,11 +15,13 @@ function dateParts(d: string) {
   const yr = dt.getFullYear() === new Date().getFullYear() ? "" : ` ’${String(dt.getFullYear()).slice(2)}`;
   return { month: month + yr, day: dt.getDate() };
 }
-type Period = "this_month" | "last_month" | "this_year" | "all";
-const PERIODS: [Period, string][] = [["this_month", "This month"], ["last_month", "Last month"], ["this_year", "This year"], ["all", "All"]];
+type Period = "this_month" | "last_month" | "this_year" | "last_year" | "all" | "custom";
+const PERIODS: [Period, string][] = [["this_month", "This month"], ["last_month", "Last month"], ["this_year", "This year"], ["last_year", "Last year"], ["all", "All"], ["custom", "Custom"]];
+const longDate = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 export default function MileageManager({ startWithNewTrip = false }: { startWithNewTrip?: boolean }) {
   const [period, setPeriod] = useState<Period>("this_month");
+  const [custom, setCustom] = useState(() => datePreset("this_month"));
   const [trips, setTrips] = useState<Trip[]>([]);
   const [frequent, setFrequent] = useState<Freq[]>([]);
   const [hasRates, setHasRates] = useState(true);
@@ -28,17 +30,21 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
   const [sheet, setSheet] = useState<{ trip: Trip | null } | null>(startWithNewTrip ? { trip: null } : null);
   const [reportOpen, setReportOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  // Places from recent trips, newest first, offered as one-tap choices in the trip form.
+  const recentPlaces = Array.from(new Set(trips.flatMap((t) => [t.startLocation, t.endLocation]).filter((x): x is string => !!x && x !== "My location"))).slice(0, 6);
   const [rateCheck, setRateCheck] = useState<RateCheck | null>(null);
 
-  const range = period === "all" ? { from: "", to: "" } : datePreset(period);
+  const rangeFor = useCallback((): { from: string; to: string } => (period === "all" ? { from: "", to: "" } : period === "custom" ? custom : datePreset(period)), [period, custom]);
+  const range = rangeFor();
   const load = useCallback(async () => {
-    const r = period === "all" ? { from: "", to: "" } : datePreset(period);
+    const r = rangeFor();
+    if (period === "custom" && (!r.from || !r.to || r.to < r.from)) return;
     const p = new URLSearchParams();
     if (r.from) p.set("from", r.from);
     if (r.to) p.set("to", r.to);
     const d = await (await fetch(`/api/mileage?${p}`)).json();
     setTrips(d.trips ?? []); setFrequent(d.frequent ?? []); setSummary(d.summary); setHasRates((d.rates ?? []).length > 0); setRateCheck(d.rateCheck ?? null); setIsAdmin(!!d.isAdmin); setLoaded(true);
-  }, [period]);
+  }, [period, rangeFor]);
   useEffect(() => { load(); }, [load]);
 
   const exportUrl = (kind: string) => { const p = new URLSearchParams(); if (range.from) p.set("from", range.from); if (range.to) p.set("to", range.to); return `/api/mileage/export/${kind}?${p}`; };
@@ -81,18 +87,30 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
         ))}
       </div>
 
+      {period === "custom" && (
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className="label" htmlFor="mr-from">From</label><input id="mr-from" type="date" className="field" value={custom.from} max={custom.to || undefined} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} /></div>
+          <div><label className="label" htmlFor="mr-to">To</label><input id="mr-to" type="date" className="field" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} /></div>
+          {custom.from && custom.to && custom.to < custom.from && <p role="alert" className="alert alert-error col-span-2">The end date is before the start date.</p>}
+        </div>
+      )}
+
       <div className="card">
         <div className="text-3xl font-extrabold">{formatCents(summary.cents)}</div>
         <div className="text-sm text-slate-500">{miles(summary.totalMilesX100)} miles · {summary.trips} trip{summary.trips === 1 ? "" : "s"}</div>
+        {range.from && range.to && <div className="text-xs text-slate-500">{longDate(range.from)} to {longDate(range.to)}</div>}
         {summary.unrated > 0 && <p className="mt-2 text-sm text-red-700">{summary.unrated} trip{summary.unrated === 1 ? "" : "s"} with no rate set {summary.unrated === 1 ? "isn’t" : "aren’t"} counted.</p>}
         {summary.trips > 0 && (
           <div className="mt-3">
             <button onClick={() => setReportOpen((o) => !o)} className="btn btn-secondary btn-sm">{reportOpen ? "Hide report options" : "Make a report"}</button>
             {reportOpen && (
-              <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="mt-3 space-y-2">
+                <p className="text-sm text-slate-600">Lists every trip in this period, with total miles and total reimbursement.</p>
+                <div className="grid grid-cols-3 gap-2">
                 <a href={exportUrl("report")} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm">Print (PDF)</a>
                 <a href={exportUrl("xlsx")} className="btn btn-secondary btn-sm">Excel</a>
                 <a href={exportUrl("csv")} className="btn btn-secondary btn-sm">CSV</a>
+                </div>
               </div>
             )}
           </div>
@@ -125,7 +143,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
 
       {sheet && (
         <>
-          <TripSheet key={sheet.trip?.id ?? "new"} trip={sheet.trip} frequent={frequent} lastDate={trips[0]?.date ?? ""}
+          <TripSheet key={sheet.trip?.id ?? "new"} trip={sheet.trip} frequent={frequent} lastDate={trips[0]?.date ?? ""} recentPlaces={recentPlaces}
             onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} />
           {sheet.trip && (
             <button onClick={() => remove(sheet.trip!)} className="fixed bottom-24 left-1/2 z-[60] -translate-x-1/2 text-sm text-red-700 underline">Remove this trip</button>

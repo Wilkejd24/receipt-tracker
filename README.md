@@ -10,7 +10,7 @@ a spreadsheet. Log mileage and print a signed report. Your own database is the s
 - **Chart of accounts by year**: add a new year, import or replace it; older receipts keep their old names.
 - **Print packet (PDF)**: US Letter, one expense per page, account number and name at the top, optional summary page.
 - **CSV / XLSX** exports; every export is date-stamped.
-- **Mileage**: quick add, frequent trips, rates by date range, report (PDF/CSV/XLSX) with a signature line.
+- **Mileage**: type two addresses and the app works out the driving miles; quick add, frequent trips, rates by date range, report (PDF/CSV/XLSX) with a signature line.
 - **Installs on your iPhone Home Screen** like an app.
 - One-tap **backup** of everything.
 
@@ -69,6 +69,7 @@ app on the phone.
 | `COOKIE_SECURE` | `true` when served over HTTPS. |
 | `DATA_DIR` | Data folder (`/data` in Docker). On Railway the attached volume's path is used automatically. |
 | `ANTHROPIC_API_KEY` | Lets Claude read receipts and suggest accounts. |
+| `NOMINATIM_URL`, `OSRM_URL`, `GEO_COUNTRIES` | Optional. Mileage address search and routing use OpenStreetMap's free public services by default. Point these at your own servers if you want, and set `GEO_COUNTRIES` (default `us`) to limit address search. |
 | `ANTHROPIC_MODEL` | Optional. Defaults to `claude-sonnet-5-5`. |
 | `EXTRACT_MOCK` | `1` = fake extraction for testing (no API calls). |
 

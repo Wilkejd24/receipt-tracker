@@ -20,7 +20,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
   const trips = queryTrips(userId, { from, to }, "asc");
   if (trips.length === 0) return NextResponse.json({ error: "No trips in this period." }, { status: 400 });
 
-  const periodLabel = from || to ? `${from ?? "start"} to ${to ?? "today"}` : "All dates";
+  const nice = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const periodLabel = from || to ? `${from ? nice(from) : "the start"} to ${to ? nice(to) : "today"}` : "All dates";
   const opts = { personName: getSettings(userId).displayName, periodLabel };
   const stamp = new Date().toISOString().slice(0, 10);
   let body: Uint8Array | string, type: string, name: string;
