@@ -34,4 +34,10 @@ export function getDb(): DB {
   return g.__db.db;
 }
 
+/** The raw SQLite handle (needed for consistent online backups). */
+export function getSqlite(): Database.Database {
+  getDb();
+  return g.__db!.sqlite;
+}
+
 export { schema };

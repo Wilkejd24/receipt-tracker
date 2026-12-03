@@ -1,40 +1,126 @@
 # Receipts & Mileage
 
-Personal ministry expense and mileage tracker. SQLite is the source of truth; everything (database and
-receipt images) lives in one `data/` folder. Google Sheets sync is optional (Phase 7).
+A personal, phone-first web app for ministry expenses and mileage reimbursement. Snap a receipt, let
+Claude read it, file it under the right account, then print a packet (one receipt per page) or export
+a spreadsheet. Log mileage and print a signed report. Your own database is the source of truth.
 
-## Run with Docker Compose
+- **Capture** a receipt in seconds; the original photo/PDF is always kept untouched, plus a processed copy.
+- **Claude reads** vendor, date, total, tax, tip and line items, and suggests an account. It learns from your choices.
+- **Chart of accounts by year**: add a new year, import or replace it; older receipts keep their old names.
+- **Print packet (PDF)**: US Letter, one expense per page, account number and name at the top, optional summary page.
+- **CSV / XLSX** exports; every export is date-stamped.
+- **Mileage**: quick add, frequent trips, rates by date range, report (PDF/CSV/XLSX) with a signature line.
+- **Installs on your iPhone Home Screen** like an app.
+- One-tap **backup** of everything.
+
+Built for one user, but every table already carries a `user_id`, so multiple users can be added later.
+
+---
+
+## Where to run it
+
+| Option | Good for |
+|---|---|
+| **Railway** (what the author uses) | Works from anywhere, HTTPS included, no computer to keep on. |
+| **Docker Compose** on a computer/NAS you own | Everything stays at home; reach it with Tailscale or a tunnel. |
+
+### Railway
+
+1. Create a Railway project from this GitHub repo. It builds from the included `Dockerfile`.
+2. **Attach a Volume** to the service with mount path `/data`. **This is essential**: Railway erases a
+   service's files on every deploy unless they live on a volume. The app uses the volume automatically
+   and shows a red warning on every screen if it can't find one.
+3. Add these **Variables** (type values in Railway, never in chat or in the repo):
+   - `SESSION_SECRET`: a long random string (32+ characters).
+   - `APP_PASSWORD`: your login password. The app refuses to run on Railway without one.
+   - `ANTHROPIC_API_KEY`: so Claude can read receipts (optional; you can type receipts by hand without it).
+   - `COOKIE_SECURE=true`
+4. Under Settings → Networking, generate a domain. Open it on your phone.
+
+### Docker Compose
 
 ```bash
 cp .env.example .env
-# edit .env: set SESSION_SECRET (openssl rand -hex 32); optionally APP_PASSWORD
+# edit .env: set SESSION_SECRET (openssl rand -hex 32); optionally APP_PASSWORD and ANTHROPIC_API_KEY
 docker compose up -d --build
 ```
 
-Open http://localhost:3000 (or the server's address). Data is stored in `./data`.
+Open http://localhost:3000. Data lives in `./data` (database in `app.db`, receipts in `files/`).
+Leave `APP_PASSWORD` empty only on a private network. Put it behind HTTPS (and set `COOKIE_SECURE=true`) if it is reachable from the internet.
 
-## Railway: keep your data across deploys
+## Install on your iPhone
 
-Railway wipes a service's files on every deploy **unless a Volume is attached**. In the service:
-Settings → Volumes (or right-click the service → Attach Volume) → mount path `/data`, and set the
-variable `DATA_DIR=/data`. The app shows a red warning on every screen if it detects Railway without
-a matching volume.
+1. Open the app's address in **Safari** (it must be Safari for this).
+2. Tap **Share** → **Add to Home Screen** → **Add**.
+3. Open it from the Home Screen icon: it runs full screen with no browser bars.
+
+The app needs a connection to save anything. If you're offline you'll see a friendly "You're offline"
+page, and nothing is queued or lost. Receipt photos, API responses and exports are never stored by the
+app on the phone.
 
 ## Environment variables
 
 | Var | Purpose |
 |---|---|
-| `APP_PASSWORD` | Login password (plain or bcrypt hash). **Empty = no login** — only use on a private network/VPN. |
-| `SESSION_SECRET` | 32+ char random string that signs the session cookie (required). |
+| `SESSION_SECRET` | 32+ character random string that signs the login cookie (required). |
+| `APP_PASSWORD` | Login password (plain text or a bcrypt hash). **Empty = no login**; only for a private network. Required on Railway. |
 | `COOKIE_SECURE` | `true` when served over HTTPS. |
-| `DATA_DIR` | Data folder (`/data` in Docker). |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Receipt extraction (Phase 2). Model defaults to `claude-sonnet-5-5`. |
+| `DATA_DIR` | Data folder (`/data` in Docker). On Railway the attached volume's path is used automatically. |
+| `ANTHROPIC_API_KEY` | Lets Claude read receipts and suggest accounts. |
+| `ANTHROPIC_MODEL` | Optional. Defaults to `claude-sonnet-5-5`. |
+| `EXTRACT_MOCK` | `1` = fake extraction for testing (no API calls). |
 
-## Backups and updates
+## Using it
 
-Stop nothing needed for a simple copy: the database uses WAL, so copy the whole `data/` folder
-(a one-click zip backup arrives in Phase 6). To update: `git pull && docker compose up -d --build`;
-database migrations run automatically at start.
+- **Add a receipt**: Add tab → take a photo, choose a photo/PDF. Check what Claude filled in (low-confidence
+  fields are highlighted), pick the account, Save. Splits across accounts are supported.
+- **Chart of accounts**: Settings → Chart of accounts. Each year has its own chart. For a new year: *Add year*
+  (copy last year's, or start empty), then *Import* a CSV in **Replace** mode to rename/add/retire accounts
+  (a preview shows exactly what will change; nothing is ever deleted, only retired). Receipts are matched to
+  the chart for their date; suggestions carry over by account number.
+- **Filters and exports**: Expenses → Filters (date, account, vendor, status, amount, payment method; save any
+  filter). *Export / actions* makes the packet PDF, CSV or XLSX for exactly what's on screen, and can mark
+  those expenses submitted. Exports record the date they were generated.
+- **Mileage**: Mileage tab. Enter one-way miles (Round trip doubles them). Set the rate in
+  Settings → Mileage rate, by date range. Money is rounded once, on the total. The app reminds you to re-check
+  the IRS rate every December/January and on the schedule you choose (1, 3 or 6 months), because the IRS can
+  change it mid-year. Trips with no rate for their date are flagged and left out of the dollar total.
+- **Status**: Settings shows whether Claude is connected, where data is stored, and how much is saved.
+
+## Backups and restoring
+
+**Make a backup** often (the app nudges you after 30 days): Settings → **Download backup**. You get
+`receipts-backup-YYYY-MM-DD.zip` containing:
+
+- `app.db`: a consistent snapshot of the whole database (safe to take while the app is in use)
+- `files/`: every receipt, originals included
+- `BACKUP-INFO.txt`
+
+Save the zip somewhere other than the server (Files, iCloud Drive, your computer).
+
+**Restore** (to rebuild after a mistake or move to a new server):
+
+1. Stop the app.
+2. In the data folder (`./data` for Docker Compose, the volume at `/data` on Railway), delete `app.db`,
+   `app.db-wal`, `app.db-shm` and the `files/` folder, or move them aside.
+3. Unzip the backup into that folder, so `app.db` and `files/` sit directly inside it.
+4. Start the app. Database updates apply automatically.
+
+On Docker Compose this is just file copying. On Railway you need shell access to the service's volume
+(Railway CLI: `railway ssh`); if that's awkward for you, an in-app restore can be added.
+
+## Updating
+
+Docker Compose: `git pull && docker compose up -d --build`. Railway: it redeploys when the repo changes.
+Database migrations run automatically at start; your data is kept as long as it is on the volume/data folder.
+
+## Troubleshooting
+
+- **"Your data is not being saved" banner**: on Railway, attach a Volume at `/data` (see above).
+- **"Couldn't read this receipt automatically"**: the message includes the reason. No API key is the usual cause;
+  you can always fill the fields in by hand.
+- **Can't log in on Railway**: set `APP_PASSWORD` and `SESSION_SECRET`.
+- **PDF packet doesn't open on the iPhone**: open it from Safari (not inside another app's browser), then Share → Print or Save to Files.
 
 ## Development
 
@@ -44,3 +130,7 @@ cp .env.example .env   # then: set -a; source .env; set +a   (or export the vars
 npm run dev
 npm test && npm run typecheck && npm run lint
 ```
+
+Icons are generated by `node scripts/make-icons.mjs`. Tests need `poppler-utils` (`pdftoppm`, `pdftotext`, `pdfinfo`).
+
+Stack: Next.js 15 (App Router), TypeScript, Tailwind, SQLite (better-sqlite3 + Drizzle), sharp, pdf-lib, exceljs.
