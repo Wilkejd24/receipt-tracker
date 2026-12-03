@@ -39,10 +39,18 @@ describe("geo", () => {
     const f = ((u: string) => { urls.push(u); return json(u.includes("bounded=1") ? peoria : [{ display_name: "Panera Bread, Broadway, New York", lat: "40.78", lon: "-73.97" }]); }) as unknown as typeof fetch;
     const here = { lat: 40.7, lon: -89.6 };
     const r = await searchPlaces("Panera Bread", f, here);
+    expect(urls).toHaveLength(1); // found in the closest ring, so it never widened
     expect(urls[0]).toMatch(/viewbox=.*&bounded=1/);
+    expect(urls[0]).toMatch(/limit=40/);
     expect(r.map((p) => p.label)).toEqual(["Panera Bread, Main Street, Peoria, Illinois", "Panera Bread, War Memorial Drive, Peoria, Illinois"]);
     expect(r[0].away).toBe(1);
-    // nothing nearby -> falls back to the whole country
+    // nothing in the near ring -> widens to the next ring, and only then the whole country
+    const rings: string[] = [];
+    const wide = ((u: string) => { rings.push(u); return json(rings.length === 2 ? peoria : []); }) as unknown as typeof fetch;
+    const mid = await searchPlaces("Panera Bread wide", wide, here);
+    expect(rings).toHaveLength(2);
+    expect(mid).toHaveLength(2);
+    // nothing nearby at all -> falls back to the whole country
     const none = ((u: string) => json(u.includes("bounded=1") ? [] : [{ display_name: "Rare Place, Austin, Texas", lat: "30.27", lon: "-97.74" }])) as unknown as typeof fetch;
     const far = await searchPlaces("Rare Place", none, here);
     expect(far).toHaveLength(1);

@@ -74,14 +74,15 @@ export function haversineMiles(a: Near, b: Near): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-/** About ±35 miles around the searcher: where "Panera Bread" should be looked for first. */
-const LOCAL_DEGREES = 0.5;
+/** Search areas, in degrees around the searcher: roughly 7, 20 and 45 miles. The closest ring with a match wins. */
+const RINGS = [0.1, 0.3, 0.65];
 
-async function fetchPlaces(q: string, near: Near | undefined, bounded: boolean, f: Fetch): Promise<Place[]> {
-  const box = near && bounded
-    ? `&viewbox=${near.lon - LOCAL_DEGREES * 1.3},${near.lat + LOCAL_DEGREES},${near.lon + LOCAL_DEGREES * 1.3},${near.lat - LOCAL_DEGREES}&bounded=1`
+async function fetchPlaces(q: string, near: Near | undefined, ring: number | null, f: Fetch): Promise<Place[]> {
+  const box = near && ring
+    ? `&viewbox=${near.lon - ring * 1.3},${near.lat + ring},${near.lon + ring * 1.3},${near.lat - ring}&bounded=1`
     : "";
-  const url = `${nominatim()}/search?format=jsonv2&limit=${near ? 8 : 5}&addressdetails=1&countrycodes=${encodeURIComponent(process.env.GEO_COUNTRIES || "us")}${box}&q=${encodeURIComponent(q)}`;
+  // Within an area, Nominatim returns its own "most important" matches, not the nearest, so ask for many and sort by distance here.
+  const url = `${nominatim()}/search?format=jsonv2&limit=${near ? 40 : 5}&addressdetails=1&countrycodes=${encodeURIComponent(process.env.GEO_COUNTRIES || "us")}${box}&q=${encodeURIComponent(q)}`;
   const res = await throttled(() => f(url, { headers: { "User-Agent": UA, "Accept-Language": "en" }, signal: AbortSignal.timeout(8000) }));
   if (!res.ok) throw new Error(`Address search failed (${res.status})`);
   const rows = (await res.json()) as Row[];
@@ -102,10 +103,16 @@ export async function searchPlaces(query: string, f: Fetch = fetch, near?: Near)
   const key = `${q.toLowerCase()}|${near ? `${near.lat.toFixed(1)},${near.lon.toFixed(1)}` : ""}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.v;
-  let out = await fetchPlaces(q, near, true, f);
-  if (near && out.length === 0) out = await fetchPlaces(q, near, false, f);
+  let out: Place[] = [];
   if (near) {
-    out = out.map((p) => ({ ...p, away: Math.round(haversineMiles(near, p)) })).sort((a, b) => (a.away ?? 0) - (b.away ?? 0)).slice(0, 5);
+    for (const ring of RINGS) {
+      out = await fetchPlaces(q, near, ring, f);
+      if (out.length > 0) break; // the closest area with any match is the one to show
+    }
+  }
+  if (out.length === 0) out = await fetchPlaces(q, near, null, f);
+  if (near) {
+    out = out.map((p) => ({ ...p, away: Math.round(haversineMiles(near, p)) })).sort((a, b) => (a.away ?? 0) - (b.away ?? 0)).slice(0, 6);
   }
   if (cache.size > 300) cache.clear();
   cache.set(key, { at: Date.now(), v: out });
