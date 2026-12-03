@@ -5,25 +5,35 @@ export const DEFAULT_MODEL = "claude-sonnet-5-5";
 export const EXTRACT_TIMEOUT_MS = 60_000;
 export const EXTRACT_ATTEMPTS = 3;
 
-const conf = z.enum(["high", "medium", "low"]);
-const num = z.number().nullable();
+// Be forgiving about the model's output: numbers may arrive as "$14.27", confidences may be missing.
+const conf = z.enum(["high", "medium", "low"]).catch("low");
+const num = z.preprocess((v) => {
+  if (typeof v === "string") {
+    const n = parseFloat(v.replace(/[$,\s]/g, ""));
+    return Number.isFinite(n) ? n : null;
+  }
+  return v === undefined || (typeof v === "number" && !Number.isFinite(v)) ? null : v;
+}, z.number().nullable());
+const str = z.preprocess((v) => (v === undefined || v === "" ? null : typeof v === "number" ? String(v) : v), z.string().nullable());
 
 export const extractionSchema = z.object({
-  vendor: z.string().nullable(),
-  date: z.string().nullable(), // YYYY-MM-DD
+  vendor: str,
+  date: str, // YYYY-MM-DD
   subtotal: num,
   tax: num,
   tip: num,
   total: num,
-  currency: z.string().nullable(),
-  payment_method: z.string().nullable(),
-  card_last4: z.string().nullable(),
-  line_items: z.array(z.object({ description: z.string(), qty: num, amount: num })),
-  suggested_name: z.string().nullable(),
-  confidence: z.object({
-    vendor: conf, date: conf, subtotal: conf, tax: conf, tip: conf, total: conf,
-    payment_method: conf, card_last4: conf, line_items: conf,
-  }),
+  currency: str,
+  payment_method: str,
+  card_last4: str,
+  line_items: z.array(z.object({ description: z.preprocess((v) => (v == null ? "" : String(v)), z.string()), qty: num, amount: num })).catch([]),
+  suggested_name: str,
+  confidence: z
+    .object({
+      vendor: conf, date: conf, subtotal: conf, tax: conf, tip: conf, total: conf,
+      payment_method: conf, card_last4: conf, line_items: conf,
+    })
+    .catch({ vendor: "low", date: "low", subtotal: "low", tax: "low", tip: "low", total: "low", payment_method: "low", card_last4: "low", line_items: "low" }),
 });
 export type Extraction = z.infer<typeof extractionSchema>;
 

@@ -58,6 +58,7 @@ export async function runExtraction(userId: string, expenseId: string) {
     applyExtraction(userId, expenseId, result);
     db.insert(extractions).values({ id: newId(), expenseId, model: getModel(), rawJson: result, attempts, durationMs: Date.now() - started }).run();
   } catch (e) {
+    console.error("[extract] failed for expense", expenseId, e instanceof Error ? e.message : e);
     db.update(expenses).set({ extractionStatus: "failed", updatedAt: now() }).where(eq(expenses.id, expenseId)).run();
     db.insert(extractions).values({ id: newId(), expenseId, model: getModel(), error: String(e instanceof Error ? e.message : e), durationMs: Date.now() - started }).run();
   }
@@ -101,8 +102,10 @@ export function getExpense(userId: string, id: string) {
   const db = getDb();
   const e = db.select().from(expenses).where(and(eq(expenses.id, id), eq(expenses.userId, userId))).get();
   if (!e) return null;
+  const lastExtraction = getDb().select({ error: extractions.error }).from(extractions).where(eq(extractions.expenseId, id)).orderBy(desc(extractions.createdAt)).limit(1).get();
   return {
     ...e,
+    extractionError: lastExtraction?.error ?? null,
     files: db.select().from(expenseFiles).where(eq(expenseFiles.expenseId, id)).orderBy(asc(expenseFiles.position)).all(),
     lineItems: db.select().from(expenseLineItems).where(eq(expenseLineItems.expenseId, id)).orderBy(asc(expenseLineItems.position)).all(),
   };

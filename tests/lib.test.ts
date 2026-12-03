@@ -52,7 +52,19 @@ describe("extraction", () => {
   it("validates the tool output", async () => {
     const good = await mockExtractor({ files: [] });
     expect(parseToolInput(good).vendor).toBe("Starbucks");
-    expect(() => parseToolInput({ vendor: 5 })).toThrow();
+    expect(() => parseToolInput(null)).toThrow();
+  });
+  it("tolerates sloppy model output", () => {
+    const x = parseToolInput({
+      vendor: "Pixel Painters", date: "2026-11-30", subtotal: "$590.00", tax: null, tip: undefined, total: "590",
+      currency: "USD", payment_method: "Visa", card_last4: 3121,
+      line_items: [{ description: "Unlimited Graphics PRO", qty: "1", amount: "$590.00" }], suggested_name: null,
+    });
+    expect(x.total).toBe(590);
+    expect(x.subtotal).toBe(590);
+    expect(x.card_last4).toBe("3121");
+    expect(x.line_items[0].amount).toBe(590);
+    expect(x.confidence.total).toBe("low");
   });
   it("retries then succeeds", async () => {
     let n = 0;

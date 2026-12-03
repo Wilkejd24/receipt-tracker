@@ -7,7 +7,7 @@ type Conf = "high" | "medium" | "low";
 interface Exp {
   id: string; name: string; vendor: string; date: string | null; totalCents: number | null;
   paymentMethod: string | null; cardLast4: string | null; purpose: string; reimbursable: boolean;
-  status: "unsubmitted" | "submitted" | "reimbursed"; extractionStatus: "pending" | "ok" | "failed" | "skipped";
+  status: "unsubmitted" | "submitted" | "reimbursed"; extractionStatus: "pending" | "ok" | "failed" | "skipped"; extractionError: string | null;
   fieldConfidence: Record<string, Conf> | null;
   flags: { totalsMismatch?: boolean; totalsDiffCents?: number | null; missing?: Record<string, boolean> } | null;
   files: { id: string; kind: "image" | "pdf"; pageCount: number | null }[];
@@ -131,6 +131,7 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
       {exp.extractionStatus === "failed" && (
         <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
           Couldn’t read this receipt automatically. Fill it in yourself, or <button className="underline" onClick={reread}>try again</button>.
+          {exp.extractionError && <span className="mt-1 block break-words text-xs text-red-700">Reason: {exp.extractionError}</span>}
         </p>
       )}
       {exp.extractionStatus === "skipped" && (
