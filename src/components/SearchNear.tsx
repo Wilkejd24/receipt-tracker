@@ -2,6 +2,19 @@
 import { useEffect, useState } from "react";
 
 type Source = "device" | "home" | "custom" | "none";
+type Why = "" | "denied" | "unavailable" | "timeout" | "unsupported";
+
+/** Asks the phone where it is. Resolves with coordinates, or the reason it couldn't. */
+function locate(): Promise<{ coords: string } | { why: Exclude<Why, ""> }> {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve({ why: "unsupported" });
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ coords: `${p.coords.latitude.toFixed(4)},${p.coords.longitude.toFixed(4)}` }),
+      (e) => resolve({ why: e.code === 1 ? "denied" : e.code === 3 ? "timeout" : "unavailable" }),
+      { timeout: 12_000, maximumAge: 300_000, enableHighAccuracy: false },
+    );
+  });
+}
 
 /**
  * Shows where address searches are centered, so a wrong spot is visible and fixable. Order:
@@ -15,30 +28,43 @@ export default function SearchNear({ onChange }: { onChange: (near: string) => v
   const [text, setText] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [why, setWhy] = useState<Why>("");
+  const [home, setHome] = useState<{ coords: string; label: string } | null>(null);
 
   function apply(coords: string, src: Source, lbl: string) {
     onChange(coords); setSource(src); setLabel(lbl);
   }
 
+  async function useDevice() {
+    setWhy("");
+    const r = await locate();
+    if ("coords" in r) {
+      apply(r.coords, "device", "");
+      const w = await fetch(`/api/geo/where?near=${r.coords}`).then((x) => x.json()).catch(() => ({ label: "" }));
+      setLabel(w.label ?? "");
+    } else {
+      setWhy(r.why);
+      if (home) apply(home.coords, "home", home.label); else apply("", "none", "");
+    }
+  }
+
   useEffect(() => {
     let alive = true;
     (async () => {
-      const home = await fetch("/api/settings").then((r) => r.json()).then((d) => d.settings).catch(() => null);
-      const homeCoords = home?.homeLat != null && home?.homeLon != null ? `${home.homeLat},${home.homeLon}` : "";
-      const device = await new Promise<string>((resolve) => {
-        if (!navigator.geolocation) return resolve("");
-        navigator.geolocation.getCurrentPosition(
-          (p) => resolve(`${p.coords.latitude.toFixed(4)},${p.coords.longitude.toFixed(4)}`),
-          () => resolve(""), { timeout: 5000, maximumAge: 600_000 },
-        );
-      });
+      const st = await fetch("/api/settings").then((r) => r.json()).then((d) => d.settings).catch(() => null);
+      const h = st?.homeLat != null && st?.homeLon != null ? { coords: `${st.homeLat},${st.homeLon}`, label: st.homeLabel ?? "" } : null;
       if (!alive) return;
-      if (device) {
-        apply(device, "device", "");
-        const w = await fetch(`/api/geo/where?near=${device}`).then((r) => r.json()).catch(() => ({ label: "" }));
+      setHome(h);
+      const r = await locate();
+      if (!alive) return;
+      if ("coords" in r) {
+        apply(r.coords, "device", "");
+        const w = await fetch(`/api/geo/where?near=${r.coords}`).then((x) => x.json()).catch(() => ({ label: "" }));
         if (alive) setLabel(w.label ?? "");
-      } else if (homeCoords) apply(homeCoords, "home", home.homeLabel ?? "");
-      else apply("", "none", "");
+      } else {
+        setWhy(r.why);
+        if (h) apply(h.coords, "home", h.label); else apply("", "none", "");
+      }
     })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -60,6 +86,17 @@ export default function SearchNear({ onChange }: { onChange: (near: string) => v
       {source === "" ? <p className="text-slate-500" role="status">Finding your location…</p>
         : source === "none" ? <p className="text-slate-600" role="status">Searching the whole country. Set a city below so nearby places come first.</p>
         : <p className="text-slate-600" role="status">Searching near <b>{where}</b>.</p>}
+      {why !== "" && source !== "device" && source !== "custom" && (
+        <div className="alert alert-warn my-2 space-y-1">
+          <p>
+            {why === "denied" ? <><b>Location is turned off for this app.</b> On iPhone: Settings → Privacy &amp; Security → Location Services → Safari Websites (or the app’s name) → While Using the App. Then tap Try again.</>
+              : why === "timeout" ? <><b>Your phone took too long to answer.</b> Check that Location Services is on, then tap Try again.</>
+              : why === "unsupported" ? <><b>This browser can’t share location.</b></>
+              : <><b>Couldn’t get your location.</b> Check that Location Services is on.</>}
+          </p>
+          {why !== "unsupported" && <button type="button" className="btn btn-secondary btn-sm" onClick={useDevice}>Try again</button>}
+        </div>
+      )}
       {!editing ? (
         <button type="button" className="font-medium text-brand underline" onClick={() => setEditing(true)}>{source === "none" ? "Set a city" : "Wrong place? Change"}</button>
       ) : (
