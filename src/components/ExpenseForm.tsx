@@ -247,7 +247,7 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
         <input id="f-name" className={input} value={form.name} onChange={(e) => set("name", e.target.value)} /></div>
       <div><label htmlFor="f-vendor" className={label}>Vendor</label>
         <input id="f-vendor" className={`${input} ${ring("vendor", !form.vendor)}`} autoComplete="organization" value={form.vendor} onChange={(e) => set("vendor", e.target.value)} onBlur={vendorBlur} /></div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
         <div><label htmlFor="f-date" className={label}>Date</label>
           <input id="f-date" type="date" className={`${input} ${ring("date", !form.date)}`} value={form.date} onChange={(e) => set("date", e.target.value)} /></div>
         <div><label htmlFor="f-total" className={label}>Total ($)</label>
@@ -287,7 +287,7 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
       )}
 
       {error && <p role="alert" className="alert alert-error">{error}</p>}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] -mx-4 space-y-1 border-t border-slate-200 bg-slate-50/95 px-4 pb-1 pt-3 backdrop-blur">
+      <div className="space-y-1 pt-2">
         <button onClick={save} disabled={saving} className="btn btn-primary btn-lg">
           {saving ? "Saving…" : "Save"}
         </button>
