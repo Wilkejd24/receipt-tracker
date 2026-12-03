@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `mileage_rate_checked_at` text;

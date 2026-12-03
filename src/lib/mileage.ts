@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { getDb } from "@/db";
-import { frequentTrips, mileageRates, mileageTrips } from "@/db/schema";
+import { frequentTrips, mileageRates, mileageTrips, settings } from "@/db/schema";
 import { newId } from "./expenses";
 
 /**
@@ -92,10 +92,12 @@ export function saveRate(userId: string, input: { id?: string; from: string; to:
   if (input.id) {
     const res = getDb().update(mileageRates).set(values).where(and(eq(mileageRates.id, input.id), eq(mileageRates.userId, userId))).run();
     if (res.changes === 0) return { error: "Rate not found." };
+    confirmRateChecked(userId);
     return { ok: true, id: input.id };
   }
   const id = newId();
   getDb().insert(mileageRates).values({ id, userId, ...values }).run();
+  confirmRateChecked(userId);
   return { ok: true, id };
 }
 export function removeRate(userId: string, id: string) {
@@ -164,4 +166,36 @@ export function saveFrequent(userId: string, label: string, input: TripInput): {
 }
 export function removeFrequent(userId: string, id: string) {
   getDb().delete(frequentTrips).where(and(eq(frequentTrips.id, id), eq(frequentTrips.userId, userId))).run();
+}
+
+// ---------- keeping the rate current ----------
+export const IRS_RATES_URL = "https://www.irs.gov/tax-professionals/standard-mileage-rates";
+export const RATE_CHECK_DAYS = 45;
+
+const dayNumber = (iso: string) => Math.floor(Date.parse(iso + "T00:00:00Z") / 86_400_000);
+
+/**
+ * The IRS sometimes changes the rate mid-year, and the app can't look it up itself. So we ask the user to
+ * re-confirm it against the IRS every 45 days (and whenever it has never been confirmed).
+ */
+export function rateReminder(checkedAt: string | null, hasRates: boolean, today: string): { due: boolean; daysSince: number | null; newYear: boolean } {
+  if (!hasRates) return { due: false, daysSince: null, newYear: false }; // the "no rate set" notice covers this
+  const month = Number(today.slice(5, 7));
+  const year = Number(today.slice(0, 4));
+  // The IRS announces the next year's rate in December: from Dec 1 through Jan 31, ask again until it has been checked since Dec 1.
+  const windowStart = month === 12 ? `${year}-12-01` : month === 1 ? `${year - 1}-12-01` : null;
+  const valid = !!checkedAt && isDate(checkedAt);
+  const daysSince = valid ? dayNumber(today) - dayNumber(checkedAt!) : null;
+  const newYear = windowStart !== null && (!valid || checkedAt! < windowStart);
+  return { due: newYear || !valid || daysSince! >= RATE_CHECK_DAYS, daysSince, newYear };
+}
+
+export const todayIso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export function getRateCheckedAt(userId: string): string | null {
+  return getDb().select({ v: settings.mileageRateCheckedAt }).from(settings).where(eq(settings.userId, userId)).get()?.v ?? null;
+}
+export function confirmRateChecked(userId: string, today = todayIso()) {
+  getDb().insert(settings).values({ userId }).onConflictDoNothing().run();
+  getDb().update(settings).set({ mileageRateCheckedAt: today }).where(eq(settings.userId, userId)).run();
 }

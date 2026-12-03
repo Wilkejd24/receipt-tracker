@@ -13,6 +13,13 @@ docker compose up -d --build
 
 Open http://localhost:3000 (or the server's address). Data is stored in `./data`.
 
+## Railway: keep your data across deploys
+
+Railway wipes a service's files on every deploy **unless a Volume is attached**. In the service:
+Settings → Volumes (or right-click the service → Attach Volume) → mount path `/data`, and set the
+variable `DATA_DIR=/data`. The app shows a red warning on every screen if it detects Railway without
+a matching volume.
+
 ## Environment variables
 
 | Var | Purpose |

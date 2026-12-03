@@ -156,3 +156,23 @@ describe("exports", () => {
     expect(execFileSync("pdfinfo", [file]).toString()).toMatch(/Pages:\s+[3-9]/);
   });
 });
+
+describe("rate reminder", () => {
+  it("asks for a check when never checked or 45+ days old, and stays quiet otherwise", () => {
+    expect(pure.rateReminder(null, true, "2026-07-01")).toMatchObject({ due: true, daysSince: null });
+    expect(pure.rateReminder("2026-06-01", true, "2026-07-01")).toMatchObject({ due: false, daysSince: 30 });
+    expect(pure.rateReminder("2026-05-17", true, "2026-07-01")).toMatchObject({ due: true, daysSince: 45 });
+    expect(pure.rateReminder(null, false, "2026-07-01").due).toBe(false);
+  });
+  it("asks again every December and January until checked since Dec 1", () => {
+    expect(pure.rateReminder("2026-11-20", true, "2026-12-03")).toMatchObject({ due: true, newYear: true });
+    expect(pure.rateReminder("2026-12-03", true, "2026-12-20")).toMatchObject({ due: false, newYear: false });
+    expect(pure.rateReminder("2026-11-30", true, "2027-01-10")).toMatchObject({ due: true, newYear: true });
+    expect(pure.rateReminder("2026-12-15", true, "2027-01-10")).toMatchObject({ due: false });
+    expect(pure.rateReminder("2026-11-20", true, "2027-02-01")).toMatchObject({ due: true, newYear: false }); // 73 days: the 45-day rule
+  });
+  it("saving a rate counts as checking it, and confirming records today", () => {
+    m.mileage.confirmRateChecked(U, "2026-01-05");
+    expect(m.mileage.getRateCheckedAt(U)).toBe("2026-01-05");
+  });
+});

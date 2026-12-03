@@ -17,6 +17,8 @@ export const settings = sqliteTable("settings", {
   defaultReimbursable: integer("default_reimbursable", { mode: "boolean" }).notNull().default(true),
   /** e.g. "Pastor for Discipleship": biases account suggestions toward that role's accounts. */
   roleTitle: text("role_title").notNull().default(""),
+  /** Date (YYYY-MM-DD) the user last confirmed the mileage rate against the IRS. */
+  mileageRateCheckedAt: text("mileage_rate_checked_at"),
 });
 
 /** Account numbers are TEXT: the chart contains values like "5050.1". */

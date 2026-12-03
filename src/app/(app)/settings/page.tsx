@@ -14,6 +14,9 @@ export default function Settings() {
       <Link href="/settings/accounts" className="card flex min-h-[56px] items-center justify-between font-medium hover:bg-slate-50">
         Chart of accounts <ChevronIcon />
       </Link>
+      <Link href="/settings/mileage" className="card flex min-h-[56px] items-center justify-between font-medium hover:bg-slate-50">
+        Mileage rate <ChevronIcon />
+      </Link>
       {authEnabled() ? (
         <LogoutButton />
       ) : (
