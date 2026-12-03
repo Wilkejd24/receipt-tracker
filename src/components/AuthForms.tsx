@@ -43,6 +43,7 @@ export function LoginForm() {
         <button disabled={busy} className="btn btn-primary btn-lg">{busy ? "Signing in…" : "Sign in"}</button>
       </form>
       <p className="mt-4 text-center text-sm text-slate-500">Forgot your password? Ask your admin for a reset link.</p>
+      <p className="mt-2 text-center text-sm text-slate-500">Server owner and locked out? <a href="/recover" className="font-medium text-brand underline">Recover your admin login</a></p>
     </Shell>
   );
 }
@@ -62,6 +63,22 @@ export function SetupForm({ needsCode }: { needsCode: boolean }) {
         <Err error={error} />
         <button disabled={busy} className="btn btn-primary btn-lg">{busy ? "Saving…" : "Create my login"}</button>
       </form>
+    </Shell>
+  );
+}
+
+export function RecoverForm() {
+  const { error, busy, submit } = useSubmit("/api/auth/recover");
+  return (
+    <Shell title="Recover your admin login" subtitle="For the person who runs the server. Use the APP_PASSWORD from your hosting settings to choose a new password.">
+      <form onSubmit={submit} className="card space-y-4">
+        <div><label htmlFor="code" className="label">Server code</label><input id="code" name="code" type="password" required autoComplete="off" className="field" /><p className="hint">The APP_PASSWORD variable on the server.</p></div>
+        <div><label htmlFor="email" className="label">Admin email</label><input id="email" name="email" type="email" required autoComplete="username" inputMode="email" className="field" /></div>
+        <div><label htmlFor="password" className="label">New password</label><input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" className="field" /><p className="hint">{pwHint}</p></div>
+        <Err error={error} />
+        <button disabled={busy} className="btn btn-primary btn-lg">{busy ? "Saving…" : "Save and sign in"}</button>
+      </form>
+      <a href="/login" className="mt-4 text-center text-sm text-slate-500 underline">Back to sign in</a>
     </Shell>
   );
 }

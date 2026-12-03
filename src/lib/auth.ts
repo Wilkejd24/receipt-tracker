@@ -74,6 +74,32 @@ export async function changePassword(userId: string, current: string, next: stri
   return { sv };
 }
 
+// ---------- owner recovery ----------
+
+const mask = (e: string) => e.replace(/^(.)[^@]*(@.*)$/, "$1•••$2");
+
+/** Active admins' emails with the middle hidden ("p•••@gmail.com"), to jog the owner's memory. */
+export function maskedAdminEmails(): string[] {
+  return getDb().select({ email: users.email }).from(users).where(and(eq(users.role, "admin"), isNull(users.disabledAt), sql`${users.email} is not null`)).all()
+    .map((r) => mask(r.email!));
+}
+
+/**
+ * Lets whoever controls the server (and so knows APP_PASSWORD, checked by the caller) set a new
+ * password for an admin login. Signs that admin out everywhere else. Only admins can be recovered this way.
+ */
+export async function recoverAdmin(emailIn: unknown, password: string): Promise<{ user: AuthUser & { sv: number } } | { error: string }> {
+  const email = normalizeEmail(emailIn);
+  const db = getDb();
+  const u = email ? db.select().from(users).where(eq(users.email, email)).get() : undefined;
+  if (!u || u.role !== "admin" || u.disabledAt || !u.email) return { error: `No admin login with that email. Admin logins here: ${maskedAdminEmails().join(", ") || "none"}.` };
+  const problem = passwordProblem(password, u.email);
+  if (problem) return { error: problem };
+  const sv = u.sessionVersion + 1;
+  db.update(users).set({ passwordHash: await hashPassword(password), sessionVersion: sv }).where(eq(users.id, u.id)).run();
+  return { user: { id: u.id, orgId: u.orgId, role: "admin", email: u.email, name: u.name, sv } };
+}
+
 // ---------- one-time links (invites and resets) ----------
 
 function issue(row: { orgId: string; kind: "invite" | "reset"; email?: string | null; role?: Role; userId?: string | null; createdBy: string; expiresAt: Date }) {

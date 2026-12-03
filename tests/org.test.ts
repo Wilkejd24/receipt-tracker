@@ -105,6 +105,22 @@ describe("password resets", () => {
   });
 });
 
+describe("owner recovery", () => {
+  it("sets a new password for an admin, signs out old sessions, and refuses non-admins and strangers", async () => {
+    const before = (await A.authenticate("pastor@example.com", PW))!;
+    expect(await A.recoverAdmin("pastor@example.com", "short")).toHaveProperty("error");
+    expect(await A.recoverAdmin("helper@example.com", "new recovery pw 1")).toHaveProperty("error"); // a regular user
+    const nobody = (await A.recoverAdmin("nobody@example.com", "new recovery pw 1")) as { error: string };
+    expect(nobody.error).toMatch(/p•••@example\.com/); // reminds the owner which admin email exists
+    const r = await A.recoverAdmin("PASTOR@example.com", "new recovery pw 1");
+    if ("error" in r) throw new Error(r.error);
+    expect(A.getAuthUser(before.id, before.sv)).toBeNull();
+    expect(await A.authenticate("pastor@example.com", PW)).toBeNull();
+    expect(await A.authenticate("pastor@example.com", "new recovery pw 1")).not.toBeNull();
+    await A.recoverAdmin("pastor@example.com", PW); // put it back for later tests
+  });
+});
+
 describe("members and the last-admin guard", () => {
   it("keeps at least one active admin and blocks self-disable", () => {
     expect(A.updateMember(admin, admin.id, { role: "user" })).toEqual({ error: "There must be at least one admin." });
