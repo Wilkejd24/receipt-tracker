@@ -10,7 +10,8 @@ export const metadata: Metadata = {
   applicationName: "Receipts & Mileage",
   // Home-screen install on iPhone: opens full screen like an app, with its own icon and name.
   appleWebApp: { capable: true, title: "Receipts", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  // ?v= busts phone/browser caches of the old icon; bump it whenever the artwork changes (also in manifest.ts).
+  icons: { icon: "/icons/icon-192.png?v=2", apple: "/icons/apple-touch-icon.png?v=2" },
   formatDetection: { telephone: false },
 };
 
