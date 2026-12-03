@@ -1,19 +1,29 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-interface Acct { id: string; number: string; name: string; groupName: string | null; archivedAt: string | null }
+interface Acct { id: string; number: string; name: string; groupName: string | null; archivedAt: string | null; chartYear: number }
+interface YearInfo { year: number; total: number; active: number }
 interface Preview {
-  found: number; new: number; alreadyPresent: number;
+  year: number; mode: "add" | "replace"; found: number; new: number; alreadyPresent: number; restored: number;
   renamed: { number: string; current: string; incoming: string }[];
+  toArchive: { number: string; name: string }[];
   duplicates: { number: string; kept: string; skipped: string }[];
   headings: string[];
 }
 
 export default function AccountsManager() {
-  const [accts, setAccts] = useState<Acct[]>([]);
+  const [all, setAll] = useState<Acct[]>([]);
+  const [years, setYears] = useState<YearInfo[]>([]);
+  const [year, setYear] = useState<number | null>(null);
+  const [emptyYears, setEmptyYears] = useState<number[]>([]); // years started but with no accounts yet
+  const [addingYear, setAddingYear] = useState(false);
+  const [newYear, setNewYear] = useState("");
+  const [copyFrom, setCopyFrom] = useState(true);
+
   const [filter, setFilter] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [text, setText] = useState("");
+  const [mode, setMode] = useState<"add" | "replace">("add");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [msg, setMsg] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -24,18 +34,47 @@ export default function AccountsManager() {
 
   const load = useCallback(async () => {
     const d = await (await fetch("/api/accounts")).json();
-    setAccts(d.accounts ?? []);
+    setAll(d.accounts ?? []);
+    setYears(d.years ?? []);
+    setYear((y) => y ?? d.years?.[0]?.year ?? new Date().getFullYear());
+    setEmptyYears((e) => e.filter((y) => !(d.years ?? []).some((x: YearInfo) => x.year === y)));
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  const yearList = [...new Set([...years.map((y) => y.year), ...emptyYears])].sort((a, b) => b - a);
+  const info = years.find((y) => y.year === year);
+  const hasAccounts = (info?.total ?? 0) > 0;
+  const latest = years[0]?.year;
+
+  async function createYear() {
+    const y = parseInt(newYear, 10);
+    if (!Number.isInteger(y) || y < 2000 || y > 2100) { setMsg("Enter a year like 2027."); return; }
+    if (yearList.includes(y)) { setYear(y); setAddingYear(false); return; }
+    if (copyFrom && latest) {
+      const res = await fetch("/api/accounts/years", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: latest, to: y }) });
+      const d = await res.json();
+      if (!res.ok) { setMsg(d.error ?? "Could not create the year"); return; }
+      setMsg(`Created the ${y} chart with ${d.copied} accounts copied from ${latest}. Import your new list to update it.`);
+    } else {
+      setEmptyYears((e) => [...e, y]);
+      setMsg(`${y} started. Import your ${y} chart below.`);
+    }
+    setYear(y);
+    setAddingYear(false);
+    setNewYear("");
+    await load();
+  }
+
   async function runImport(apply: boolean) {
+    if (year === null) return;
     setMsg("");
-    const res = await fetch("/api/accounts/import", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, apply }) });
+    const res = await fetch("/api/accounts/import", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, year, mode: hasAccounts ? mode : "add", apply }) });
     const d = await res.json();
     if (!res.ok) { setMsg(d.error ?? "Import failed"); setPreview(null); return; }
     setPreview(d.preview);
     if (apply) {
-      setMsg(`Added ${d.result.added} accounts (${d.result.alreadyPresent} were already there).`);
+      const r = d.result;
+      setMsg(`${year} chart updated: ${r.added} added${r.updated ? `, ${r.updated} renamed` : ""}${r.restored ? `, ${r.restored} restored` : ""}${r.archived ? `, ${r.archived} archived` : ""}.`);
       setText("");
       setPreview(null);
       load();
@@ -49,83 +88,130 @@ export default function AccountsManager() {
   }
 
   async function add() {
-    const res = await fetch("/api/accounts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ number: newNum, name: newName }) });
+    if (year === null) return;
+    const res = await fetch("/api/accounts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ number: newNum, name: newName, year }) });
     if (!res.ok) { setMsg((await res.json()).error ?? "Failed"); return; }
     setNewNum(""); setNewName(""); setMsg(""); load();
   }
 
   const q = filter.trim().toLowerCase();
-  const shown = accts.filter((a) => (showArchived || !a.archivedAt) && (!q || `${a.number} ${a.name}`.toLowerCase().includes(q)));
+  const shown = all.filter((a) => a.chartYear === year && (showArchived || !a.archivedAt) && (!q || `${a.number} ${a.name}`.toLowerCase().includes(q)));
   const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base";
 
   return (
     <div className="space-y-5">
       <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
-        <h2 className="font-semibold">Import chart of accounts</h2>
-        <p className="text-sm text-slate-600">Upload a CSV or paste a list (one account per line, like “5603 Hospitality”). Lines without a number become group headings. Accounts you already have are never overwritten.</p>
-        <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" className="text-sm"
-          onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setText(await f.text()); setPreview(null); } }} />
-        <textarea rows={4} className={input} placeholder="…or paste here" value={text} onChange={(e) => { setText(e.target.value); setPreview(null); }} />
-        <button disabled={!text.trim()} onClick={() => runImport(false)} className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Preview</button>
-        {preview && (
-          <div className="space-y-2 rounded-lg bg-slate-50 p-3 text-sm">
-            <p><b>{preview.found}</b> accounts found: <b>{preview.new}</b> new, {preview.alreadyPresent} already in your list.</p>
-            {preview.headings.length > 0 && <p className="text-slate-600">Group headings: {preview.headings.join(", ")}</p>}
-            {preview.duplicates.length > 0 && (
-              <div className="rounded bg-amber-50 p-2 text-amber-900">
-                <p className="font-medium">Repeated account numbers (first one kept):</p>
-                <ul className="list-disc pl-5">{preview.duplicates.map((d) => <li key={d.number}>{d.number}: kept “{d.kept}”, skipped “{d.skipped}”</li>)}</ul>
-                <p className="mt-1 text-xs">You can rename the kept one afterwards.</p>
-              </div>
+        <h2 className="font-semibold">Chart year</h2>
+        <p className="text-sm text-slate-600">Each year has its own chart. Receipts use the chart for the year of their date, and last year’s receipts keep last year’s accounts.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {yearList.map((y) => (
+            <button key={y} onClick={() => { setYear(y); setPreview(null); setFilter(""); }}
+              className={`rounded-full px-4 py-2 text-sm font-medium ${y === year ? "bg-blue-600 text-white" : "bg-white ring-1 ring-slate-300"}`}>{y}</button>
+          ))}
+          <button onClick={() => { setAddingYear((v) => !v); setNewYear(String((latest ?? new Date().getFullYear()) + 1)); }} className="rounded-full px-4 py-2 text-sm text-blue-600 ring-1 ring-blue-200">+ Add year</button>
+        </div>
+        {addingYear && (
+          <div className="space-y-2 rounded-lg bg-slate-50 p-3">
+            <input className={`${input} w-32`} inputMode="numeric" value={newYear} onChange={(e) => setNewYear(e.target.value)} />
+            {latest && (
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={copyFrom} onChange={(e) => setCopyFrom(e.target.checked)} />Start from a copy of the {latest} chart</label>
             )}
-            {preview.renamed.length > 0 && <p className="text-slate-600">{preview.renamed.length} existing accounts have a different name in the file; yours are kept.</p>}
-            <button disabled={preview.new === 0} onClick={() => runImport(true)} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-40">Add {preview.new} accounts</button>
+            <button onClick={createYear} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Create year</button>
           </div>
         )}
       </section>
 
-      <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
-        <h2 className="font-semibold">Add an account</h2>
-        <div className="flex gap-2">
-          <input className={`${input} w-28`} placeholder="Number" value={newNum} onChange={(e) => setNewNum(e.target.value)} />
-          <input className={input} placeholder="Name" value={newName} onChange={(e) => setNewName(e.target.value)} />
-          <button onClick={add} className="rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white">Add</button>
-        </div>
-      </section>
+      {year !== null && (
+        <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
+          <h2 className="font-semibold">Import the {year} chart</h2>
+          <p className="text-sm text-slate-600">Upload a CSV or paste a list (one account per line, like “5603 Hospitality”). Lines without a number become group headings.</p>
+          {hasAccounts && (
+            <div className="space-y-2 text-sm">
+              <label className="flex items-start gap-2"><input type="radio" className="mt-1 h-4 w-4" checked={mode === "add"} onChange={() => { setMode("add"); setPreview(null); }} />
+                <span><b>Add new accounts only.</b> Keeps everything already in the {year} chart.</span></label>
+              <label className="flex items-start gap-2"><input type="radio" className="mt-1 h-4 w-4" checked={mode === "replace"} onChange={() => { setMode("replace"); setPreview(null); }} />
+                <span><b>Replace the {year} chart with this file.</b> Updates names, adds new accounts, and archives accounts that aren’t in the file. Nothing is deleted, so filed receipts keep their account.</span></label>
+            </div>
+          )}
+          <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" className="text-sm"
+            onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setText(await f.text()); setPreview(null); } }} />
+          <textarea rows={4} className={input} placeholder="…or paste here" value={text} onChange={(e) => { setText(e.target.value); setPreview(null); }} />
+          <button disabled={!text.trim()} onClick={() => runImport(false)} className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Preview</button>
+          {preview && (
+            <div className="space-y-2 rounded-lg bg-slate-50 p-3 text-sm">
+              <p><b>{preview.found}</b> accounts in the file: <b>{preview.new}</b> new, {preview.alreadyPresent} already in the {preview.year} chart.</p>
+              {preview.mode === "replace" && preview.renamed.length > 0 && (
+                <details className="text-slate-700"><summary className="cursor-pointer">{preview.renamed.length} will be renamed</summary>
+                  <ul className="mt-1 list-disc pl-5">{preview.renamed.slice(0, 40).map((r) => <li key={r.number}>{r.number}: “{r.current}” → “{r.incoming}”</li>)}</ul></details>
+              )}
+              {preview.mode === "replace" && preview.toArchive.length > 0 && (
+                <details className="rounded bg-amber-50 p-2 text-amber-900"><summary className="cursor-pointer font-medium">{preview.toArchive.length} accounts aren’t in the file and will be archived</summary>
+                  <ul className="mt-1 list-disc pl-5">{preview.toArchive.slice(0, 60).map((a) => <li key={a.number}>{a.number} {a.name}</li>)}</ul></details>
+              )}
+              {preview.mode === "add" && preview.renamed.length > 0 && <p className="text-slate-600">{preview.renamed.length} existing accounts have a different name in the file; yours are kept.</p>}
+              {preview.duplicates.length > 0 && (
+                <div className="rounded bg-amber-50 p-2 text-amber-900">
+                  <p className="font-medium">Repeated account numbers in the file (first one kept):</p>
+                  <ul className="list-disc pl-5">{preview.duplicates.map((d) => <li key={d.number}>{d.number}: kept “{d.kept}”, skipped “{d.skipped}”</li>)}</ul>
+                </div>
+              )}
+              <button
+                disabled={preview.new === 0 && preview.mode === "add"}
+                onClick={() => { if (preview.mode === "replace" && !window.confirm(`Replace the ${preview.year} chart with this file?`)) return; runImport(true); }}
+                className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-40">
+                {preview.mode === "replace" ? `Replace the ${preview.year} chart` : `Add ${preview.new} accounts`}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {year !== null && hasAccounts && (
+        <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
+          <h2 className="font-semibold">Add an account to {year}</h2>
+          <div className="flex gap-2">
+            <input className={`${input} w-28`} placeholder="Number" value={newNum} onChange={(e) => setNewNum(e.target.value)} />
+            <input className={input} placeholder="Name" value={newName} onChange={(e) => setNewName(e.target.value)} />
+            <button onClick={add} className="rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white">Add</button>
+          </div>
+        </section>
+      )}
 
       {msg && <p className="rounded-lg bg-slate-100 p-3 text-sm">{msg}</p>}
 
-      <section className="space-y-3">
-        <div className="flex items-center gap-3">
-          <input className={input} placeholder={`Search ${accts.length} accounts`} value={filter} onChange={(e) => setFilter(e.target.value)} />
-          <label className="flex shrink-0 items-center gap-1 text-sm"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Archived</label>
-        </div>
-        <ul className="divide-y rounded-xl bg-white ring-1 ring-slate-200">
-          {shown.map((a) => (
-            <li key={a.id} className={`px-4 py-3 ${a.archivedAt ? "opacity-50" : ""}`}>
-              {editing === a.id ? (
-                <div className="flex gap-2">
-                  <input className={input} value={editName} onChange={(e) => setEditName(e.target.value)} autoFocus />
-                  <button className="rounded-lg bg-blue-600 px-3 text-sm text-white" onClick={() => patch(a.id, { name: editName })}>Save</button>
-                  <button className="px-2 text-sm text-slate-500" onClick={() => setEditing(null)}>Cancel</button>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate"><span className="font-mono text-sm text-slate-500">{a.number}</span> {a.name}</p>
-                    {a.groupName && <p className="truncate text-xs text-slate-400">{a.groupName}</p>}
+      {hasAccounts && (
+        <section className="space-y-3">
+          <div className="flex items-center gap-3">
+            <input className={input} placeholder={`Search ${info?.active ?? 0} accounts in ${year}`} value={filter} onChange={(e) => setFilter(e.target.value)} />
+            <label className="flex shrink-0 items-center gap-1 text-sm"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Archived</label>
+          </div>
+          <ul className="divide-y rounded-xl bg-white ring-1 ring-slate-200">
+            {shown.map((a) => (
+              <li key={a.id} className={`px-4 py-3 ${a.archivedAt ? "opacity-50" : ""}`}>
+                {editing === a.id ? (
+                  <div className="flex gap-2">
+                    <input className={input} value={editName} onChange={(e) => setEditName(e.target.value)} autoFocus />
+                    <button className="rounded-lg bg-blue-600 px-3 text-sm text-white" onClick={() => patch(a.id, { name: editName })}>Save</button>
+                    <button className="px-2 text-sm text-slate-500" onClick={() => setEditing(null)}>Cancel</button>
                   </div>
-                  <div className="flex shrink-0 gap-3 text-sm">
-                    <button className="text-blue-600" onClick={() => { setEditing(a.id); setEditName(a.name); }}>Rename</button>
-                    <button className="text-slate-600" onClick={() => patch(a.id, { archived: !a.archivedAt })}>{a.archivedAt ? "Restore" : "Archive"}</button>
+                ) : (
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate"><span className="font-mono text-sm text-slate-500">{a.number}</span> {a.name}</p>
+                      {a.groupName && <p className="truncate text-xs text-slate-400">{a.groupName}</p>}
+                    </div>
+                    <div className="flex shrink-0 gap-3 text-sm">
+                      <button className="text-blue-600" onClick={() => { setEditing(a.id); setEditName(a.name); }}>Rename</button>
+                      <button className="text-slate-600" onClick={() => patch(a.id, { archived: !a.archivedAt })}>{a.archivedAt ? "Restore" : "Archive"}</button>
+                    </div>
                   </div>
-                </div>
-              )}
-            </li>
-          ))}
-          {shown.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-500">No accounts to show.</li>}
-        </ul>
-      </section>
+                )}
+              </li>
+            ))}
+            {shown.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-500">No accounts to show.</li>}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

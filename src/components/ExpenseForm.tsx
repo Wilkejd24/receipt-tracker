@@ -1,6 +1,7 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { pickChartYear, yearOfDate } from "@/lib/chart-year";
 import AccountPicker from "./AccountPicker";
 import ZoomImage from "./ZoomImage";
 
@@ -17,7 +18,7 @@ interface Exp {
   isDraft: boolean;
 }
 interface Dup { id: string; name: string; date: string | null }
-interface Acct { id: string; number: string; name: string; groupName: string | null; archivedAt: string | null }
+interface Acct { id: string; number: string; name: string; groupName: string | null; archivedAt: string | null; chartYear: number }
 interface Sugg { accountId: string; number: string; name: string; reason: string; source: "history" | "claude" }
 interface Alloc { accountId: string; amount: string }
 const money = (c: number | null) => (c === null ? "" : (c / 100).toFixed(2));
@@ -33,7 +34,8 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
-  const [accts, setAccts] = useState<Acct[]>([]);
+  const [allAccts, setAllAccts] = useState<Acct[]>([]);
+  const [yearNote, setYearNote] = useState("");
   const [sugg, setSugg] = useState<Sugg[]>([]);
   const [suggLoading, setSuggLoading] = useState(false);
   const [allocs, setAllocs] = useState<Alloc[]>([{ accountId: "", amount: "" }]);
@@ -64,13 +66,17 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
   }, [id]);
 
   useEffect(() => {
-    fetch("/api/accounts").then((r) => r.json()).then((d) => setAccts(d.accounts ?? []));
+    fetch("/api/accounts").then((r) => r.json()).then((d) => setAllAccts(d.accounts ?? []));
   }, []);
 
-  const loadSuggestions = useCallback(async (o?: { vendor: string; name: string; total: string }) => {
+  // The receipt's date decides which year's chart of accounts is offered.
+  const chartYear = pickChartYear(allAccts.map((a) => a.chartYear), yearOfDate(form.date));
+  const accts = useMemo(() => allAccts.filter((a) => a.chartYear === chartYear), [allAccts, chartYear]);
+
+  const loadSuggestions = useCallback(async (o?: { vendor: string; name: string; total: string; date?: string }) => {
     setSuggLoading(true);
     try {
-      const qs = o ? `?${new URLSearchParams({ vendor: o.vendor, name: o.name, total: o.total })}` : "";
+      const qs = o ? `?${new URLSearchParams({ vendor: o.vendor, name: o.name, total: o.total, ...(o.date ? { date: o.date } : {}) })}` : "";
       const res = await fetch(`/api/expenses/${id}/suggestions${qs}`);
       if (!res.ok) return;
       const { suggestions } = (await res.json()) as { suggestions: Sugg[] };
@@ -100,6 +106,31 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
     loadSuggestions();
   }, [exp, loadSuggestions]);
 
+  // If the date moves the receipt into a different year's chart, carry the chosen accounts over
+  // by account number; anything with no match is cleared so it can't be saved against the wrong year.
+  const prevYear = useRef<number | null>(null);
+  useEffect(() => {
+    if (chartYear === null || allAccts.length === 0) return;
+    const before = prevYear.current;
+    prevYear.current = chartYear;
+    if (before === null || before === chartYear) return;
+    const byId = new Map(allAccts.map((a) => [a.id, a]));
+    const byNumber = new Map(allAccts.filter((a) => a.chartYear === chartYear).map((a) => [a.number, a.id]));
+    let lost = "";
+    setAllocs((cur) =>
+      cur.map((a) => {
+        const old = byId.get(a.accountId);
+        if (!old || old.chartYear === chartYear) return a;
+        const mapped = byNumber.get(old.number);
+        if (!mapped) lost = `${old.number} ${old.name}`;
+        return { ...a, accountId: mapped ?? "" };
+      }),
+    );
+    setYearNote(lost ? `${lost} isn't in the ${chartYear} chart. Please choose another account.` : "");
+    loadSuggestions({ vendor: form.vendor, name: form.name, total: form.total, date: form.date });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chartYear, allAccts]);
+
   // When the user edits the vendor, ask again with what they typed.
   const lastVendor = useRef<string | null>(null);
   function vendorBlur() {
@@ -108,7 +139,7 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
     if (lastVendor.current === null && !touched.current.has("vendor")) { lastVendor.current = v; return; }
     if (v === lastVendor.current) return;
     lastVendor.current = v;
-    loadSuggestions({ vendor: v, name: form.name, total: form.total });
+    loadSuggestions({ vendor: v, name: form.name, total: form.total, date: form.date });
   }
 
   function set<K extends keyof typeof form>(k: K, v: (typeof form)[K]) {
@@ -223,6 +254,10 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
         onChange={(a) => { allocTouched.current = true; setAllocs(a); }}
         input={input} label={label}
       />
+      {yearNote && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">{yearNote}</p>}
+      {chartYear !== null && new Set(allAccts.map((a) => a.chartYear)).size > 1 && (
+        <p className="-mt-3 text-xs text-slate-500">Using the {chartYear} chart of accounts (based on the receipt date).</p>
+      )}
       <div><label className={label}>Payment method</label>
         <input className={`${input} ${ring("payment_method", false)}`} value={form.paymentMethod} onChange={(e) => set("paymentMethod", e.target.value)} /></div>
       <div><label className={label}>Business purpose / notes</label>
