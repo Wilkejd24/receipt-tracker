@@ -105,7 +105,7 @@ export function buildContent(input: ExtractInput): Anthropic.ContentBlockParam[]
     type: "text",
     text:
       "These are pages/images of ONE purchase receipt (possibly an itemized receipt plus a card slip). " +
-      "Extract the data with the record_receipt tool. Amounts are plain dollar numbers. " +
+      "You MUST respond by calling the record_receipt tool exactly once, with no other text. Amounts are plain dollar numbers. " +
       "Use null for anything not visible; do not guess or compute missing values. " +
       "Dates must be YYYY-MM-DD (assume the current year only if the year is missing). " +
       "The vendor is the seller/merchant, never the \"Bill to\" customer. The transaction date is the date paid/purchased, not a service period or due date. " +
@@ -120,7 +120,8 @@ async function callClaude(input: ExtractInput): Promise<Extraction> {
     model: getModel(),
     max_tokens: 2000,
     tools: [TOOL],
-    tool_choice: { type: "tool", name: TOOL.name },
+    // Some models reject forced tool use; "auto" plus an explicit instruction works everywhere.
+    tool_choice: { type: "auto" },
     messages: [{ role: "user", content: buildContent(input) }],
   });
   const block = res.content.find((b) => b.type === "tool_use");
