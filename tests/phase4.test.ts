@@ -79,6 +79,12 @@ describe("searchAccounts", () => {
     expect(searchAccounts(list, "pastor discipleship").map((a) => a.id)).toEqual(["2"]);
     expect(searchAccounts(list, "zzz")).toEqual([]);
   });
+  it("sinks header accounts below real ones unless their exact number is typed", () => {
+    const withHeader = [{ id: "h", number: "5600", name: "Hospitality & Relational Expense", groupName: null, archivedAt: null }, ...list];
+    expect(searchAccounts(withHeader, "56").map((a) => a.id)).toEqual(["1", "2", "3", "h"]);
+    expect(searchAccounts(withHeader, "hospitality").map((a) => a.id)).toEqual(["1", "2", "h"]);
+    expect(searchAccounts(withHeader, "5600").map((a) => a.id)[0]).toBe("h");
+  });
   it("hides archived accounts unless currently selected", () => {
     expect(searchAccounts(list, "").map((a) => a.id)).toEqual(["1", "2", "3"]);
     expect(searchAccounts(list, "", ["4"]).map((a) => a.id)).toContain("4");
