@@ -118,14 +118,14 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
               <button key={k} type="button" onClick={() => preset(k)} className="min-h-[40px] rounded-full bg-slate-100 px-4 py-1.5 font-medium text-slate-700 hover:bg-slate-200">{t}</button>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
             <div><label className={label}>From</label><input type="date" className={input} value={draft.from} onChange={(e) => set("from", e.target.value)} /></div>
             <div><label className={label}>To</label><input type="date" className={input} value={draft.to} onChange={(e) => set("to", e.target.value)} /></div>
           </div>
           <div><label className={label}>Account</label>
             <AccountSelect accounts={accts} value={draft.account} onChange={(id) => set("account", id)} placeholder="Any account" clearLabel="Any account" /></div>
           <div><label className={label}>Vendor</label><input className={input} value={draft.vendor} onChange={(e) => set("vendor", e.target.value)} /></div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
             <div><label className={label}>Status</label>
               <select className={input} value={draft.status} onChange={(e) => set("status", e.target.value)}>
                 <option value="">Any</option><option value="unsubmitted">Unsubmitted</option><option value="submitted">Submitted</option><option value="reimbursed">Reimbursed</option>
@@ -135,7 +135,7 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
                 <option value="">Any</option><option value="yes">Yes</option><option value="no">No</option>
               </select></div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
             <div><label className={label}>Min amount ($)</label><input inputMode="decimal" className={input} value={draft.min} onChange={(e) => set("min", e.target.value)} /></div>
             <div><label className={label}>Max amount ($)</label><input inputMode="decimal" className={input} value={draft.max} onChange={(e) => set("max", e.target.value)} /></div>
           </div>
