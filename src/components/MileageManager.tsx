@@ -8,7 +8,13 @@ interface RateCheck { due: boolean; newYear: boolean; daysSince: number | null; 
 interface Summary { trips: number; totalMilesX100: number; unrated: number; cents: number }
 
 const miles = (x: number) => (x / 100).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-const pretty = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+/** Calendar-style date parts: month (with a 2-digit year when it isn't this year) over the day number. */
+function dateParts(d: string) {
+  const dt = new Date(d + "T12:00:00");
+  const month = dt.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+  const yr = dt.getFullYear() === new Date().getFullYear() ? "" : ` ’${String(dt.getFullYear()).slice(2)}`;
+  return { month: month + yr, day: dt.getDate() };
+}
 type Period = "this_month" | "last_month" | "this_year" | "all";
 const PERIODS: [Period, string][] = [["this_month", "This month"], ["last_month", "Last month"], ["this_year", "This year"], ["all", "All"]];
 
@@ -42,7 +48,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
     load();
   }
   async function remove(t: Trip) {
-    if (!window.confirm(`Remove the ${pretty(t.date)} trip (${miles(t.totalMilesX100)} mi)?`)) return;
+    if (!window.confirm(`Remove the ${dateParts(t.date).month} ${dateParts(t.date).day} trip (${miles(t.totalMilesX100)} mi)?`)) return;
     await fetch(`/api/mileage/${t.id}`, { method: "DELETE" });
     setSheet(null); load();
   }
@@ -99,10 +105,16 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
         <ul className="list">
           {trips.map((t) => (
             <li key={t.id}>
-              <button onClick={() => setSheet({ trip: t })} className="flex w-full items-center justify-between gap-3 p-4 text-left">
-                <span className="min-w-0">
+              <button onClick={() => setSheet({ trip: t })} className="flex w-full items-center gap-3 p-4 text-left">
+                <span className="w-14 shrink-0 rounded-xl bg-peach-100 py-1.5 text-center leading-tight" aria-label={t.date}>
+                  <span className="block text-[11px] font-semibold tracking-wide text-slate-600">{dateParts(t.date).month}</span>
+                  <span className="block text-2xl font-extrabold tabular-nums text-ink">{dateParts(t.date).day}</span>
+                </span>
+                <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{t.description || "Trip"}</span>
-                  <span className="block text-sm text-slate-500">{pretty(t.date)}{t.roundTrip ? " · round trip" : ""}{t.rateX10000 === null ? " · no rate" : ""}</span>
+                  {(t.roundTrip || t.rateX10000 === null) && (
+                    <span className="block text-sm text-slate-500">{t.roundTrip ? "Round trip" : ""}{t.roundTrip && t.rateX10000 === null ? " · " : ""}{t.rateX10000 === null ? "No rate" : ""}</span>
+                  )}
                 </span>
                 <span className="shrink-0 font-semibold">{miles(t.totalMilesX100)} mi</span>
               </button>
