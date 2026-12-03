@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CarIcon, GearIcon, HomeIcon, ReceiptIcon } from "./Icons";
+import { CarIcon, GearIcon, HomeIcon, PieIcon, ReceiptIcon } from "./Icons";
 
 const items = [
   { href: "/", label: "Home", Icon: HomeIcon },
   { href: "/expenses", label: "Expenses", Icon: ReceiptIcon },
+  { href: "/spending", label: "Spending", Icon: PieIcon },
   { href: "/mileage", label: "Mileage", Icon: CarIcon },
   { href: "/settings", label: "Settings", Icon: GearIcon },
 ];
