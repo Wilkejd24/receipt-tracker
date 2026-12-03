@@ -144,10 +144,11 @@ describe("upgrading an existing single-user database", () => {
     const old = path.join(dir, "old-migrations");
     fs.cpSync("./drizzle", old, { recursive: true });
     const j = JSON.parse(fs.readFileSync(path.join(old, "meta/_journal.json"), "utf8"));
-    const last = j.entries.pop();
-    expect(last.tag).toBe("0006_organizations_and_logins");
+    const cut = j.entries.findIndex((e: { tag: string }) => e.tag === "0006_organizations_and_logins");
+    expect(cut).toBeGreaterThan(0);
+    const removed = j.entries.splice(cut); // 0006 and everything after it
     fs.writeFileSync(path.join(old, "meta/_journal.json"), JSON.stringify(j));
-    fs.rmSync(path.join(old, `${last.tag}.sql`));
+    for (const e of removed) fs.rmSync(path.join(old, `${e.tag}.sql`));
 
     const file = path.join(dir, "app.db");
     const raw = new Database(file);
