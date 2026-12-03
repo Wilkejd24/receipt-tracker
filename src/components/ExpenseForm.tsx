@@ -287,7 +287,7 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
       )}
 
       {error && <p role="alert" className="alert alert-error">{error}</p>}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] -mx-4 space-y-1 border-t border-slate-200 bg-slate-50/95 px-4 pb-1 pt-3 backdrop-blur">
+      <div className="space-y-1 pt-2">
         <button onClick={save} disabled={saving} className="btn btn-primary btn-lg">
           {saving ? "Saving…" : "Save"}
         </button>
