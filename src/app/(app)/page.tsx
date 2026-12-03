@@ -2,7 +2,7 @@ import Link from "next/link";
 import { currentUserId } from "@/lib/api";
 import { listExpenses } from "@/lib/expenses";
 import { formatCents } from "@/lib/money";
-import { CameraIcon, ChevronIcon } from "@/components/Icons";
+import { CameraIcon, CarIcon, ChevronIcon } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,9 @@ export default async function Home() {
 
       <Link href="/add" className="btn btn-primary btn-lg !min-h-[72px] !rounded-2xl text-xl">
         <CameraIcon /> Add receipt
+      </Link>
+      <Link href="/mileage?add=1" className="btn btn-secondary btn-lg !min-h-[72px] !rounded-2xl text-xl">
+        <CarIcon /> Add mileage
       </Link>
 
       {rows.length > 0 && (

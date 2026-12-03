@@ -12,14 +12,14 @@ const pretty = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-U
 type Period = "this_month" | "last_month" | "this_year" | "all";
 const PERIODS: [Period, string][] = [["this_month", "This month"], ["last_month", "Last month"], ["this_year", "This year"], ["all", "All"]];
 
-export default function MileageManager() {
+export default function MileageManager({ startWithNewTrip = false }: { startWithNewTrip?: boolean }) {
   const [period, setPeriod] = useState<Period>("this_month");
   const [trips, setTrips] = useState<Trip[]>([]);
   const [frequent, setFrequent] = useState<Freq[]>([]);
   const [hasRates, setHasRates] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [summary, setSummary] = useState<Summary>({ trips: 0, totalMilesX100: 0, unrated: 0, cents: 0 });
-  const [sheet, setSheet] = useState<{ trip: Trip | null } | null>(null);
+  const [sheet, setSheet] = useState<{ trip: Trip | null } | null>(startWithNewTrip ? { trip: null } : null);
   const [reportOpen, setReportOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [rateCheck, setRateCheck] = useState<RateCheck | null>(null);
