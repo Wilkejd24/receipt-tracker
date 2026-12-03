@@ -24,6 +24,32 @@ export function shortLabel(display: string): string {
   return parts.slice(0, 5).join(", ");
 }
 
+interface Row { display_name?: string; name?: string; lat?: string; lon?: string; address?: Record<string, string> }
+
+/** "Panera Bread, 1101 South Canal Street, Chicago, IL": name, street, city, state. Nothing else. */
+export function labelFor(r: Row): string {
+  const a = r.address;
+  if (!a) return shortLabel(r.display_name ?? "");
+  const street = [a.house_number, a.road].filter(Boolean).join(" ");
+  const city = a.city || a.town || a.village || a.hamlet || a.municipality || a.suburb || "";
+  const state = (a["ISO3166-2-lvl4"] ?? "").replace(/^US-/, "") || a.state || "";
+  const name = r.name && r.name !== a.road && r.name !== a.house_number && r.name !== city ? r.name : "";
+  const parts = [name, street, city, state].filter(Boolean);
+  return parts.length >= 2 ? parts.join(", ") : shortLabel(r.display_name ?? "");
+}
+
+/** "Peoria, IL" for a point: shown so people can see where searches are centered. */
+export async function reversePlace(near: Near, f: Fetch = fetch): Promise<string> {
+  const url = `${nominatim()}/reverse?format=jsonv2&zoom=10&addressdetails=1&lat=${near.lat}&lon=${near.lon}`;
+  const res = await throttled(() => f(url, { headers: { "User-Agent": UA, "Accept-Language": "en" }, signal: AbortSignal.timeout(8000) }));
+  if (!res.ok) return "";
+  const r = (await res.json()) as Row;
+  const a = r.address ?? {};
+  const city = a.city || a.town || a.village || a.hamlet || a.county || "";
+  const state = (a["ISO3166-2-lvl4"] ?? "").replace(/^US-/, "") || a.state || "";
+  return [city, state].filter(Boolean).join(", ");
+}
+
 // --- politeness: at most one Nominatim request per second, plus a small cache ---
 let chain: Promise<unknown> = Promise.resolve();
 let lastAt = 0;
@@ -55,13 +81,13 @@ async function fetchPlaces(q: string, near: Near | undefined, bounded: boolean, 
   const box = near && bounded
     ? `&viewbox=${near.lon - LOCAL_DEGREES * 1.3},${near.lat + LOCAL_DEGREES},${near.lon + LOCAL_DEGREES * 1.3},${near.lat - LOCAL_DEGREES}&bounded=1`
     : "";
-  const url = `${nominatim()}/search?format=jsonv2&limit=${near ? 8 : 5}&countrycodes=${encodeURIComponent(process.env.GEO_COUNTRIES || "us")}${box}&q=${encodeURIComponent(q)}`;
+  const url = `${nominatim()}/search?format=jsonv2&limit=${near ? 8 : 5}&addressdetails=1&countrycodes=${encodeURIComponent(process.env.GEO_COUNTRIES || "us")}${box}&q=${encodeURIComponent(q)}`;
   const res = await throttled(() => f(url, { headers: { "User-Agent": UA, "Accept-Language": "en" }, signal: AbortSignal.timeout(8000) }));
   if (!res.ok) throw new Error(`Address search failed (${res.status})`);
-  const rows = (await res.json()) as { display_name?: string; lat?: string; lon?: string }[];
+  const rows = (await res.json()) as Row[];
   return (Array.isArray(rows) ? rows : []).flatMap((r) => {
     const lat = Number(r.lat), lon = Number(r.lon);
-    return r.display_name && Number.isFinite(lat) && Number.isFinite(lon) ? [{ label: shortLabel(r.display_name), lat, lon }] : [];
+    return r.display_name && Number.isFinite(lat) && Number.isFinite(lon) ? [{ label: labelFor(r), lat, lon }] : [];
   });
 }
 
