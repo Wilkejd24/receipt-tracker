@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
+import { Logo } from "./Logo";
 
 function Shell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6 py-10">
+      <Logo size={64} className="mb-5" />
       <h1 className="page-title">{title}</h1>
       <p className="mb-8 mt-1 text-slate-500">{subtitle}</p>
       {children}
