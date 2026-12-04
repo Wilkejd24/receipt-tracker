@@ -115,3 +115,14 @@ export function bulkSetStatus(userId: string, ids: string[], status: "submitted"
   });
   return n;
 }
+
+/** Quick change from a swipe: set the status and/or the reimbursable flag on one expense. */
+export function quickUpdate(userId: string, id: string, patch: { status?: "submitted" | "reimbursed" | "unsubmitted"; reimbursable?: boolean }): boolean {
+  const db = getDb();
+  if (patch.status && !bulkSetStatus(userId, [id], patch.status)) return false;
+  if (patch.reimbursable !== undefined) {
+    const r = db.run(sql`update expenses set reimbursable = ${patch.reimbursable ? 1 : 0}, updated_at = ${new Date().toISOString()} where id = ${id} and user_id = ${userId}`);
+    return r.changes > 0;
+  }
+  return true;
+}

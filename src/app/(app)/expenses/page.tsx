@@ -6,7 +6,8 @@ import { currentUserId } from "@/lib/api";
 import { queryExpenses, summarize } from "@/lib/expense-query";
 import { parseFilter } from "@/lib/filters";
 import { formatCents } from "@/lib/money";
-import { ChevronIcon, PlusIcon } from "@/components/Icons";
+import ExpenseRow from "@/components/ExpenseRow";
+import { PlusIcon } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
 
@@ -45,20 +46,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             const label = a.length === 0 ? null : a.length === 1 ? `${a[0].number} ${a[0].name}` : `Split: ${a.map((x) => x.number).join(", ")}`;
             return (
               <li key={e.id}>
-                <Link href={`/expenses/${e.id}`} className="flex min-h-[64px] items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{e.name || e.vendor || "Untitled"}</p>
-                    <p className="text-sm text-slate-500">{e.date ?? "No date"}</p>
-                    {label && <p className="truncate text-xs text-slate-500">{label}</p>}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="text-right">
-                      <p className="font-medium tabular-nums">{formatCents(e.totalCents)}</p>
-                      <span className={`pill pill-${e.status}`}>{e.status}</span>
-                    </div>
-                    <span className="text-slate-400"><ChevronIcon /></span>
-                  </div>
-                </Link>
+                <ExpenseRow e={{ id: e.id, title: e.name || e.vendor || "Untitled", date: e.date, label, total: formatCents(e.totalCents), status: e.status, reimbursable: e.reimbursable }} />
               </li>
             );
           })}

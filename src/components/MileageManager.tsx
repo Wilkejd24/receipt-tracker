@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { datePreset } from "@/lib/date-presets";
 import { formatCents } from "@/lib/money";
+import SwipeRow from "./SwipeRow";
 import TripSheet, { type Freq, type Trip } from "./TripSheet";
 
 interface RateCheck { due: boolean; newYear: boolean; daysSince: number | null; irsUrl: string; current: number | null }
@@ -51,6 +52,12 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
 
   async function confirmRate() {
     await fetch("/api/mileage/rates/confirm", { method: "POST" });
+    load();
+  }
+  async function repeat(t: Trip) {
+    const d = new Date();
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    await fetch("/api/mileage", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date, miles: String(t.milesX100 / 100), roundTrip: t.roundTrip, description: t.description, startLocation: t.startLocation, endLocation: t.endLocation }) });
     load();
   }
   async function remove(t: Trip) {
@@ -123,6 +130,9 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
         <ul className="list">
           {trips.map((t) => (
             <li key={t.id}>
+              <SwipeRow
+                leftActions={[{ label: "Repeat today", onAct: () => repeat(t), className: "bg-brand-700 text-white" }]}
+                rightActions={[{ label: "Edit", onAct: () => setSheet({ trip: t }), className: "bg-peach-300 text-ink" }, { label: "Delete", onAct: () => remove(t), className: "bg-red-600 text-white" }]}>
               <button onClick={() => setSheet({ trip: t })} className="flex w-full items-center gap-3 p-4 text-left">
                 <span className="w-14 shrink-0 rounded-xl bg-peach-100 py-1.5 text-center leading-tight" aria-label={t.date}>
                   <span className="block text-[11px] font-semibold tracking-wide text-slate-600">{dateParts(t.date).month}</span>
@@ -136,6 +146,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
                 </span>
                 <span className="shrink-0 font-semibold">{miles(t.totalMilesX100)} mi</span>
               </button>
+              </SwipeRow>
             </li>
           ))}
         </ul>
