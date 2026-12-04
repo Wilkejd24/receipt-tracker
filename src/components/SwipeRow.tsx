@@ -53,12 +53,12 @@ export default function SwipeRow({ children, leftActions = [], rightActions = []
 
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-y-0 left-0 flex" aria-hidden={x <= 0}>
+      <div className="absolute inset-y-0 left-0 flex" style={{ visibility: x > 0 ? "visible" : "hidden" }} aria-hidden={x <= 0}>
         {leftActions.map((a) => (
           <button key={a.label} tabIndex={x > 0 ? 0 : -1} onClick={() => run(a)} style={{ width: W }} className={`px-1 text-[13px] font-semibold leading-tight break-words ${a.className}`}>{a.label}</button>
         ))}
       </div>
-      <div className="absolute inset-y-0 right-0 flex" aria-hidden={x >= 0}>
+      <div className="absolute inset-y-0 right-0 flex" style={{ visibility: x < 0 ? "visible" : "hidden" }} aria-hidden={x >= 0}>
         {rightActions.map((a) => (
           <button key={a.label} tabIndex={x < 0 ? 0 : -1} onClick={() => run(a)} style={{ width: W }} className={`px-1 text-[13px] font-semibold leading-tight break-words ${a.className}`}>{a.label}</button>
         ))}
