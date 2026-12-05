@@ -1,7 +1,7 @@
 import PageTitle from "@/components/PageTitle";
 import Link from "next/link";
 import { currentUserId } from "@/lib/api";
-import { listExpenses } from "@/lib/expenses";
+import { listDrafts, listExpenses } from "@/lib/expenses";
 import { formatCents } from "@/lib/money";
 import QuickCapture from "@/components/QuickCapture";
 import { CarIcon, ChevronIcon } from "@/components/Icons";
@@ -9,7 +9,9 @@ import { CarIcon, ChevronIcon } from "@/components/Icons";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const rows = listExpenses(await currentUserId());
+  const userId = await currentUserId();
+  const rows = listExpenses(userId);
+  const drafts = listDrafts(userId);
   const owed = rows.filter((r) => r.reimbursable && r.status !== "reimbursed");
   const owedCents = owed.reduce((s, r) => s + (r.totalCents ?? 0), 0);
   const toSubmit = rows.filter((r) => r.status === "unsubmitted").length;
@@ -23,6 +25,22 @@ export default async function Home() {
       <Link href="/mileage?add=1" className="btn btn-secondary btn-lg !min-h-[72px] !rounded-2xl text-xl">
         <CarIcon /> Add mileage
       </Link>
+
+      {drafts.length > 0 && (
+        <section aria-label="Waiting for review" className="space-y-2">
+          <h2 className="font-semibold">Waiting for review</h2>
+          <ul className="list">
+            {drafts.map((d) => (
+              <li key={d.id}>
+                <Link href={`/expenses/${d.id}/review`} className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span className="min-w-0 truncate font-medium">{d.vendor || "New receipt"}</span>
+                  <span className="shrink-0 text-sm font-medium text-brand">Review <ChevronIcon /></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {rows.length > 0 && (
         <section aria-label="Summary" className="grid grid-cols-2 gap-3">

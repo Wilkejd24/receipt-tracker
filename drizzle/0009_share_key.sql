@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `share_key_hash` text;

@@ -1,7 +1,7 @@
 import { orgIdOf } from "./org";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
-import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { DEFAULT_USER_ID, getDb } from "@/db";
 import { accountChoices, accounts, expenseAllocations, expenseFiles, expenseLineItems, expenses, extractions } from "@/db/schema";
@@ -231,4 +231,13 @@ export function listExpenses(userId: string) {
 export function deleteExpense(userId: string, id: string) {
   getDb().delete(expenses).where(and(eq(expenses.id, id), eq(expenses.userId, userId))).run();
   // files are left on disk intentionally (originals are never auto-deleted); see README
+}
+
+/** Receipts that were uploaded (camera, Share Sheet) but not saved yet: the "waiting for review" list. */
+export function listDrafts(userId: string) {
+  const db = getDb();
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  return db.select({ id: expenses.id, vendor: expenses.vendor, createdAt: expenses.createdAt }).from(expenses)
+    .where(and(eq(expenses.userId, userId), eq(expenses.isDraft, true), sql`${expenses.createdAt} >= ${since}`, sql`exists (select 1 from expense_files f where f.expense_id = ${expenses.id})`))
+    .orderBy(desc(expenses.createdAt)).limit(10).all();
 }

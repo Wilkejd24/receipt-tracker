@@ -66,6 +66,8 @@ export const settings = sqliteTable("settings", {
   homeLabel: text("home_label"),
   homeLat: real("home_lat"),
   homeLon: real("home_lon"),
+  /** SHA-256 of the personal upload key used by the iPhone Share Sheet shortcut. The key itself is never stored. */
+  shareKeyHash: text("share_key_hash"),
 });
 
 /** Account numbers are TEXT: the chart contains values like "5050.1". */

@@ -6,6 +6,9 @@ import LogoutButton from "@/components/LogoutButton";
 import PasswordCard from "@/components/PasswordCard";
 import ProfileForm from "@/components/ProfileForm";
 import TourButton from "@/components/TourButton";
+import ShareKeyCard from "@/components/ShareKeyCard";
+import { hasShareKey } from "@/lib/share-key";
+import { headers } from "next/headers";
 import StatusCard from "@/components/StatusCard";
 import { ChevronIcon } from "@/components/Icons";
 import { currentUser } from "@/lib/api";
@@ -30,6 +33,7 @@ export default async function Settings() {
       </div>
       <ProfileForm />
       <PasswordCard email={me.email} />
+      <ShareKeyCard hasKey={hasShareKey(me.id)} origin={await publicOrigin()} />
       {admin ? (
         <>
           <h2 className="pt-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Admin</h2>
@@ -46,4 +50,11 @@ export default async function Settings() {
       <LogoutButton />
     </main>
   );
+}
+
+async function publicOrigin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  return `${proto}://${host}`;
 }
