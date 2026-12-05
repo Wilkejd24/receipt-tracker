@@ -35,3 +35,8 @@ export async function POST(req: NextRequest) {
   void runExtraction(userId, id);
   return NextResponse.json({ id, message: "Saved. Open Receipts & Mileage to review it." });
 }
+
+/** Lets you open the shortcut's address in Safari to check it is right. */
+export async function GET() {
+  return NextResponse.json({ ok: true, message: "This address is correct. The Shortcut sends files here with POST." });
+}
