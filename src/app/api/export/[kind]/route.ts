@@ -14,8 +14,8 @@ export const maxDuration = 300;
 
 /**
  * GET /api/export/packet|csv|xlsx?<filter params>&sort=date_asc|account&summary=1
- * Records the export (date stamped on every expense included). Marking expenses
- * as submitted is a separate, explicit step (POST /api/expenses/bulk).
+ * Records the export (date stamped on every expense included). With submit=1 on a packet, the
+ * unsubmitted expenses in it are also marked submitted, in the same request.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ kind: string }> }) {
   const { kind } = await params;
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
     type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     name = `expenses-${stamp}.xlsx`;
   }
-  recordExport(userId, kind, description, list.map((e) => e.id), false);
+  recordExport(userId, kind, description, list.map((e) => e.id), kind === "packet" && q.get("submit") === "1");
 
   const disposition = kind === "packet" ? "inline" : "attachment";
   return new NextResponse(typeof body === "string" ? body : new Uint8Array(body), {

@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import fs from "node:fs/promises";
 import { PDFDocument, StandardFonts, rgb, type PDFEmbeddedPage, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import type { ExpenseView } from "./expense-query";
@@ -88,12 +89,21 @@ const fmtDate = (d: string | null) => {
   return new Date(Date.UTC(y, m - 1, day)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 };
 
+/** Phone photos are far sharper than a Letter page needs; shrinking them keeps the packet light so viewers draw it at once. */
+async function forPrint(bytes: Uint8Array): Promise<Uint8Array> {
+  try {
+    return await sharp(bytes).resize({ width: 1700, height: 1700, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer();
+  } catch {
+    return bytes;
+  }
+}
+
 async function loadItems(doc: PDFDocument, e: ExpenseView): Promise<Item[]> {
   const items: Item[] = [];
   for (const f of e.files) {
     try {
       if (f.kind === "image" && f.processedPath) {
-        items.push({ kind: "jpg", bytes: await fs.readFile(absPath(f.processedPath)) });
+        items.push({ kind: "jpg", bytes: await forPrint(await fs.readFile(absPath(f.processedPath))) });
       } else if (f.kind === "pdf") {
         try {
           const src = await PDFDocument.load(await fs.readFile(absPath(f.originalPath)), { ignoreEncryption: true });

@@ -73,6 +73,7 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
     const p = new URLSearchParams(queryString);
     p.set("sort", groupBy);
     if (kind === "packet" && !summary) p.set("summary", "0");
+    if (kind === "packet" && markSubmitted) p.set("submit", "1");
     return `/api/export/${kind}?${p}`;
   };
   async function bulk(status: "submitted" | "reimbursed") {
@@ -95,7 +96,9 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
       a.href = url; a.download = "";
       document.body.appendChild(a); a.click(); a.remove();
     }
-    if (kind === "packet" && markSubmitted) setTimeout(() => { bulk("submitted").then(() => setMarkSubmitted(false)); }, 1500);
+    // The server marks them as submitted while making the PDF; just refresh this list afterward. (No pop-up here:
+    // Safari holds back the new tab while a dialog is open in this one, which made the photos appear late.)
+    if (kind === "packet" && markSubmitted) setTimeout(() => { setMarkSubmitted(false); setMsg("Marked the unsubmitted expenses as submitted."); router.refresh(); }, 2500);
   }
 
   const label = "label";
