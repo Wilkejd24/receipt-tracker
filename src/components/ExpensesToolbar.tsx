@@ -84,8 +84,17 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
     return res.ok;
   }
   function download(kind: "packet" | "csv" | "xlsx") {
-    // Open synchronously (iOS blocks popups opened after an await), then optionally mark as submitted.
-    window.open(exportUrl(kind), "_blank");
+    // Start synchronously (Safari blocks popups opened after an await), then optionally mark as submitted.
+    const url = exportUrl(kind);
+    if (kind === "packet") {
+      // The PDF opens in a new tab to view or print; if the browser blocks the tab, open it here instead.
+      if (!window.open(url, "_blank")) window.location.assign(url);
+    } else {
+      // Spreadsheets are real downloads: a hidden link in this tab works in Safari on Mac and iPhone, where a new blank tab does not.
+      const a = document.createElement("a");
+      a.href = url; a.download = "";
+      document.body.appendChild(a); a.click(); a.remove();
+    }
     if (kind === "packet" && markSubmitted) setTimeout(() => { bulk("submitted").then(() => setMarkSubmitted(false)); }, 1500);
   }
 
