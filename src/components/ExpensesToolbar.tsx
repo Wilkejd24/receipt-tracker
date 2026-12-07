@@ -179,7 +179,7 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
           <fieldset className="space-y-2">
             <legend className="mb-2 font-semibold">Which expenses?</legend>
             {sameSet ? (
-              <p className="text-sm text-slate-600">The {chosenLabel} shown above.</p>
+              <p className="text-sm text-slate-600">The {chosenLabel} in the list below.</p>
             ) : (
               <>
                 <label className={`flex cursor-pointer items-start gap-3 rounded-xl p-3 ring-1 ${scope === "unsubmitted" ? "bg-peach-100 ring-peach-300" : "ring-slate-200"}`}>
@@ -189,7 +189,7 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
                 </label>
                 <label className={`flex cursor-pointer items-start gap-3 rounded-xl p-3 ring-1 ${scope === "list" ? "bg-peach-100 ring-peach-300" : "ring-slate-200"}`}>
                   <input type="radio" name="scope" className="mt-1 h-5 w-5 accent-ink" checked={scope === "list"} onChange={() => setScope("list")} />
-                  <span><span className="block font-medium">Everything in the list above</span>
+                  <span><span className="block font-medium">Everything in the list below</span>
                     <span className="block text-sm text-slate-600">{count} expense{count === 1 ? "" : "s"} · {totalLabel}, including ones already submitted</span></span>
                 </label>
                 {leftOut > 0 && <p className="text-xs text-slate-500">{leftOut} already-submitted or reimbursed expense{leftOut === 1 ? " isn’t" : "s aren’t"} included.</p>}
@@ -215,7 +215,7 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
             </div>
           </section>
           <section className="space-y-2 border-t pt-3">
-            <h3 className="font-semibold">Update all {count} in the list above</h3>
+            <h3 className="font-semibold">Update all {count} in the list below</h3>
             <div className="flex gap-2">
               <button onClick={() => bulk("submitted")} className="btn btn-secondary flex-1">Mark submitted</button>
               <button onClick={() => bulk("reimbursed")} className="btn btn-secondary flex-1">Mark reimbursed</button>
