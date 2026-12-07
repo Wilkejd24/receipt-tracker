@@ -12,7 +12,7 @@ type Field = (typeof FIELDS)[number];
 
 const input = "field";
 
-export default function ExpensesToolbar({ count, totalLabel }: { count: number; totalLabel: string }) {
+export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { count: number; totalLabel: string; unsubmitted: { count: number; totalLabel: string } }) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
@@ -68,9 +68,17 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
   // ----- export + bulk -----
   const [summary, setSummary] = useState(true);
   const [groupBy, setGroupBy] = useState<"date_asc" | "account">("date_asc");
-  const [markSubmitted, setMarkSubmitted] = useState(false);
+  // Which expenses go in a report: by default the ones not yet submitted (within any filters you set).
+  const [scope, setScopeState] = useState<"unsubmitted" | "list">(unsubmitted.count > 0 ? "unsubmitted" : "list");
+  const [markSubmitted, setMarkSubmitted] = useState(unsubmitted.count > 0);
+  const setScope = (v: "unsubmitted" | "list") => { setScopeState(v); setMarkSubmitted(v === "unsubmitted"); };
+  const sameSet = unsubmitted.count === count; // the list already shows only unsubmitted expenses
+  const chosen = scope === "unsubmitted" ? unsubmitted : { count, totalLabel };
+  const chosenLabel = `${chosen.count} expense${chosen.count === 1 ? "" : "s"} · ${chosen.totalLabel}`;
+  const leftOut = scope === "unsubmitted" ? count - unsubmitted.count : 0;
   const exportUrl = (kind: "packet" | "csv" | "xlsx") => {
     const p = new URLSearchParams(queryString);
+    if (scope === "unsubmitted") p.set("status", "unsubmitted");
     p.set("sort", groupBy);
     if (kind === "packet" && !summary) p.set("summary", "0");
     if (kind === "packet" && markSubmitted) p.set("submit", "1");
@@ -162,31 +170,52 @@ export default function ExpensesToolbar({ count, totalLabel }: { count: number; 
         <span><b>{count}</b> expense{count === 1 ? "" : "s"} · <b>{totalLabel}</b></span>
         <span className="flex gap-1">
           {activeCount > 0 && <button onClick={saveCurrent} className="btn btn-ghost btn-sm !text-brand">Save filter</button>}
-          <button disabled={count === 0} onClick={() => setExportOpen((o) => !o)} className="btn btn-ghost btn-sm !text-brand">Export / actions</button>
+          <button disabled={count === 0} onClick={() => setExportOpen((o) => !o)} aria-expanded={exportOpen} className="btn btn-secondary btn-sm">{exportOpen ? "Close" : "Make a report"}</button>
         </span>
       </div>
 
       {exportOpen && count > 0 && (
         <div className="card space-y-4">
-          <section className="space-y-2">
+          <fieldset className="space-y-2">
+            <legend className="mb-2 font-semibold">Which expenses?</legend>
+            {sameSet ? (
+              <p className="text-sm text-slate-600">The {chosenLabel} shown above.</p>
+            ) : (
+              <>
+                <label className={`flex cursor-pointer items-start gap-3 rounded-xl p-3 ring-1 ${scope === "unsubmitted" ? "bg-peach-100 ring-peach-300" : "ring-slate-200"}`}>
+                  <input type="radio" name="scope" className="mt-1 h-5 w-5 accent-ink" checked={scope === "unsubmitted"} disabled={unsubmitted.count === 0} onChange={() => setScope("unsubmitted")} />
+                  <span><span className="block font-medium">Not yet submitted</span>
+                    <span className="block text-sm text-slate-600">{unsubmitted.count === 0 ? "Nothing waiting to be submitted" : `${unsubmitted.count} expense${unsubmitted.count === 1 ? "" : "s"} · ${unsubmitted.totalLabel}`}</span></span>
+                </label>
+                <label className={`flex cursor-pointer items-start gap-3 rounded-xl p-3 ring-1 ${scope === "list" ? "bg-peach-100 ring-peach-300" : "ring-slate-200"}`}>
+                  <input type="radio" name="scope" className="mt-1 h-5 w-5 accent-ink" checked={scope === "list"} onChange={() => setScope("list")} />
+                  <span><span className="block font-medium">Everything in the list above</span>
+                    <span className="block text-sm text-slate-600">{count} expense{count === 1 ? "" : "s"} · {totalLabel}, including ones already submitted</span></span>
+                </label>
+                {leftOut > 0 && <p className="text-xs text-slate-500">{leftOut} already-submitted or reimbursed expense{leftOut === 1 ? " isn’t" : "s aren’t"} included.</p>}
+              </>
+            )}
+            {activeCount > 0 && <p className="text-xs text-slate-500">Your filters above also apply.</p>}
+          </fieldset>
+          <section className="space-y-2 border-t pt-3">
             <h3 className="font-semibold">Print packet (PDF)</h3>
-            <p className="text-sm text-slate-600">One Letter page per receipt for the {count} expenses shown, account and name at the top.</p>
+            <p className="text-sm text-slate-600">One Letter page per receipt, account and name at the top.</p>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={summary} onChange={(e) => setSummary(e.target.checked)} />Include summary page</label>
             <select aria-label="Order" className={input} value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)}>
               <option value="date_asc">Order by date</option><option value="account">Group by account</option>
             </select>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={markSubmitted} onChange={(e) => setMarkSubmitted(e.target.checked)} />Also mark these as submitted</label>
-            <button onClick={() => download("packet")} className="btn btn-primary w-full">Create PDF</button>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={markSubmitted} onChange={(e) => setMarkSubmitted(e.target.checked)} />Mark these as submitted</label>
+            <button onClick={() => download("packet")} disabled={chosen.count === 0} className="btn btn-primary w-full">Create PDF ({chosenLabel})</button>
           </section>
           <section className="space-y-2 border-t pt-3">
             <h3 className="font-semibold">Spreadsheet (data only)</h3>
             <div className="flex gap-2">
-              <button onClick={() => download("csv")} className="btn btn-secondary flex-1">CSV</button>
-              <button onClick={() => download("xlsx")} className="btn btn-secondary flex-1">XLSX</button>
+              <button onClick={() => download("csv")} disabled={chosen.count === 0} className="btn btn-secondary flex-1">CSV</button>
+              <button onClick={() => download("xlsx")} disabled={chosen.count === 0} className="btn btn-secondary flex-1">XLSX</button>
             </div>
           </section>
           <section className="space-y-2 border-t pt-3">
-            <h3 className="font-semibold">Update all {count}</h3>
+            <h3 className="font-semibold">Update all {count} in the list above</h3>
             <div className="flex gap-2">
               <button onClick={() => bulk("submitted")} className="btn btn-secondary flex-1">Mark submitted</button>
               <button onClick={() => bulk("reimbursed")} className="btn btn-secondary flex-1">Mark reimbursed</button>

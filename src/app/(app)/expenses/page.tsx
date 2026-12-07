@@ -13,8 +13,10 @@ export const dynamic = "force-dynamic";
 
 export default async function ExpensesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filter = parseFilter(await searchParams);
-  const rows = queryExpenses(await currentUserId(), filter, "date_desc");
+  const userId = await currentUserId();
+  const rows = queryExpenses(userId, filter, "date_desc");
   const { count, totalCents } = summarize(rows);
+  const unsub = summarize(rows.filter((e) => e.status === "unsubmitted"));
   const filtered = Object.keys(filter).length > 0;
 
   return (
@@ -24,7 +26,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         <Link href="/add" className="btn btn-primary btn-sm"><PlusIcon /> Add</Link>
       </div>
       <Suspense fallback={null}>
-        <ExpensesToolbar count={count} totalLabel={formatCents(totalCents)} />
+        <ExpensesToolbar count={count} totalLabel={formatCents(totalCents)} unsubmitted={{ count: unsub.count, totalLabel: formatCents(unsub.totalCents) }} />
       </Suspense>
       {rows.length === 0 ? (
         filtered ? (
