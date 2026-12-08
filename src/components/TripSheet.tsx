@@ -10,11 +10,11 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const num = (x: number) => String(x / 100);
 
 /** Full-screen form for adding or editing one trip. Only the four things you always need are shown first. */
-export default function TripSheet({ trip, frequent, lastDate, recentPlaces = [], onClose, onSaved }: {
-  trip: Trip | null; frequent: Freq[]; lastDate: string; recentPlaces?: string[]; onClose: () => void; onSaved: () => void;
+export default function TripSheet({ trip, frequent, recentPlaces = [], onClose, onSaved }: {
+  trip: Trip | null; frequent: Freq[]; recentPlaces?: string[]; onClose: () => void; onSaved: () => void;
 }) {
   const [f, setF] = useState({
-    date: trip?.date || lastDate || today(),
+    date: trip?.date || today(),
     miles: trip ? num(trip.milesX100) : "",
     roundTrip: trip?.roundTrip ?? false,
     description: trip?.description ?? "",

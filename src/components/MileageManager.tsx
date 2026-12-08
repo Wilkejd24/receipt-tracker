@@ -154,7 +154,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
 
       {sheet && (
         <>
-          <TripSheet key={sheet.trip?.id ?? "new"} trip={sheet.trip} frequent={frequent} lastDate={trips[0]?.date ?? ""} recentPlaces={recentPlaces}
+          <TripSheet key={sheet.trip?.id ?? "new"} trip={sheet.trip} frequent={frequent} recentPlaces={recentPlaces}
             onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} />
           {sheet.trip && (
             <button onClick={() => remove(sheet.trip!)} className="fixed bottom-24 left-1/2 z-[60] -translate-x-1/2 text-sm text-red-700 underline">Remove this trip</button>
