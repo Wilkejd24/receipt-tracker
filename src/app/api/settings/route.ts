@@ -2,19 +2,28 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { currentUserId } from "@/lib/api";
 import { searchPlaces } from "@/lib/geo";
+import { emailAvailable, parseEmailList } from "@/lib/email";
 import { getSettings, updateSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json({ settings: getSettings(await currentUserId()) });
+  const settings: Partial<ReturnType<typeof getSettings>> = { ...getSettings(await currentUserId()) };
+  delete settings.shareKeyHash; // never send the key's hash to the browser
+  return NextResponse.json({ settings, emailAvailable: emailAvailable() });
 }
 
-const body = z.object({ displayName: z.string().max(200).optional(), roleTitle: z.string().max(200).optional(), defaultReimbursable: z.boolean().optional(), tourDone: z.boolean().optional(), homeArea: z.string().max(200).optional() });
+const body = z.object({ displayName: z.string().max(200).optional(), roleTitle: z.string().max(200).optional(), defaultReimbursable: z.boolean().optional(), tourDone: z.boolean().optional(), reportEmails: z.string().max(1000).optional(), homeArea: z.string().max(200).optional() });
 export async function PUT(req: NextRequest) {
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
-  const { tourDone, homeArea, ...rest } = p.data;
+  const { tourDone, homeArea, reportEmails, ...rest } = p.data;
+  let emails: { reportEmails: string } | undefined;
+  if (reportEmails !== undefined) {
+    const r = parseEmailList(reportEmails);
+    if ("error" in r) return NextResponse.json({ error: r.error }, { status: 422 });
+    emails = { reportEmails: r.list.join(", ") };
+  }
   const userId = await currentUserId();
   let home: { homeLabel: string | null; homeLat: number | null; homeLon: number | null } | undefined;
   if (homeArea !== undefined) {
@@ -25,6 +34,6 @@ export async function PUT(req: NextRequest) {
       home = { homeLabel: homeArea.trim(), homeLat: hit.lat, homeLon: hit.lon };
     }
   }
-  updateSettings(userId, { ...rest, ...home, ...(tourDone === undefined ? {} : { tourDoneAt: tourDone ? new Date().toISOString() : null }) });
+  updateSettings(userId, { ...rest, ...home, ...emails, ...(tourDone === undefined ? {} : { tourDoneAt: tourDone ? new Date().toISOString() : null }) });
   return NextResponse.json({ ok: true });
 }

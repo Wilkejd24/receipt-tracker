@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `report_emails` text DEFAULT '' NOT NULL;

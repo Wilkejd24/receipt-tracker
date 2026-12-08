@@ -5,15 +5,19 @@ export default function ProfileForm() {
   const [displayName, setDisplayName] = useState("");
   const [roleTitle, setRoleTitle] = useState("");
   const [homeArea, setHomeArea] = useState("");
+  const [reportEmails, setReportEmails] = useState("");
+  const [emailOn, setEmailOn] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch("/api/settings").then((r) => r.json()).then(({ settings }) => {
+    fetch("/api/settings").then((r) => r.json()).then(({ settings, emailAvailable }) => {
+      setEmailOn(!!emailAvailable);
       setDisplayName(settings.displayName ?? "");
       setRoleTitle(settings.roleTitle ?? "");
       setHomeArea(settings.homeLabel ?? "");
-    });
+      setReportEmails(settings.reportEmails ?? "");
+    }).catch(() => {});
   }, []);
 
   async function save(e: React.FormEvent) {
@@ -22,7 +26,7 @@ export default function ProfileForm() {
     const res = await fetch("/api/settings", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ displayName, roleTitle, homeArea }),
+      body: JSON.stringify({ displayName, roleTitle, homeArea, reportEmails }),
     });
     setSaving(false);
     const err = res.ok ? "" : ((await res.json().catch(() => ({}))) as { error?: string }).error;
@@ -47,6 +51,11 @@ export default function ProfileForm() {
         <label htmlFor="homeArea" className="label">Home area</label>
         <input id="homeArea" className="field" placeholder="City and state, or ZIP code" value={homeArea} onChange={(e) => setHomeArea(e.target.value)} autoComplete="postal-code" />
         <p className="hint">Used for mileage, so addresses near you are listed first even when location sharing is off.</p>
+      </div>
+      <div>
+        <label htmlFor="reportEmails" className="label">Email reports to</label>
+        <input id="reportEmails" className="field" type="text" inputMode="email" autoCapitalize="off" placeholder="e.g. finance@yourchurch.org" value={reportEmails} onChange={(e) => setReportEmails(e.target.value)} />
+        <p className="hint">{emailOn ? "Where the “Email” buttons on reports send to. You get a copy. Separate several with commas." : "Email isn’t set up on the server yet, so you can save addresses now and they’ll be used once it is."}</p>
       </div>
       <div className="flex items-center gap-3">
         <button disabled={saving} className="btn btn-primary btn-sm">{saving ? "Saving…" : "Save"}</button>

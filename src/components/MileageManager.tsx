@@ -50,6 +50,20 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
 
   const exportUrl = (kind: string) => { const p = new URLSearchParams(); if (range.from) p.set("from", range.from); if (range.to) p.set("to", range.to); return `/api/mileage/export/${kind}?${p}`; };
 
+  const [mail, setMail] = useState<{ available: boolean; to: string }>({ available: false, to: "" });
+  const [mailBusy, setMailBusy] = useState(false);
+  const [mailMsg, setMailMsg] = useState("");
+  useEffect(() => {
+    fetch("/api/settings").then((r) => r.json()).then((d) => setMail({ available: !!d.emailAvailable, to: d.settings?.reportEmails ?? "" })).catch(() => {});
+  }, []);
+  async function emailReport() {
+    setMailBusy(true); setMailMsg("");
+    const res = await fetch("/api/mileage/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: range.from || undefined, to: range.to || undefined }) });
+    const d = await res.json().catch(() => ({}));
+    setMailBusy(false);
+    setMailMsg(res.ok ? `Emailed the report to ${d.sentTo.join(", ")}. You were copied.` : d.error ?? "Couldn’t send the email.");
+  }
+
   async function confirmRate() {
     await fetch("/api/mileage/rates/confirm", { method: "POST" });
     load();
@@ -118,6 +132,15 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
                 <a href={exportUrl("xlsx")} className="btn btn-secondary btn-sm">Excel</a>
                 <a href={exportUrl("csv")} className="btn btn-secondary btn-sm">CSV</a>
                 </div>
+                {mail.available && (mail.to ? (
+                  <>
+                    <button onClick={emailReport} disabled={mailBusy} className="btn btn-secondary btn-sm w-full">{mailBusy ? "Sending…" : "Email PDF"}</button>
+                    <p className="text-xs text-slate-500">Sends to {mail.to}, with a copy to you.</p>
+                  </>
+                ) : (
+                  <p className="text-xs text-slate-500">To email reports, add where they go in <a href="/settings" className="font-medium text-brand underline">Settings</a>.</p>
+                ))}
+                {mailMsg && <p role="status" className="text-sm text-slate-700">{mailMsg}</p>}
               </div>
             )}
           </div>

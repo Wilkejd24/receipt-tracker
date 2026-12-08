@@ -17,6 +17,7 @@ export default function StatusCard({ s }: { s: AppStatus }) {
       <dl className="divide-y divide-slate-100">
         <Row k="Receipt reading (Claude)" v={claude} bad={!s.claude.configured && !s.claude.mock} />
         {s.claude.configured && !s.claude.mock && <Row k="Model" v={s.claude.model} />}
+        <Row k="Emailing reports" v={s.email.configured ? "Connected" : "Not set up"} bad={!s.email.configured} />
         <Row k="Data storage" v={s.storage.risk ? "Not saved between updates" : s.storage.onVolume ? "Saved on a persistent volume" : "Local folder"} bad={s.storage.risk} />
         <Row k="Saved" v={`${s.counts.expenses} expenses · ${s.counts.trips} trips · ${s.counts.receipts} receipt files (${formatBytes(s.dataBytes)})`} />
       </dl>

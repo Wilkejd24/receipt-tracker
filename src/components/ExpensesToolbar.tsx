@@ -21,6 +21,8 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
   const [accts, setAccts] = useState<Acct[]>([]);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [msg, setMsg] = useState("");
+  const [mail, setMail] = useState<{ available: boolean; to: string }>({ available: false, to: "" });
+  const [sending, setSending] = useState(false);
 
   const current = Object.fromEntries(FIELDS.map((f) => [f, sp.get(f) ?? ""])) as Record<Field, string>;
   const [draft, setDraft] = useState(current);
@@ -39,6 +41,7 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
       setAccts([...byNumber.values()].sort((x, y) => parseFloat(x.number) - parseFloat(y.number)));
     });
     loadSaved();
+    fetch("/api/settings").then((r) => r.json()).then((d) => setMail({ available: !!d.emailAvailable, to: d.settings?.reportEmails ?? "" })).catch(() => {});
   }, [loadSaved]);
 
   const activeCount = FIELDS.filter((f) => current[f]).length;
@@ -107,6 +110,16 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
     // The server marks them as submitted while making the PDF; just refresh this list afterward. (No pop-up here:
     // Safari holds back the new tab while a dialog is open in this one, which made the photos appear late.)
     if (kind === "packet" && markSubmitted) setTimeout(() => { setMarkSubmitted(false); setMsg("Marked the unsubmitted expenses as submitted."); router.refresh(); }, 2500);
+  }
+
+  async function emailPacket() {
+    setSending(true); setMsg("");
+    const res = await fetch("/api/export/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: exportUrl("packet").split("?")[1] ?? "" }) });
+    const d = await res.json().catch(() => ({}));
+    setSending(false);
+    if (!res.ok) { setMsg(d.error ?? "Couldn’t send the email."); return; }
+    setMsg(`Emailed ${d.count} expense${d.count === 1 ? "" : "s"} to ${d.sentTo.join(", ")}. You were copied.${markSubmitted ? " They’re now marked submitted." : ""}`);
+    if (markSubmitted) { setMarkSubmitted(false); router.refresh(); }
   }
 
   const label = "label";
@@ -206,6 +219,14 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
             </select>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={markSubmitted} onChange={(e) => setMarkSubmitted(e.target.checked)} />Mark these as submitted</label>
             <button onClick={() => download("packet")} disabled={chosen.count === 0} className="btn btn-primary w-full">Create PDF ({chosenLabel})</button>
+            {mail.available && (mail.to ? (
+              <>
+                <button onClick={emailPacket} disabled={chosen.count === 0 || sending} className="btn btn-secondary w-full">{sending ? "Sending…" : "Email PDF"}</button>
+                <p className="text-xs text-slate-500">Sends to {mail.to}, with a copy to you.</p>
+              </>
+            ) : (
+              <p className="text-xs text-slate-500">To email reports, add where they go in <a href="/settings" className="font-medium text-brand underline">Settings</a>.</p>
+            ))}
           </section>
           <section className="space-y-2 border-t pt-3">
             <h3 className="font-semibold">Spreadsheet (data only)</h3>

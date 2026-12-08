@@ -8,6 +8,7 @@ export const DEFAULT_MODEL = "claude-sonnet-5-5";
 
 export interface AppStatus {
   claude: { configured: boolean; model: string; mock: boolean };
+  email: { configured: boolean; from: string };
   storage: { onVolume: boolean; risk: boolean; message: string };
   counts: { expenses: number; receipts: number; trips: number };
   dataBytes: number;
@@ -21,6 +22,7 @@ export function getStatus(userId: string, env: Record<string, string | undefined
   const st = storageStatus(env);
   return {
     claude: { configured: !!env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL || DEFAULT_MODEL, mock: env.EXTRACT_MOCK === "1" },
+    email: { configured: !!env.RESEND_API_KEY && !!env.EMAIL_FROM, from: env.EMAIL_FROM ?? "" },
     storage: { onVolume: !!env.RAILWAY_VOLUME_MOUNT_PATH, risk: st.risk, message: st.message },
     counts: {
       expenses: n(db.select({ c: count() }).from(expenses).where(eq(expenses.userId, userId)).get()),

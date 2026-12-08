@@ -72,6 +72,7 @@ app on the phone.
 | `NOMINATIM_URL`, `OSRM_URL`, `GEO_COUNTRIES` | Optional. Mileage address search and routing use OpenStreetMap's free public services by default. Point these at your own servers if you want, and set `GEO_COUNTRIES` (default `us`) to limit address search. |
 | `ANTHROPIC_MODEL` | Optional. Defaults to `claude-sonnet-5-5`. |
 | `EXTRACT_MOCK` | `1` = fake extraction for testing (no API calls). |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Turns on the **Email PDF** buttons for expense and mileage reports, sent through [Resend](https://resend.com). `EMAIL_FROM` must be on a domain you verified with Resend, e.g. `Receipts <receipts@yourchurch.org>`. Each person sets where their reports go under Settings → About you → "Email reports to", and gets a copy. |
 
 ## People and logins
 
