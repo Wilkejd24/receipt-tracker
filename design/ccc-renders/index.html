@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Receipts &amp; Mileage, rebranded</title>
-<meta name="claude:search" content="Design renders of a phone expense and mileage app restyled in a church brand system. Five phone screens side by side: sign in, home, expenses list, receipt review form and mileage, in warm porcelain, charcoal and terracotta with a serif headline voice. Includes a home-screen icon and a short list of what changes.">
+<meta name="claude:search" content="Design renders of a phone expense and mileage app restyled in a church brand system. Five phone screens side by side: sign in, home, expenses list, receipt review form and mileage, in warm porcelain, charcoal and terracotta with bold sans titles and modest corners. Includes receipt-shaped home-screen icon options and a short list of what changes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Roboto+Mono:wght@400;500&family=Inter:wght@400;500;600;800;900&display=swap">
 <style>
@@ -35,8 +35,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font-text);overflow-x:clip}
 .band{padding:clamp(28px,4vw,56px) max(4vw,16px)}
 header.band{padding-bottom:8px;max-width:1240px;margin:0 auto}
-h1{font:400 clamp(34px,5vw,52px)/1.05 var(--font-serif);margin:0 0 10px;text-wrap:balance}
-h1 i{font-style:italic}
+h1{font:800 clamp(30px,4.4vw,46px)/1.08 var(--font-sans);letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h1 i{font-style:normal;color:var(--ccc-terracotta-deep)}
 .lede{max-width:66ch;color:var(--muted);margin:0}
 .row{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;max-width:1840px;margin:0 auto}
 figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -53,12 +53,12 @@ figcaption b{color:var(--ink);font-weight:600}
 .top{display:flex;align-items:center;gap:12px}
 .top svg.sym{width:34px;height:34px;flex:none}
 .eb{font:400 11px/1.3 var(--font-mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ccc-terracotta-dark)}
-.ttl{font:400 34px/1 var(--font-serif);margin:2px 0 0}
-.ttl i{font-style:italic}
-.h2{font:400 22px/1.1 var(--font-serif);margin:0}
+.ttl{font:800 26px/1.1 var(--font-sans);letter-spacing:-.02em;margin:0}
+.ttl i{font-style:normal}
+.h2{font:700 17px/1.2 var(--font-sans);margin:0}
 .secth{display:flex;justify-content:space-between;align-items:baseline}
 .lnk{font:500 14px var(--font-text);color:var(--ccc-terracotta-dark);text-decoration:underline;text-underline-offset:3px}
-.btn{display:flex;align-items:center;justify-content:center;gap:10px;font:600 14px/1 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;border-radius:999px;border:2px solid transparent;min-height:48px;padding:0 22px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;font:600 14px/1 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;border-radius:12px;border:2px solid transparent;min-height:48px;padding:0 22px}
 .btn svg{width:20px;height:20px}
 .btn.xl{min-height:60px;font-size:16px}
 .btn.pri{background:var(--ccc-terracotta-deep);color:var(--ccc-porcelain)}
@@ -67,13 +67,13 @@ figcaption b{color:var(--ink);font-weight:600}
 .btn.sm{min-height:40px;font-size:12px;padding:0 16px}
 .btn.ghost{color:var(--status-danger);text-transform:none;letter-spacing:0;font:500 15px var(--font-text)}
 .note{font-size:14px;text-align:center;color:var(--ccc-charcoal-70);margin:-6px 0 0}
-.card{background:var(--ccc-porcelain-50);border:1px solid var(--border-hairline);border-radius:20px;box-shadow:var(--shadow-sm);padding:16px}
+.card{background:var(--ccc-porcelain-50);border:1px solid var(--border-hairline);border-radius:12px;box-shadow:var(--shadow-sm);padding:16px}
 .stats{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
 .stat .eb{font-size:10px;letter-spacing:.16em}
 .stat .n{font:800 26px/1.1 var(--font-sans);font-variant-numeric:tabular-nums;margin-top:8px;letter-spacing:-.01em}
-.stat.dark{background:var(--ccc-espresso);border-color:var(--ccc-espresso);color:var(--ccc-porcelain);border-radius:20px 20px 20px 56px}
+.stat.dark{background:var(--ccc-espresso);border-color:var(--ccc-espresso);color:var(--ccc-porcelain);border-radius:12px}
 .stat.dark .eb{color:var(--ccc-terracotta-50)}
-.list{background:var(--ccc-porcelain-50);border:1px solid var(--border-hairline);border-radius:20px;box-shadow:var(--shadow-sm);overflow:hidden}
+.list{background:var(--ccc-porcelain-50);border:1px solid var(--border-hairline);border-radius:12px;box-shadow:var(--shadow-sm);overflow:hidden}
 .li{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:62px}
 .li+.li{border-top:1px solid var(--border-hairline)}
 .li .m{flex:1;min-width:0}
@@ -82,24 +82,24 @@ figcaption b{color:var(--ink);font-weight:600}
 .li .r{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .li .amt{font-weight:600;font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
 .chev{width:16px;height:16px;color:var(--ccc-charcoal-40);flex:none}
-.pill{font:500 10px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;padding:5px 8px;border-radius:999px;white-space:nowrap}
+.pill{font:500 10px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;padding:5px 7px;border-radius:6px;white-space:nowrap}
 .p-un{background:var(--ccc-alabaster-50);color:var(--ccc-charcoal);box-shadow:inset 0 0 0 1px var(--ccc-alabaster)}
 .p-sub{background:var(--ccc-seafoam-20);color:var(--ccc-seafoam-deep)}
 .p-re{background:var(--status-success-soft);color:var(--status-success)}
 .rev{color:var(--ccc-terracotta-dark);font-size:13px;font-weight:600;display:flex;align-items:center;gap:2px}
 .search{display:flex;gap:8px}
-.inp{font:16px var(--font-text);color:var(--ccc-charcoal);background:var(--ccc-white);border:1px solid var(--ccc-alabaster);border-radius:12px;padding:0 14px;min-height:48px;display:flex;align-items:center;width:100%}
+.inp{font:16px var(--font-text);color:var(--ccc-charcoal);background:var(--ccc-white);border:1px solid var(--ccc-alabaster);border-radius:8px;padding:0 14px;min-height:48px;display:flex;align-items:center;width:100%}
 .inp.ph{color:var(--ccc-charcoal-70)}
 .inp.focus{border-color:var(--ccc-terracotta);box-shadow:0 0 0 3px rgba(190,111,66,.40)}
 .inp.flag{border-color:#cdb587;background:var(--status-warning-soft)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{font:14px var(--font-text);padding:8px 14px;border-radius:999px;background:var(--ccc-alabaster-50);border:1px solid var(--ccc-alabaster)}
+.chip{font:14px var(--font-text);padding:8px 12px;border-radius:8px;background:var(--ccc-alabaster-50);border:1px solid var(--ccc-alabaster)}
 .chip.on{background:var(--ccc-charcoal);border-color:var(--ccc-charcoal);color:var(--ccc-porcelain)}
 .fld{display:flex;flex-direction:column;gap:6px}
-.lbl{font:400 11px/1.2 var(--font-mono);letter-spacing:.14em;text-transform:uppercase}
+.lbl{font:600 14px/1.2 var(--font-text)}
 .hint{font-size:12px;color:var(--status-warning)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.thumb{height:130px;border-radius:16px 16px 16px 60px;background:linear-gradient(160deg,#fff 0 60%,#efe9de);border:1px solid var(--border-hairline);position:relative;overflow:hidden}
+.thumb{height:130px;border-radius:12px;background:linear-gradient(160deg,#fff 0 60%,#efe9de);border:1px solid var(--border-hairline);position:relative;overflow:hidden}
 .thumb .paper{position:absolute;left:50%;top:14px;width:110px;margin-left:-55px;height:150px;background:#fff;box-shadow:var(--shadow-md);transform:rotate(-3deg);padding:12px 12px;display:flex;flex-direction:column;gap:5px}
 .thumb .paper span{height:4px;border-radius:2px;background:#d6d5d5}
 .alert{border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45;background:var(--ccc-seafoam-20);color:var(--ccc-seafoam-deep)}
@@ -107,8 +107,8 @@ figcaption b{color:var(--ink);font-weight:600}
 .sw{display:flex;justify-content:space-between;align-items:center}
 .track{width:44px;height:24px;border-radius:999px;background:var(--ccc-terracotta-deep);position:relative;flex:none}
 .track::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
-.seg{display:flex;background:var(--ccc-alabaster-50);border:1px solid var(--ccc-alabaster);border-radius:999px;padding:3px}
-.seg span{flex:1;text-align:center;font:400 11px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;padding:10px 0;border-radius:999px}
+.seg{display:flex;background:var(--ccc-alabaster-50);border:1px solid var(--ccc-alabaster);border-radius:10px;padding:3px}
+.seg span{flex:1;text-align:center;font:400 11px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;padding:10px 0;border-radius:7px}
 .seg .on{background:var(--ccc-charcoal);color:var(--ccc-porcelain)}
 .trip .t{font-size:14px}
 .dot{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--ccc-alabaster-50);color:var(--ccc-espresso)}
@@ -123,14 +123,14 @@ figcaption b{color:var(--ink);font-weight:600}
 .si .sb{color:var(--ccc-porcelain)}
 .si-hero{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:0 26px 26px;position:relative;overflow:hidden}
 .si-hero .bigsym{position:absolute;right:-60px;top:-10px;width:250px;height:250px}
-.si-hero .ttl{font-size:46px;line-height:.98;color:var(--ccc-porcelain)}
+.si-hero .ttl{font-size:38px;line-height:1.05;color:var(--ccc-porcelain)}
 .si-hero .eb{color:var(--ccc-terracotta-50)}
-.si-form{background:var(--ccc-porcelain);color:var(--ccc-charcoal);border-radius:32px 32px 0 0;padding:26px 22px 34px;display:flex;flex-direction:column;gap:14px}
+.si-form{background:var(--ccc-porcelain);color:var(--ccc-charcoal);border-radius:16px 16px 0 0;padding:26px 22px 34px;display:flex;flex-direction:column;gap:14px}
 .wm{height:13px;width:auto;margin:6px auto 0;display:block}
 
 /* ---------- notes ---------- */
 .notes{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 40px}
-.notes h2{font:400 28px/1.1 var(--font-serif);margin:0 0 10px}
+.notes h2{font:800 22px/1.2 var(--font-sans);margin:0 0 10px}
 .notes ul{margin:0;padding-left:18px}
 .notes li{margin:6px 0}
 .notes code{font:13px var(--font-mono);background:light-dark(#f7f3eb,#302f2e);padding:1px 5px;border-radius:5px}
@@ -160,6 +160,8 @@ figcaption b{color:var(--ink);font-weight:600}
     <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="mark-a" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#945733"/><path d="M17 10h30v42l-5-3.5-5 3.5-5-3.5-5 3.5-5-3.5-5 3.5z" fill="#f7f3eb"/><use href="#sym" x="25" y="15" width="14" height="14" fill="#945733"/><path d="M22 35h20M22 40.5h13" stroke="#945733" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="mark-b" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#302f2e"/><path d="M17 10h30v42l-5-3.5-5 3.5-5-3.5-5 3.5-5-3.5-5 3.5z" fill="#f7f3eb"/><use href="#sym" x="25" y="15" width="14" height="14" fill="#be6f42"/><path d="M22 35h20M22 40.5h13" stroke="#302f2e" stroke-width="2.6" stroke-linecap="round"/></symbol>
   </defs>
 </svg>
 
@@ -178,19 +180,20 @@ figcaption b{color:var(--ink);font-weight:600}
     <h2>What changes</h2>
     <ul>
       <li><b>Ground and ink:</b> Porcelain pages, Charcoal text, warm near-white cards with Espresso-tinted shadows. The cool grey and the green go away.</li>
-      <li><b>One Terracotta action per screen:</b> Add receipt, Save, Add trip, Sign in. Pills, uppercase, in <code>terracotta-deep</code> (5.2:1). Secondary actions are Charcoal or outlined.</li>
-      <li><b>Type:</b> page titles in Instrument Serif with an italic word; section labels and form labels in Roboto Mono caps; body in SF Pro (Inter off Apple devices). Money stays in a heavy sans with tabular figures.</li>
+      <li><b>One Terracotta action per screen:</b> Add receipt, Save, Add trip, Sign in, in <code>terracotta-deep</code> (5.2:1). Secondary actions are Charcoal or outlined.</li>
+      <li><b>Type:</b> the bold sans stays: SF Pro Display Heavy for titles and totals, SF Pro Text for everything else (Inter off Apple devices). Roboto Mono appears only in status pills, tab labels and the small card labels.</li>
       <li><b>Status pills:</b> Not submitted in Alabaster, Submitted in Seafoam, Paid back in Sage. The words always show, not color alone.</li>
-      <li><b>Shield curve:</b> one big rounded corner on the money card and the receipt photo, echoing the symbol.</li>
+      <li><b>Corners:</b> 12 px on cards, lists and buttons, 8 px on fields and filters, 6 px on status pills. No pill-shaped buttons.</li>
       <li><b>Tab bar:</b> white, mono labels, active tab in Terracotta dark, as in the brand's app kit.</li>
     </ul>
   </div>
   <div>
     <h2>Mark and icon</h2>
-    <p style="margin:0 0 14px;color:var(--muted)">The brand book's Terracotta symbol replaces the "R" monogram in headers. For the Home Screen icon, two options:</p>
+    <p style="margin:0 0 14px;color:var(--muted)">A receipt slip with a torn, zigzag bottom says what the app is for; the church's shield is stamped where a store's logo would print. It replaces the "R" monogram on the Home Screen and in page headers. The symbol itself is used unaltered, in brand colors. Two options:</p>
     <div class="icons">
-      <div class="ic"><div class="sq" style="background:#f7f3eb"><svg fill="#be6f42"><use href="#sym"/></svg></div>A. Terracotta on Porcelain</div>
-      <div class="ic"><div class="sq" style="background:#302f2e"><svg fill="#f7f3eb"><use href="#sym"/></svg></div>B. Porcelain on Charcoal</div>
+      <div class="ic"><svg width="88" height="88" style="border-radius:20px;box-shadow:var(--shadow-md)"><use href="#mark-a"/></svg>A. Terracotta field</div>
+      <div class="ic"><svg width="88" height="88" style="border-radius:20px;box-shadow:var(--shadow-md)"><use href="#mark-b"/></svg>B. Charcoal field</div>
+      <div class="ic"><svg width="40" height="40"><use href="#mark-a"/></svg>Header size</div>
     </div>
     <div class="sw8">
       <span style="--c:#302f2e">Charcoal</span><span style="--c:#5f483d">Espresso</span><span style="--c:#945733">Terra deep</span><span style="--c:#93a9a6">Seafoam</span><span style="--c:#ebe0c9">Alabaster</span><span style="--c:#f7f3eb">Porcelain</span>
@@ -211,7 +214,7 @@ figcaption b{color:var(--ink);font-weight:600}
 <script>
 {
 const ic=(n,c='')=>`<svg class="${c}"><use href="#i-${n}"/></svg>`;
-const sym=(fill,cls='sym')=>`<svg class="${cls}" fill="${fill}"><use href="#sym"/></svg>`;
+const sym=(fill,cls='sym')=>cls==='sym'?`<svg class="sym"><use href="#mark-a"/></svg>`:`<svg class="${cls}" fill="${fill}"><use href="#sym"/></svg>`;
 const sb=()=>`<div class="sb"><span>9:41</span><i></i></div>`;
 const tabs=on=>`<nav class="tabs">${[['home','Home'],['receipt','Expenses'],['pie','Spending'],['car','Mileage'],['gear','Settings']].map(([k,l],i)=>`<div class="tab${i===on?' on':''}">${ic(k)}<span>${l}</span></div>`).join('')}</nav>`;
 const pill=s=>({un:'<span class="pill p-un">Not submitted</span>',sub:'<span class="pill p-sub">Submitted</span>',re:'<span class="pill p-re">Paid back</span>'})[s];
@@ -220,7 +223,7 @@ const row=(t,d,a,s,x='')=>`<div class="li"><div class="m"><div class="t">${t}</d
 const login=`<div class="scr si">${sb()}
  <div class="si-hero">${sym('#be6f42','bigsym')}
   <div class="eb">Christ Community Church</div>
-  <div class="ttl">Receipts<br>&amp; <i>Mileage</i></div>
+  <div class="ttl">Receipts<br>&amp; Mileage</div>
  </div>
  <div class="si-form">
   <div class="fld"><span class="lbl">Email</span><div class="inp">you@example.org</div></div>
@@ -230,7 +233,7 @@ const login=`<div class="scr si">${sb()}
  </div></div>`;
 
 const home=`<div class="scr">${sb()}<div class="body">
- <div class="top">${sym('#be6f42')}<div><div class="eb">Good morning</div><div class="ttl">Receipts &amp; <i>Mileage</i></div></div></div>
+ <div class="top">${sym('#be6f42')}<div class="ttl">Receipts &amp; Mileage</div></div>
  <div class="btn pri xl">${ic('cam')} Add receipt</div>
  <p class="note">Not a photo? <span class="lnk">Choose a file or from your library</span></p>
  <div class="btn sec xl" style="margin-top:-4px">${ic('car')} Add mileage</div>
@@ -238,7 +241,7 @@ const home=`<div class="scr">${sb()}<div class="body">
   <div class="card stat dark"><div class="eb">Owed to you</div><div class="n">$412.86</div></div>
   <div class="card stat"><div class="eb">To submit</div><div class="n">6</div></div>
  </div>
- <div class="secth"><h2 class="h2">Waiting for <i>review</i></h2></div>
+ <div class="secth"><h2 class="h2">Waiting for review</h2></div>
  <div class="list"><div class="li"><div class="m"><div class="t">Jewel-Osco</div></div><span class="rev">Review ${ic('chev','chev')}</span></div></div>
  <div class="secth"><h2 class="h2">Recent</h2><span class="lnk">View all</span></div>
  <div class="list">${row('Youth retreat snacks','Dec 7, 2026','$86.40','un')}${row('Printer toner','Dec 3, 2026','$129.99','sub')}</div>
@@ -259,13 +262,13 @@ const list=`<div class="scr">${sb()}<div class="body" style="gap:14px">
 </div>${tabs(1)}</div>`;
 
 const review=`<div class="scr">${sb()}<div class="body" style="gap:14px;padding-bottom:24px">
- <div class="top">${ic('back','chev" style="width:24px;height:24px;color:#302f2e')}<div><div class="eb">Review receipt</div><div class="ttl" style="font-size:30px">Jewel-<i>Osco</i></div></div></div>
+ <div class="top">${ic('back','chev" style="width:24px;height:24px;color:#302f2e')}<div><div class="eb">Review receipt</div><div class="ttl">Jewel-Osco</div></div></div>
  <div class="thumb"><div class="paper"><span style="width:60%"></span><span></span><span style="width:80%"></span><span></span><span style="width:40%"></span><span style="width:70%"></span></div></div>
  <div class="alert"><b>Read by Claude.</b> Check the total and the account, then save.</div>
  <div class="fld"><span class="lbl">Expense name</span><div class="inp">Youth night pizza</div></div>
  <div class="g2"><div class="fld"><span class="lbl">Date</span><div class="inp">Dec 8, 2026</div></div><div class="fld"><span class="lbl">Total ($)</span><div class="inp flag">62.18</div><span class="hint">Check this</span></div></div>
  <div class="fld"><span class="lbl">Account</span><div class="inp" style="justify-content:space-between">5210 · Youth Ministry ${ic('chev','chev')}</div></div>
- <div class="card sw" style="padding:12px 14px;border-radius:16px"><span>Reimburse me</span><span class="track"></span></div>
+ <div class="card sw" style="padding:12px 14px"><span>Reimburse me</span><span class="track"></span></div>
  <div class="btn pri xl" style="margin-top:2px">Save</div>
  <div class="btn ghost" style="min-height:36px">Discard</div>
 </div></div>`;
@@ -277,13 +280,13 @@ const mileage=`<div class="scr">${sb()}<div class="body" style="gap:14px">
   <div class="card stat dark"><div class="eb">December</div><div class="n">148.6 mi</div></div>
   <div class="card stat"><div class="eb">At $0.70/mi</div><div class="n">$104.02</div></div>
  </div>
- <div class="secth"><h2 class="h2">This <i>month</i></h2><span class="lnk">Report</span></div>
+ <div class="secth"><h2 class="h2">This month</h2><span class="lnk">Report</span></div>
  <div class="list trip">
   ${[['Hospital visit, Advocate Christ','Dec 8 · round trip','24.2 mi'],['Costco run for youth night','Dec 6','11.8 mi'],['Pastors lunch, Naperville','Dec 4 · round trip','36.4 mi'],['Home visit, Lockport','Dec 2','17.0 mi']].map(([t,d,m])=>`<div class="li"><div class="dot">${ic('pin')}</div><div class="m"><div class="t">${t}</div><div class="d">${d}</div></div><span class="amt">${m}</span>${ic('chev','chev')}</div>`).join('')}
  </div>
 </div>${tabs(3)}</div>`;
 
-const screens=[['Sign in','Charcoal ground, symbol as a graphic device',login],['Home','One Terracotta action; Espresso money card',home],['Expenses','Account under each row; mono status pills',list],['Review receipt','Mono labels, flagged field in Sand',review],['Mileage','Same pattern as Home',mileage]];
+const screens=[['Sign in','Charcoal ground, symbol as a graphic device',login],['Home','One Terracotta action; Espresso money card',home],['Expenses','Account under each row; status pills',list],['Review receipt','A field to check is flagged in Sand',review],['Mileage','Same pattern as Home',mileage]];
 document.getElementById('phones').innerHTML=screens.map(([n,c,h])=>`<figure><div class="phone">${h}</div><figcaption><b>${n}.</b> ${c}</figcaption></figure>`).join('');
 }
 </script>
