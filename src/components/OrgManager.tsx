@@ -73,7 +73,7 @@ export default function OrgManager() {
 
       {link && (
         <section className="card space-y-3 ring-2 ring-peach-300">
-          <h2 className="font-semibold">{link.title}</h2>
+          <h2 className="font-display font-bold">{link.title}</h2>
           <input readOnly value={link.url} className="field text-sm" aria-label="Link" onFocus={(e) => e.currentTarget.select()} />
           <p className="text-sm text-slate-600">{link.note}</p>
           <div className="flex gap-2">
@@ -85,13 +85,13 @@ export default function OrgManager() {
       )}
 
       <section className="card space-y-3">
-        <h2 className="font-semibold">Organization</h2>
+        <h2 className="font-display font-bold">Organization</h2>
         <div><label className="label" htmlFor="org-name">Name</label><input id="org-name" className="field" value={name} onChange={(e) => setName(e.target.value)} /></div>
         <button onClick={rename} className="btn btn-secondary btn-sm">Save name</button>
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-semibold">People</h2>
+        <h2 className="font-display font-bold">People</h2>
         <ul className="list">
           {members.map((m) => (
             <li key={m.id} className="space-y-2 p-4">
@@ -118,7 +118,7 @@ export default function OrgManager() {
       </section>
 
       <section className="card space-y-3">
-        <h2 className="font-semibold">Invite someone</h2>
+        <h2 className="font-display font-bold">Invite someone</h2>
         <p className="text-sm text-slate-600">Enter their email. You get a one-time link to send them; they open it and choose their own password.</p>
         <div><label className="label" htmlFor="inv-email">Email</label><input id="inv-email" type="email" inputMode="email" className="field" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} /></div>
         <div><label className="label" htmlFor="inv-role">They can</label>

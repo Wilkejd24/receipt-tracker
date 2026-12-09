@@ -69,7 +69,7 @@ export default function MileageRates({ readOnly = false }: { readOnly?: boolean 
         ))}
       </ul>
       {!readOnly && <div className="card space-y-3">
-        <h2 className="font-semibold">{form.id ? "Edit rate" : "Add a rate"}</h2>
+        <h2 className="font-display font-bold">{form.id ? "Edit rate" : "Add a rate"}</h2>
         <div><label className="label" htmlFor="r-rate">Dollars per mile</label><input id="r-rate" inputMode="decimal" className="field" placeholder="0.70" value={form.rate} onChange={(e) => setForm((f) => ({ ...f, rate: e.target.value }))} /></div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className="label" htmlFor="r-from">Starts</label><input id="r-from" type="date" className="field" value={form.from} onChange={(e) => setForm((f) => ({ ...f, from: e.target.value }))} /></div>

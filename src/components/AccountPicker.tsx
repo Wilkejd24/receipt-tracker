@@ -54,7 +54,7 @@ export default function AccountPicker(props: {
                 type="button"
                 onClick={() => onChange([{ accountId: s.accountId, amount: "" }])}
                 aria-pressed={on}
-                className={`min-h-[44px] rounded-full px-4 py-2 text-left text-sm transition ${on ? "bg-ink font-medium text-white" : "bg-white ring-1 ring-slate-300 hover:bg-slate-50"}`}
+                className={`min-h-[44px] rounded-lg px-4 py-2 text-left text-sm transition ${on ? "bg-ink font-medium text-porcelain" : "bg-white ring-1 ring-alabaster hover:bg-alabaster-50"}`}
               >
                 {i === 0 && <span className="mr-1 text-xs opacity-80">Best:</span>}
                 {s.number} {s.name}
