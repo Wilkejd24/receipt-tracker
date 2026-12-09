@@ -182,7 +182,7 @@ export default function Walkthrough({ auto }: { auto: boolean }) {
         <ul className="space-y-2">
           <li className="card"><b>Spending</b> shows a wheel of where the money went. Tap an account line to see its expenses.</li>
           <li className="card"><b>Expenses</b> lists every receipt. Use <b>Filters</b> to narrow them down, then <b>Export / actions</b> to make a packet (PDF) or spreadsheet.</li>
-          <li className="card"><b>Mileage</b> has a <b>Make a report</b> button with a signature line.</li>
+          <li className="card"><b>Mileage</b> has a <b>Make a report</b> button.</li>
         </ul>
       ),
     },

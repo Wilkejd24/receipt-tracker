@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Receipts &amp; Mileage, rebranded</title>
-<meta name="claude:search" content="Design renders of a phone expense and mileage app restyled in a church brand system. Five phone screens side by side: sign in, home, expenses list, receipt review form and mileage, in warm porcelain, charcoal and terracotta with bold sans titles and modest corners. Includes receipt-shaped home-screen icon options and a short list of what changes.">
+<meta name="claude:search" content="Design renders of a phone expense and mileage app restyled in a church brand system. Five phone screens side by side: sign in, home, expenses list, receipt review form and mileage, in warm porcelain, charcoal and terracotta with bold sans titles and modest corners. Includes the receipt-shaped home-screen icon and the rebranded printed expense packet and mileage report and a short list of what changes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Roboto+Mono:wght@400;500&family=Inter:wght@400;500;600;800;900&display=swap">
 <style>
@@ -134,6 +134,9 @@ figcaption b{color:var(--ink);font-weight:600}
 .notes ul{margin:0;padding-left:18px}
 .notes li{margin:6px 0}
 .notes code{font:13px var(--font-mono);background:light-dark(#f7f3eb,#302f2e);padding:1px 5px;border-radius:5px}
+.pdfs{max-width:1600px;margin:0 auto}.pdfs h2{font:800 clamp(26px,3vw,36px)/1.1 var(--font-sans);letter-spacing:-.02em;margin:0 0 10px}.pdfs h2 span{color:var(--ccc-terracotta-deep)}.pdfs .lede{margin-bottom:24px}
+.sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}
+.sheets img{width:100%;height:auto;display:block;background:#fff;box-shadow:var(--shadow-lg)}.sheets figure{align-items:stretch}
 .icons{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
 .ic{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .ic .sq{width:88px;height:88px;border-radius:20px;display:grid;place-items:center;box-shadow:var(--shadow-md)}
@@ -174,6 +177,18 @@ figcaption b{color:var(--ink);font-weight:600}
 <div class="row" id="phones"></div>
 </section>
 
+<section class="band" aria-label="Printed reports">
+<div class="pdfs">
+  <h2>Printed <span>reports</span></h2>
+  <p class="lede">Real output from the updated code, with sample data. Black and white with a little Terracotta: the church wordmark and the document name run across the top of every page, small labels sit over values in a light Alabaster band, and every page has a footer with the name, the date prepared and the page number. The mileage report no longer has a signature line.</p>
+  <div class="sheets">
+    <figure><img src="pdf/packet-1.png" alt="Expense summary page: title, a band with name, period, date prepared and count, a table of four expenses, subtotals by account and a grand total of $285.04." loading="lazy"><figcaption><b>Packet, summary page.</b></figcaption></figure>
+    <figure><img src="pdf/packet-2.png" alt="Expense packet page: account 5210 Youth Ministry in large type, the expense name, a details band with vendor, date, total, reimbursable, status and purpose, then the receipt photo." loading="lazy"><figcaption><b>Packet, one receipt per page.</b> The account stays the largest thing on the page.</figcaption></figure>
+    <figure><img src="pdf/mileage-1.png" alt="Mileage reimbursement report: name, period and date band, a table of four trips with miles and rate, totals by rate, total miles and total reimbursement of $62.58." loading="lazy"><figcaption><b>Mileage report.</b> No signature line.</figcaption></figure>
+  </div>
+</div>
+</section>
+
 <section class="band" aria-label="Notes">
 <div class="notes">
   <div>
@@ -189,11 +204,11 @@ figcaption b{color:var(--ink);font-weight:600}
   </div>
   <div>
     <h2>Mark and icon</h2>
-    <p style="margin:0 0 14px;color:var(--muted)">A receipt slip with a torn, zigzag bottom says what the app is for; the church's shield is stamped where a store's logo would print. It replaces the "R" monogram on the Home Screen and in page headers. The symbol itself is used unaltered, in brand colors. Two options:</p>
+    <p style="margin:0 0 14px;color:var(--muted)">A receipt slip with a torn, zigzag bottom says what the app is for; the church's shield is stamped where a store's logo would print. It replaces the "R" monogram on the Home Screen and in page headers. The symbol itself is used unaltered, in brand colors. You chose B.</p>
     <div class="icons">
       <div class="ic"><svg width="88" height="88" style="border-radius:20px;box-shadow:var(--shadow-md)"><use href="#mark-a"/></svg>A. Terracotta field</div>
-      <div class="ic"><svg width="88" height="88" style="border-radius:20px;box-shadow:var(--shadow-md)"><use href="#mark-b"/></svg>B. Charcoal field</div>
-      <div class="ic"><svg width="40" height="40"><use href="#mark-a"/></svg>Header size</div>
+      <div class="ic"><svg width="88" height="88" style="border-radius:20px;box-shadow:var(--shadow-md)"><use href="#mark-b"/></svg>B. Charcoal field (chosen)</div>
+      <div class="ic"><svg width="40" height="40"><use href="#mark-b"/></svg>Header size</div>
     </div>
     <div class="sw8">
       <span style="--c:#302f2e">Charcoal</span><span style="--c:#5f483d">Espresso</span><span style="--c:#945733">Terra deep</span><span style="--c:#93a9a6">Seafoam</span><span style="--c:#ebe0c9">Alabaster</span><span style="--c:#f7f3eb">Porcelain</span>
@@ -204,7 +219,7 @@ figcaption b{color:var(--ink);font-weight:600}
     <ul>
       <li>Every screen, flow, label and button stays where it is; this is a reskin.</li>
       <li>44 px touch targets, 16 px inputs (no iPhone zoom), visible focus (now the Terracotta ring).</li>
-      <li>PDF packets and mileage reports keep their current print layout unless you want them branded too.</li>
+      <li>PDF packets keep one receipt per page, US Letter, with the account at the top; the mileage report keeps its trip table and totals.</li>
       <li>The app keeps its name, Receipts &amp; Mileage.</li>
     </ul>
   </div>
@@ -214,7 +229,7 @@ figcaption b{color:var(--ink);font-weight:600}
 <script>
 {
 const ic=(n,c='')=>`<svg class="${c}"><use href="#i-${n}"/></svg>`;
-const sym=(fill,cls='sym')=>cls==='sym'?`<svg class="sym"><use href="#mark-a"/></svg>`:`<svg class="${cls}" fill="${fill}"><use href="#sym"/></svg>`;
+const sym=(fill,cls='sym')=>cls==='sym'?`<svg class="sym"><use href="#mark-b"/></svg>`:`<svg class="${cls}" fill="${fill}"><use href="#sym"/></svg>`;
 const sb=()=>`<div class="sb"><span>9:41</span><i></i></div>`;
 const tabs=on=>`<nav class="tabs">${[['home','Home'],['receipt','Expenses'],['pie','Spending'],['car','Mileage'],['gear','Settings']].map(([k,l],i)=>`<div class="tab${i===on?' on':''}">${ic(k)}<span>${l}</span></div>`).join('')}</nav>`;
 const pill=s=>({un:'<span class="pill p-un">Not submitted</span>',sub:'<span class="pill p-sub">Submitted</span>',re:'<span class="pill p-re">Paid back</span>'})[s];

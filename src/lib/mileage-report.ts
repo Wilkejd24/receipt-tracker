@@ -1,7 +1,8 @@
 import ExcelJS from "exceljs";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 import { csvCell } from "./tabular";
-import { CONTENT_W, MARGIN, PAGE_H, PAGE_W, makeSafe, wrapText } from "./packet";
+import { CONTENT_W, FOOT, MARGIN, PAGE_H, PAGE_W, ellipsize, makeSafe, wrapText } from "./packet";
+import { C, drawFooters, drawLabel, drawRunningHeader } from "./pdf-brand";
 import { formatCents } from "./money";
 import { formatMiles, formatRate, summarizeTrips, type TripView } from "./mileage";
 
@@ -59,43 +60,49 @@ export async function mileageXlsx(trips: TripView[], opts: MileageReportOptions)
 // ---------- PDF ----------
 export async function buildMileageReport(trips: TripView[], opts: MileageReportOptions): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
+  doc.setTitle("Mileage reimbursement report");
+  doc.setCreator("Receipts & Mileage");
+  doc.setProducer("Receipts & Mileage");
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const safe = makeSafe(regular);
-  const ink = rgb(0.07, 0.09, 0.15);
-  const gray = rgb(0.4, 0.45, 0.52);
-  const rule = rgb(0.8, 0.82, 0.86);
+  const ink = C.charcoal;
+  const gray = C.muted;
+  const right = PAGE_W - MARGIN;
   const s = summarizeTrips(trips);
+  const prepared = (opts.generatedAt ?? new Date()).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
-  let page = doc.addPage([PAGE_W, PAGE_H]);
-  let y = PAGE_H - MARGIN;
-  page.drawText("Mileage Reimbursement Report", { x: MARGIN, y: (y -= 24), size: 22, font: bold, color: ink });
-  y -= 8;
-  const meta: [string, string][] = [
-    ["Name", opts.personName || "-"],
-    ["Period", opts.periodLabel],
-    ["Prepared", (opts.generatedAt ?? new Date()).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })],
-  ];
-  for (const [k, v] of meta) {
-    y -= 15;
-    page.drawText(`${k}:`, { x: MARGIN, y, size: 10, font: bold, color: gray });
-    page.drawText(safe(v), { x: MARGIN + 70, y, size: 11, font: regular, color: ink });
-  }
+  const newPage = () => {
+    const p = doc.addPage([PAGE_W, PAGE_H]);
+    return { p, y: drawRunningHeader(p, { left: MARGIN, right, top: PAGE_H - MARGIN, title: "Mileage report", font: bold }) };
+  };
+  let { p: page, y } = newPage();
+  page.drawText("Mileage Reimbursement Report", { x: MARGIN, y: (y -= 24), size: 24, font: bold, color: ink });
   y -= 16;
 
-  const col = { date: MARGIN, desc: MARGIN + 62, miles: PAGE_W - MARGIN - 62, rate: PAGE_W - MARGIN };
+  // Who and when: a quiet band of label-over-value cells
+  const cells: [string, string, number][] = [["Name", opts.personName || "-", 0.36], ["Period", opts.periodLabel, 0.38], ["Prepared", prepared, 0.26]];
+  page.drawRectangle({ x: MARGIN, y: y - 44, width: CONTENT_W, height: 44, color: C.fill });
+  let cx = MARGIN + 10;
+  for (const [k, v, w] of cells) {
+    const cw = w * (CONTENT_W - 20);
+    drawLabel(page, k, cx, y - 15, bold, 7);
+    page.drawText(ellipsize(safe(v), regular, 11, cw - 8), { x: cx, y: y - 30, size: 11, font: regular, color: ink });
+    cx += cw;
+  }
+  y -= 44 + 22;
+
+  const col = { date: MARGIN + 6, desc: MARGIN + 70, miles: right - 70, rate: right - 6 };
   const header = () => {
-    page.drawText("Date", { x: col.date, y, size: 9, font: bold, color: gray });
-    page.drawText("Trip", { x: col.desc, y, size: 9, font: bold, color: gray });
-    const m = "Miles";
-    page.drawText(m, { x: col.miles - bold.widthOfTextAtSize(m, 9), y, size: 9, font: bold, color: gray });
-    const r = "Rate";
-    page.drawText(r, { x: col.rate - bold.widthOfTextAtSize(r, 9), y, size: 9, font: bold, color: gray });
-    page.drawLine({ start: { x: MARGIN, y: y - 4 }, end: { x: PAGE_W - MARGIN, y: y - 4 }, thickness: 0.75, color: rule });
-    y -= 16;
+    page.drawRectangle({ x: MARGIN, y: y - 6, width: CONTENT_W, height: 18, color: C.fill });
+    drawLabel(page, "Date", col.date, y, bold, 7);
+    drawLabel(page, "Trip", col.desc, y, bold, 7);
+    drawLabel(page, "Miles", col.miles, y, bold, 7, gray, "right");
+    drawLabel(page, "Rate", col.rate, y, bold, 7, gray, "right");
+    y -= 22;
   };
   const ensure = (need: number) => {
-    if (y - need < MARGIN) { page = doc.addPage([PAGE_W, PAGE_H]); y = PAGE_H - MARGIN; return true; }
+    if (y - need < FOOT) { ({ p: page, y } = newPage()); return true; }
     return false;
   };
 
@@ -103,49 +110,47 @@ export async function buildMileageReport(trips: TripView[], opts: MileageReportO
   for (const t of trips) {
     const text = safe([t.description, route(t), t.roundTrip ? "(round trip)" : ""].filter(Boolean).join(" - ") || "-");
     const lines = wrapText(text, regular, 9, col.miles - col.desc - 78).slice(0, 2);
-    if (ensure(lines.length * 11 + 5)) header();
+    if (ensure(lines.length * 11 + 8)) header();
     page.drawText(fmtDate(t.date), { x: col.date, y, size: 9, font: regular, color: ink });
     lines.forEach((l, i) => page.drawText(l, { x: col.desc, y: y - i * 11, size: 9, font: regular, color: ink }));
     const m = formatMiles(t.totalMilesX100);
     page.drawText(m, { x: col.miles - regular.widthOfTextAtSize(m, 9), y, size: 9, font: regular, color: ink });
     const r = t.rateX10000 === null ? "no rate" : `$${formatRate(t.rateX10000)}`;
-    page.drawText(r, { x: col.rate - regular.widthOfTextAtSize(r, 9), y, size: 9, font: regular, color: t.rateX10000 === null ? rgb(0.75, 0.1, 0.1) : ink });
-    y -= lines.length * 11 + 3;
+    page.drawText(r, { x: col.rate - (t.rateX10000 === null ? bold : regular).widthOfTextAtSize(r, 9), y, size: 9, font: t.rateX10000 === null ? bold : regular, color: t.rateX10000 === null ? C.danger : ink });
+    const bottom = y - (lines.length - 1) * 11 - 6;
+    page.drawLine({ start: { x: MARGIN, y: bottom }, end: { x: right, y: bottom }, thickness: 0.4, color: C.rule });
+    y = bottom - 11;
   }
-  if (trips.length === 0) page.drawText("No trips in this period.", { x: MARGIN, y, size: 10, font: regular, color: gray });
+  if (trips.length === 0) page.drawText("No trips in this period.", { x: col.date, y, size: 10, font: regular, color: gray });
 
   // totals
-  ensure(120);
-  y -= 8;
-  page.drawLine({ start: { x: MARGIN, y }, end: { x: PAGE_W - MARGIN, y }, thickness: 1, color: ink });
+  ensure(130);
+  y -= 10;
+  drawLabel(page, "Totals", MARGIN, y, bold, 7.5, C.accent);
   y -= 18;
   for (const g of milesByRate(trips)) {
     ensure(16);
     const label = g.rate === null ? "Miles with no rate set (not included in total)" : `Miles at $${formatRate(g.rate)} per mile`;
-    page.drawText(label, { x: MARGIN, y, size: 10, font: regular, color: ink });
+    page.drawText(label, { x: col.date, y, size: 10, font: regular, color: g.rate === null ? C.danger : ink });
     const v = formatMiles(g.milesX100);
     page.drawText(v, { x: col.rate - regular.widthOfTextAtSize(v, 10), y, size: 10, font: regular, color: ink });
-    y -= 14;
+    y -= 15;
   }
-  ensure(60);
+  ensure(70);
   y -= 4;
-  page.drawText(`Total miles (${s.trips} trip${s.trips === 1 ? "" : "s"})`, { x: MARGIN, y, size: 12, font: bold, color: ink });
+  page.drawText(`Total miles (${s.trips} trip${s.trips === 1 ? "" : "s"})`, { x: col.date, y, size: 11, font: bold, color: ink });
   const tm = formatMiles(s.totalMilesX100);
-  page.drawText(tm, { x: col.rate - bold.widthOfTextAtSize(tm, 12), y, size: 12, font: bold, color: ink });
+  page.drawText(tm, { x: col.rate - bold.widthOfTextAtSize(tm, 11), y, size: 11, font: bold, color: ink });
+  y -= 14;
+  page.drawLine({ start: { x: MARGIN, y }, end: { x: right, y }, thickness: 1.25, color: ink });
   y -= 20;
-  page.drawText("Total reimbursement", { x: MARGIN, y, size: 14, font: bold, color: ink });
+  page.drawText("Total reimbursement", { x: col.date, y, size: 14, font: bold, color: ink });
   const tc = formatCents(s.cents);
   page.drawText(tc, { x: col.rate - bold.widthOfTextAtSize(tc, 14), y, size: 14, font: bold, color: ink });
-  y -= 14;
-  page.drawText("Miles x rate for every trip, added exactly, then rounded to the cent once.", { x: MARGIN, y, size: 8, font: regular, color: gray });
+  y -= 15;
+  page.drawText("Miles x rate for every trip, added exactly, then rounded to the cent once.", { x: col.date, y, size: 8, font: regular, color: gray });
 
-  // signature
-  ensure(90);
-  y -= 50;
-  page.drawLine({ start: { x: MARGIN, y }, end: { x: MARGIN + 300, y }, thickness: 0.75, color: ink });
-  page.drawLine({ start: { x: MARGIN + 340, y }, end: { x: MARGIN + 340 + (CONTENT_W - 340), y }, thickness: 0.75, color: ink });
-  page.drawText(safe(opts.personName ? `Signature - ${opts.personName}` : "Signature"), { x: MARGIN, y: y - 12, size: 9, font: regular, color: gray });
-  page.drawText("Date", { x: MARGIN + 340, y: y - 12, size: 9, font: regular, color: gray });
-
+  drawFooters(doc.getPages(), { left: MARGIN, right, bottom: MARGIN, font: regular, safe,
+    text: [opts.personName, `Mileage report, prepared ${prepared}`].filter(Boolean).join("  |  ") });
   return doc.save();
 }
