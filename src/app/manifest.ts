@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#faf7f4",
-    theme_color: "#faf7f4",
+    background_color: "#f7f3eb",
+    theme_color: "#f7f3eb",
     share_target: {
       action: "/share-target",
       method: "POST",
@@ -18,9 +18,9 @@ export default function manifest(): MetadataRoute.Manifest {
       params: { files: [{ name: "files", accept: ["application/pdf", "image/*"] }] },
     },
     icons: [
-      { src: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png" },
-      { src: "/icons/icon-512.png?v=2", sizes: "512x512", type: "image/png" },
-      { src: "/icons/icon-maskable-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/icon-192.png?v=3", sizes: "192x192", type: "image/png" },
+      { src: "/icons/icon-512.png?v=3", sizes: "512x512", type: "image/png" },
+      { src: "/icons/icon-maskable-512.png?v=3", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

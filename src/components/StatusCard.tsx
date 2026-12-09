@@ -13,7 +13,7 @@ export default function StatusCard({ s }: { s: AppStatus }) {
   const claude = s.claude.mock ? "Test mode (not reading receipts)" : s.claude.configured ? "Connected" : "Not set up";
   return (
     <section className="card">
-      <h2 className="mb-1 font-semibold">Status</h2>
+      <h2 className="mb-1 font-display font-bold">Status</h2>
       <dl className="divide-y divide-slate-100">
         <Row k="Receipt reading (Claude)" v={claude} bad={!s.claude.configured && !s.claude.mock} />
         {s.claude.configured && !s.claude.mock && <Row k="Model" v={s.claude.model} />}

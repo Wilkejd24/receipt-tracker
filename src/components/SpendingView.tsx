@@ -7,9 +7,10 @@ import { formatCents } from "@/lib/money";
 import { colorFor, describeRange, pieSlices, type Spending } from "@/lib/spending-core";
 import { ChevronIcon } from "./Icons";
 
-// The validated categorical palette, in its fixed order. Other = neutral gray.
-const COLORS = ["#1a7f56", "#f47230", "#257de0", "#f2a600", "#ee7fac", "#6a4ce2", "#00b894", "#ec4647"];
-const OTHER = "#9ca3af";
+// Christ Community brand palette in a fixed order, alternating dark and light so neighbouring slices differ in
+// lightness, not hue alone. Other = a neutral Charcoal tint.
+const COLORS = ["#945733", "#93a9a6", "#5f483d", "#cdb587", "#607962", "#deb7a0", "#302f2e", "#cbcc96"];
+const OTHER = "#c1c1c0";
 const swatch = (c: number | "other") => (c === "other" ? OTHER : COLORS[c]);
 
 type Preset = "this_month" | "last_month" | "this_year" | "last_year" | "all" | "custom";
@@ -55,9 +56,9 @@ export default function SpendingView({ data, preset, from, to }: { data: Spendin
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Time frame">
         {PRESETS.map(([k, t]) => (
-          <button key={k} role="tab" aria-selected={preset === k} onClick={() => go(k)} className={`btn btn-sm ${preset === k ? "btn-primary" : "btn-secondary"}`}>{t}</button>
+          <button key={k} role="tab" aria-selected={preset === k} onClick={() => go(k)} className={`chip ${preset === k ? "chip-on" : ""}`}>{t}</button>
         ))}
-        <button role="tab" aria-selected={preset === "custom"} onClick={() => setShowCustom((s) => !s)} className={`btn btn-sm ${preset === "custom" ? "btn-primary" : "btn-secondary"}`}>Custom</button>
+        <button role="tab" aria-selected={preset === "custom"} onClick={() => setShowCustom((s) => !s)} className={`chip ${preset === "custom" ? "chip-on" : ""}`}>Custom</button>
       </div>
 
       {showCustom && (
@@ -82,7 +83,7 @@ export default function SpendingView({ data, preset, from, to }: { data: Spendin
           <section className="card flex flex-col items-center" aria-label="Spending by account line">
             <div className="relative h-[220px] w-[220px]">
               <svg viewBox="0 0 200 200" className="h-full w-full" role="group" aria-label={`Spending by account line, total ${formatCents(data.totalCents)}`}>
-                <circle cx="100" cy="100" r={R} fill="none" stroke="#f1f5f9" strokeWidth="28" />
+                <circle cx="100" cy="100" r={R} fill="none" stroke="#f5f0e4" strokeWidth="28" />
                 <g transform="rotate(-90 100 100)">
                   {slices.map((s) => {
                     const len = s.share * C;
@@ -125,7 +126,7 @@ export default function SpendingView({ data, preset, from, to }: { data: Spendin
 
           <section aria-label="Account lines" className="space-y-2">
             <div className="flex items-baseline justify-between">
-              <h2 className="font-semibold">By account line</h2>
+              <h2 className="font-display font-bold">By account line</h2>
               <span className="text-xs text-slate-500">Tap a line to see its expenses</span>
             </div>
             <ul className="list">

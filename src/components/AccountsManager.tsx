@@ -101,15 +101,15 @@ export default function AccountsManager() {
   return (
     <div className="space-y-5">
       <section className="card space-y-3">
-        <h2 className="font-semibold">Chart year</h2>
+        <h2 className="font-display font-bold">Chart year</h2>
         <p className="text-sm text-slate-600">Each year has its own chart. Receipts use the chart for the year of their date, and last year’s receipts keep last year’s accounts.</p>
         <div className="flex flex-wrap items-center gap-2">
           {yearList.map((y) => (
             <button key={y} onClick={() => { setYear(y); setPreview(null); setFilter(""); }}
               aria-pressed={y === year}
-              className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition ${y === year ? "bg-ink text-white" : "bg-white ring-1 ring-slate-300 hover:bg-slate-50"}`}>{y}</button>
+              className={`min-h-[44px] rounded-lg px-4 py-2 text-sm font-medium transition ${y === year ? "bg-ink text-porcelain" : "bg-white ring-1 ring-alabaster hover:bg-alabaster-50"}`}>{y}</button>
           ))}
-          <button onClick={() => { setAddingYear((v) => !v); setNewYear(String((latest ?? new Date().getFullYear()) + 1)); }} className="min-h-[44px] rounded-full px-4 py-2 text-sm font-medium text-brand ring-1 ring-peach-300 hover:bg-peach-50">+ Add year</button>
+          <button onClick={() => { setAddingYear((v) => !v); setNewYear(String((latest ?? new Date().getFullYear()) + 1)); }} className="min-h-[44px] rounded-lg px-4 py-2 text-sm font-medium text-brand ring-1 ring-peach-300 hover:bg-peach-50">+ Add year</button>
         </div>
         {addingYear && (
           <div className="space-y-2 rounded-lg bg-slate-50 p-3">
@@ -124,7 +124,7 @@ export default function AccountsManager() {
 
       {year !== null && (
         <section className="card space-y-3">
-          <h2 className="font-semibold">Import the {year} chart</h2>
+          <h2 className="font-display font-bold">Import the {year} chart</h2>
           <p className="text-sm text-slate-600">Upload a CSV or paste a list (one account per line, like “5603 Hospitality”). Lines without a number become group headings.</p>
           {hasAccounts && (
             <div className="space-y-2 text-sm">
@@ -169,7 +169,7 @@ export default function AccountsManager() {
 
       {year !== null && hasAccounts && (
         <section className="card space-y-3">
-          <h2 className="font-semibold">Add an account to {year}</h2>
+          <h2 className="font-display font-bold">Add an account to {year}</h2>
           <div className="flex gap-2">
             <input aria-label="Account number" className={`${input} !w-28`} placeholder="Number" value={newNum} onChange={(e) => setNewNum(e.target.value)} />
             <input aria-label="Account name" className={input} placeholder="Name" value={newName} onChange={(e) => setNewName(e.target.value)} />

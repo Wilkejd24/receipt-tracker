@@ -1,14 +1,25 @@
 "use client";
 import { useState } from "react";
-import { Logo } from "./Logo";
+import { Logo, ShieldSymbol } from "./Logo";
 
 function Shell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6 py-10">
-      <Logo size={64} className="mb-5" />
-      <h1 className="page-title">{title}</h1>
-      <p className="mb-8 mt-1 text-slate-500">{subtitle}</p>
-      {children}
+    <main className="flex min-h-screen flex-col bg-ink">
+      {/* Charcoal ground with the church's shield as a graphic device, then a Porcelain sheet for the form */}
+      <div className="relative flex min-h-[38vh] flex-1 flex-col justify-end overflow-hidden px-6 pb-7 pt-[max(2.5rem,env(safe-area-inset-top))]">
+        <ShieldSymbol className="pointer-events-none absolute -right-16 -top-6 h-64 w-64 sm:right-[calc(50%-15rem)]" />
+        <div className="relative mx-auto w-full max-w-sm">
+          <Logo size={44} className="mb-4 ring-1 ring-porcelain/20 rounded-[10px]" />
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-terracotta-50">Christ Community Church</p>
+          <h1 className="mt-1 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-porcelain">{title}</h1>
+        </div>
+      </div>
+      <div className="rounded-t-2xl bg-porcelain px-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-7">
+        <div className="mx-auto w-full max-w-sm">
+          {subtitle && <p className="mb-6 text-slate-500">{subtitle}</p>}
+          {children}
+        </div>
+      </div>
     </main>
   );
 }

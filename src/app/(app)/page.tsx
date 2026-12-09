@@ -22,19 +22,19 @@ export default async function Home() {
       <PageTitle>Receipts &amp; Mileage</PageTitle>
 
       <QuickCapture />
-      <Link href="/mileage?add=1" className="btn btn-secondary btn-lg !min-h-[72px] !rounded-2xl text-xl">
+      <Link href="/mileage?add=1" className="btn btn-dark btn-lg !min-h-[72px] !rounded-2xl text-xl">
         <CarIcon /> Add mileage
       </Link>
 
       {drafts.length > 0 && (
         <section aria-label="Waiting for review" className="space-y-2">
-          <h2 className="font-semibold">Waiting for review</h2>
+          <h2 className="font-display text-lg font-bold">Waiting for review</h2>
           <ul className="list">
             {drafts.map((d) => (
               <li key={d.id}>
                 <Link href={`/expenses/${d.id}/review`} className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
                   <span className="min-w-0 truncate font-medium">{d.vendor || "New receipt"}</span>
-                  <span className="shrink-0 text-sm font-medium text-brand">Review <ChevronIcon /></span>
+                  <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-sm font-medium text-brand">Review <ChevronIcon /></span>
                 </Link>
               </li>
             ))}
@@ -44,21 +44,21 @@ export default async function Home() {
 
       {rows.length > 0 && (
         <section aria-label="Summary" className="grid grid-cols-2 gap-3">
-          <div className="card">
-            <p className="text-sm text-slate-500">Awaiting reimbursement</p>
-            <p className="mt-1 text-2xl font-extrabold tabular-nums">{formatCents(owedCents)}</p>
+          <div className="card !bg-espresso !ring-espresso text-porcelain">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-terracotta-50">Awaiting reimbursement</p>
+            <p className="mt-2 font-display text-2xl font-extrabold tabular-nums">{formatCents(owedCents)}</p>
           </div>
           <div className="card">
-            <p className="text-sm text-slate-500">Not yet submitted</p>
-            <p className="mt-1 text-2xl font-extrabold tabular-nums">{toSubmit}</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">Not yet submitted</p>
+            <p className="mt-2 font-display text-2xl font-extrabold tabular-nums">{toSubmit}</p>
           </div>
         </section>
       )}
 
       <section aria-labelledby="recent" className="space-y-2">
         <div className="flex items-baseline justify-between">
-          <h2 id="recent" className="font-semibold">Recent</h2>
-          {rows.length > 0 && <Link href="/expenses" className="text-sm font-medium text-brand">View all</Link>}
+          <h2 id="recent" className="font-display text-lg font-bold">Recent</h2>
+          {rows.length > 0 && <Link href="/expenses" className="text-sm font-medium text-brand underline underline-offset-2">View all</Link>}
         </div>
         {recent.length === 0 ? (
           <div className="card py-8 text-center">

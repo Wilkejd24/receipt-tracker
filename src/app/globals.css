@@ -2,12 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
-html { -webkit-text-size-adjust: 100%; }
+/* Christ Community Church brand: see tailwind.config.ts and design/ccc-renders. */
+
+html { -webkit-text-size-adjust: 100%; accent-color: #945733; }
 body { padding-bottom: env(safe-area-inset-bottom); }
 
-/* Visible keyboard focus everywhere */
+/* Visible keyboard focus everywhere: the brand's Terracotta ring */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid #111111;
+  outline: 2px solid #945733;
   outline-offset: 2px;
 }
 
@@ -16,47 +18,54 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 }
 
 @layer components {
-  /* Buttons: min 44px touch target, consistent states */
+  /* Buttons: min 44px touch target, uppercase spaced labels. One Terracotta (primary) action per screen. */
   .btn {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-base font-semibold
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-display text-sm font-semibold uppercase tracking-[0.08em]
       transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-lg { @apply min-h-[56px] w-full text-lg; }
-  .btn-primary { @apply bg-ink text-white shadow-sm hover:bg-ink-700 active:bg-ink-800; }
-  .btn-secondary { @apply bg-peach-300 text-ink hover:bg-peach-400; }
+  .btn-lg { @apply min-h-[56px] w-full text-base; }
+  .btn-primary { @apply bg-terracotta-deep text-porcelain shadow-sm hover:bg-terracotta-dark active:bg-terracotta-dark; }
+  .btn-secondary { @apply bg-white/60 text-ink ring-[1.5px] ring-inset ring-ink hover:bg-ink hover:text-porcelain; }
+  .btn-dark { @apply bg-ink text-porcelain shadow-sm hover:bg-ink-800; }
   .btn-danger { @apply bg-white text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50; }
   .btn-ghost { @apply text-slate-600 hover:bg-slate-100; }
-  .btn-sm { @apply min-h-[40px] rounded-lg px-3 py-1.5 text-sm; }
+  .btn-sm { @apply min-h-[40px] rounded-lg px-3 py-1.5 text-xs; }
 
   /* Form fields */
-  .label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+  .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
   .hint { @apply mt-1 text-xs text-slate-500; }
   .field {
-    @apply min-h-[48px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900
-      placeholder:text-slate-400 transition hover:border-slate-400 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/20;
+    @apply min-h-[48px] w-full rounded-lg border border-alabaster bg-white px-3 py-2.5 text-base text-ink
+      placeholder:text-slate-500 transition hover:border-peach-400 focus:border-terracotta focus:outline-none focus:ring-[3px] focus:ring-terracotta/40;
   }
   /* iOS date inputs have an intrinsic min width and centred text; make them behave like text fields */
   .field[type="date"] { @apply min-w-0 appearance-none text-left; -webkit-appearance: none; }
   .field::-webkit-date-and-time-value { text-align: left; min-height: 1.5em; }
   .field-flag { @apply border-amber-400 bg-amber-50 hover:border-amber-500; }
 
-  /* Surfaces */
-  .card { @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200; }
-  .list { @apply divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200; }
-  .page-title { @apply text-2xl font-extrabold tracking-tight text-ink; }
+  /* Surfaces: warm near-white, hairline edge, Espresso-tinted shadow */
+  .card { @apply rounded-xl bg-porcelain-50 p-4 shadow-sm ring-1 ring-espresso/10; }
+  .list { @apply divide-y divide-espresso/10 overflow-hidden rounded-xl bg-porcelain-50 shadow-sm ring-1 ring-espresso/10; }
+  .page-title { @apply font-display text-2xl font-extrabold tracking-tight text-ink; }
+  /* Small spaced capitals, from the brand's mono labels */
+  .eyebrow { @apply font-mono text-[11px] uppercase tracking-[0.16em] text-terracotta-dark; }
 
-  /* Alerts: colour + icon-free text, always paired with role */
-  .alert { @apply rounded-xl border-l-4 p-3 text-sm; }
-  .alert-info { @apply border-peach-300 bg-peach-100 text-ink; }
-  .alert-warn { @apply border-amber-500 bg-amber-50 text-amber-900; }
-  .alert-error { @apply border-red-500 bg-red-50 text-red-900; }
-  .alert-neutral { @apply border-slate-400 bg-slate-100 text-slate-700; }
+  /* Alerts: soft fields, text label always present (never colour alone) */
+  .alert { @apply rounded-xl p-3 text-sm; }
+  .alert-info { @apply bg-seafoam-20 text-seafoam-deep; }
+  .alert-warn { @apply bg-amber-50 text-amber-900; }
+  .alert-error { @apply bg-red-50 text-red-800; }
+  .alert-neutral { @apply bg-slate-100 text-slate-700; }
 
   /* Status pills (text label always present, not colour alone) */
-  .pill { @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-medium capitalize; }
-  .pill-unsubmitted { @apply bg-slate-100 text-slate-700; }
-  .pill-submitted { @apply bg-peach-200 text-ink; }
-  .pill-reimbursed { @apply bg-brand-100 text-brand; }
+  .pill { @apply inline-block rounded-sm px-2 py-1 font-mono text-[10px] font-medium uppercase leading-none tracking-[0.12em]; }
+  .pill-unsubmitted { @apply bg-alabaster-50 text-ink ring-1 ring-inset ring-alabaster; }
+  .pill-submitted { @apply bg-seafoam-20 text-seafoam-deep; }
+  .pill-reimbursed { @apply bg-sage-soft text-sage-deep; }
+
+  /* Filter and choice chips: Alabaster, Charcoal when chosen. Sentence case, not buttons. */
+  .chip { @apply inline-flex min-h-[40px] shrink-0 items-center rounded-lg bg-alabaster-50 px-3.5 py-1.5 text-sm text-ink ring-1 ring-inset ring-alabaster transition hover:bg-alabaster; }
+  .chip-on { @apply bg-ink font-medium text-porcelain ring-ink hover:bg-ink; }
 
   .skeleton { @apply animate-pulse rounded-lg bg-slate-200; }
 }

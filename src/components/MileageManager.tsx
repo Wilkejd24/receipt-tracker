@@ -104,7 +104,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
       <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Period">
         {PERIODS.map(([k, t]) => (
           <button key={k} role="tab" aria-selected={period === k} onClick={() => setPeriod(k)}
-            className={`btn btn-sm shrink-0 ${period === k ? "btn-primary" : "btn-secondary"}`}>{t}</button>
+            className={`chip ${period === k ? "chip-on" : ""}`}>{t}</button>
         ))}
       </div>
 

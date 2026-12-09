@@ -136,7 +136,7 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
       {saved.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {saved.map((s) => (
-            <span key={s.id} className="inline-flex min-h-[44px] items-center rounded-full bg-white text-sm ring-1 ring-slate-300">
+            <span key={s.id} className="inline-flex min-h-[44px] items-center rounded-lg bg-alabaster-50 text-sm ring-1 ring-inset ring-alabaster">
               <button className="py-2 pl-4 pr-2" onClick={() => router.push(`${path}${s.query ? `?${s.query}` : ""}`)}>{s.name}</button>
               <button aria-label={`Delete ${s.name}`} className="py-2 pl-1 pr-4 text-slate-500 hover:text-slate-800" onClick={() => dropSaved(s)}>✕</button>
             </span>
@@ -148,7 +148,7 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
         <div className="card space-y-3">
           <div className="flex flex-wrap gap-2 text-sm">
             {([["this_month", "This month"], ["last_month", "Last month"], ["this_year", "This year"]] as const).map(([k, t]) => (
-              <button key={k} type="button" onClick={() => preset(k)} className="min-h-[40px] rounded-full bg-slate-100 px-4 py-1.5 font-medium text-slate-700 hover:bg-slate-200">{t}</button>
+              <button key={k} type="button" onClick={() => preset(k)} className="chip">{t}</button>
             ))}
           </div>
           <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
@@ -211,7 +211,7 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
             {activeCount > 0 && <p className="text-xs text-slate-500">Your filters above also apply.</p>}
           </fieldset>
           <section className="space-y-2 border-t pt-3">
-            <h3 className="font-semibold">Print packet (PDF)</h3>
+            <h3 className="font-display font-bold">Print packet (PDF)</h3>
             <p className="text-sm text-slate-600">One Letter page per receipt, account and name at the top.</p>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={summary} onChange={(e) => setSummary(e.target.checked)} />Include summary page</label>
             <select aria-label="Order" className={input} value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)}>
@@ -229,14 +229,14 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
             ))}
           </section>
           <section className="space-y-2 border-t pt-3">
-            <h3 className="font-semibold">Spreadsheet (data only)</h3>
+            <h3 className="font-display font-bold">Spreadsheet (data only)</h3>
             <div className="flex gap-2">
               <button onClick={() => download("csv")} disabled={chosen.count === 0} className="btn btn-secondary flex-1">CSV</button>
               <button onClick={() => download("xlsx")} disabled={chosen.count === 0} className="btn btn-secondary flex-1">XLSX</button>
             </div>
           </section>
           <section className="space-y-2 border-t pt-3">
-            <h3 className="font-semibold">Update all {count} in the list below</h3>
+            <h3 className="font-display font-bold">Update all {count} in the list below</h3>
             <div className="flex gap-2">
               <button onClick={() => bulk("submitted")} className="btn btn-secondary flex-1">Mark submitted</button>
               <button onClick={() => bulk("reimbursed")} className="btn btn-secondary flex-1">Mark reimbursed</button>

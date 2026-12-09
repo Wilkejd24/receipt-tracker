@@ -71,7 +71,7 @@ export default function TripSheet({ trip, frequent, recentPlaces = [], onClose, 
     <div role="dialog" aria-modal="true" aria-label={trip ? "Edit trip" : "Add a trip"} className="fixed inset-0 z-50 flex flex-col bg-slate-50">
       <div className="flex items-center justify-between border-b bg-white px-4 py-3">
         <button onClick={onClose} className="btn btn-ghost btn-sm">Cancel</button>
-        <h2 className="font-semibold">{trip ? "Edit trip" : "Add a trip"}</h2>
+        <h2 className="font-display font-bold">{trip ? "Edit trip" : "Add a trip"}</h2>
         <span className="w-16" />
       </div>
       <div className="flex-1 space-y-4 overflow-y-auto p-4">

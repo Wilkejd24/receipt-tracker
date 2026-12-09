@@ -19,7 +19,7 @@ export default function PasswordCard({ email }: { email: string }) {
 
   return (
     <form onSubmit={submit} className="card space-y-3">
-      <h2 className="font-semibold">Your login</h2>
+      <h2 className="font-display font-bold">Your login</h2>
       <p className="text-sm text-slate-600">Signed in as <b>{email}</b></p>
       <div><label className="label" htmlFor="pw-cur">Current password</label><input id="pw-cur" name="current" type="password" required autoComplete="current-password" className="field" /></div>
       <div><label className="label" htmlFor="pw-new">New password</label><input id="pw-new" name="next" type="password" required minLength={8} autoComplete="new-password" className="field" /><p className="hint">At least 8 characters.</p></div>

@@ -36,7 +36,7 @@ export default function ProfileForm() {
 
   return (
     <form onSubmit={save} className="card space-y-4">
-      <h2 className="font-semibold">About you</h2>
+      <h2 className="font-display font-bold">About you</h2>
       <div>
         <label htmlFor="displayName" className="label">Your name</label>
         <input id="displayName" className="field" autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />

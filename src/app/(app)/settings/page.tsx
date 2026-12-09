@@ -36,7 +36,7 @@ export default async function Settings() {
       <ShareKeyCard hasKey={hasShareKey(me.id)} origin={await publicOrigin()} />
       {admin ? (
         <>
-          <h2 className="pt-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Admin</h2>
+          <h2 className="pt-2 text-sm font-display font-bold uppercase tracking-wide text-slate-500">Admin</h2>
           <Link href="/settings/organization" className={row}>People &amp; invites <ChevronIcon /></Link>
           <Link href="/settings/accounts" className={row}>Chart of accounts <ChevronIcon /></Link>
           <Link href="/settings/mileage" className={row}>Mileage rate <ChevronIcon /></Link>

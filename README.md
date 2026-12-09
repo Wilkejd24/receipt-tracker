@@ -10,7 +10,7 @@ a spreadsheet. Log mileage and print a signed report. Your own database is the s
 - **Chart of accounts by year**: add a new year, import or replace it; older receipts keep their old names.
 - **Print packet (PDF)**: US Letter, one expense per page, account number and name at the top, optional summary page.
 - **CSV / XLSX** exports; every export is date-stamped.
-- **Mileage**: type two addresses and the app works out the driving miles; quick add, frequent trips, rates by date range, report (PDF/CSV/XLSX) with a signature line.
+- **Mileage**: type two addresses and the app works out the driving miles; quick add, frequent trips, rates by date range, report (PDF/CSV/XLSX).
 - **Installs on your iPhone Home Screen** like an app.
 - One-tap **backup** of everything.
 

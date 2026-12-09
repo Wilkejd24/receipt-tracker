@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipts &amp; Mileage, rebranded</title>
+<meta name="claude:search" content="Design renders of a phone expense and mileage app restyled in a church brand system. Five phone screens side by side: sign in, home, expenses list, receipt review form and mileage, in warm porcelain, charcoal and terracotta with bold sans titles and modest corners. Includes the receipt-shaped home-screen icon and the rebranded printed expense packet and mileage report and a short list of what changes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Roboto+Mono:wght@400;500&family=Inter:wght@400;500;600;800;900&display=swap">
+<style>
+/* VOICE: warm, calm, classy; a working tool, not a poster.
+   IDEA: the Christ Community Church brand applied to the real app screens.
+   PICTURE: five phones at true size, the app itself.
+   COLOUR and TYPE: CCC tokens only. Porcelain ground, Charcoal text, one Terracotta action, Espresso dark card. Instrument Serif titles, Roboto Mono labels, SF Pro body.
+   LAYOUT: one row of phones that wraps; notes underneath. */
+:root{
+  color-scheme:light dark;
+  --ccc-charcoal:#302f2e;--ccc-charcoal-deep:#242322;--ccc-charcoal-70:#6e6d6d;--ccc-charcoal-40:#acacab;--ccc-charcoal-10:#eaeaea;
+  --ccc-espresso:#5f483d;--ccc-terracotta:#be6f42;--ccc-terracotta-deep:#945733;--ccc-terracotta-dark:#764529;
+  --ccc-terracotta-10:#f8f1ec;--ccc-terracotta-50:#deb7a0;--ccc-seafoam-20:#e9eeed;--ccc-seafoam-deep:#515d5b;
+  --ccc-alabaster:#ebe0c9;--ccc-alabaster-40:#f7f3e9;--ccc-alabaster-50:#f5f0e4;--ccc-porcelain:#f7f3eb;--ccc-porcelain-50:#fbf9f5;--ccc-white:#fff;
+  --status-success:#526753;--status-success-soft:#e7ebe7;--status-warning:#71644a;--status-warning-soft:#f2ece1;--status-danger:#804a3f;--status-danger-soft:#f3e8e6;
+  --border-hairline:rgba(95,72,61,.12);
+  --shadow-sm:0 1px 2px rgba(95,72,61,.06),0 4px 12px rgba(95,72,61,.08);
+  --shadow-md:0 2px 4px rgba(95,72,61,.06),0 12px 28px rgba(95,72,61,.12);
+  --shadow-lg:0 24px 60px rgba(95,72,61,.20);
+  --font-sans:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,sans-serif;
+  --font-text:"SF Pro Text",-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,sans-serif;
+  --font-serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --font-mono:"Roboto Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --bg:light-dark(#efe9de,#242322);--ink:light-dark(#302f2e,#f7f3eb);--muted:light-dark(#6e6d6d,rgba(247,243,235,.72));
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font-text);overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+header.band{padding-bottom:8px;max-width:1240px;margin:0 auto}
+h1{font:800 clamp(30px,4.4vw,46px)/1.08 var(--font-sans);letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h1 i{font-style:normal;color:var(--ccc-terracotta-deep)}
+.lede{max-width:66ch;color:var(--muted);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;max-width:1840px;margin:0 auto}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+figcaption{font-size:14px;color:var(--muted)}
+figcaption b{color:var(--ink);font-weight:600}
+
+/* ---------- phone + app ---------- */
+.phone{width:360px;height:780px;border-radius:44px;background:var(--ccc-charcoal);padding:10px;box-shadow:var(--shadow-lg)}
+.scr{position:relative;height:100%;border-radius:35px;overflow:hidden;background:var(--ccc-porcelain);color:var(--ccc-charcoal);font-family:var(--font-text);display:flex;flex-direction:column}
+.sb{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font:600 15px var(--font-sans)}
+.sb i{display:inline-block;width:24px;height:11px;border:1.5px solid currentColor;border-radius:3px;position:relative}
+.sb i::after{content:"";position:absolute;inset:1.5px 5px 1.5px 1.5px;background:currentColor;border-radius:1px}
+.body{flex:1;overflow:hidden;padding:8px 18px 90px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;gap:12px}
+.top svg.sym{width:34px;height:34px;flex:none}
+.eb{font:400 11px/1.3 var(--font-mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ccc-terracotta-dark)}
+.ttl{font:800 26px/1.1 var(--font-sans);letter-spacing:-.02em;margin:0}
+.ttl i{font-style:normal}
+.h2{font:700 17px/1.2 var(--font-sans);margin:0}
+.secth{display:flex;justify-content:space-between;align-items:baseline}
+.lnk{font:500 14px var(--font-text);color:var(--ccc-terracotta-dark);text-decoration:underline;text-underline-offset:3px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;font:600 14px/1 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;border-radius:12px;border:2px solid transparent;min-height:48px;padding:0 22px}
+.btn svg{width:20px;height:20px}
+.btn.xl{min-height:60px;font-size:16px}
+.btn.pri{background:var(--ccc-terracotta-deep);color:var(--ccc-porcelain)}
+.btn.sec{background:var(--ccc-charcoal);color:var(--ccc-porcelain)}
+.btn.out{border-color:var(--ccc-charcoal);color:var(--ccc-charcoal)}
+.btn.sm{min-height:40px;font-size:12px;padding:0 16px}
+.btn.ghost{color:var(--status-danger);text-transform:none;letter-spacing:0;font:500 15px var(--font-text)}
+.note{font-size:14px;text-align:center;color:var(--ccc-charcoal-70);margin:-6px 0 0}
+.card{background:var(--ccc-porcelain-50);border:1px solid var(--border-hairline);border-radius:12px;box-shadow:var(--shadow-sm);padding:16px}
+.stats{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+.stat .eb{font-size:10px;letter-spacing:.16em}
+.stat .n{font:800 26px/1.1 var(--font-sans);font-variant-numeric:tabular-nums;margin-top:8px;letter-spacing:-.01em}
+.stat.dark{background:var(--ccc-espresso);border-color:var(--ccc-espresso);color:var(--ccc-porcelain);border-radius:12px}
+.stat.dark .eb{color:var(--ccc-terracotta-50)}
+.list{background:var(--ccc-porcelain-50);border:1px solid var(--border-hairline);border-radius:12px;box-shadow:var(--shadow-sm);overflow:hidden}
+.li{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:62px}
+.li+.li{border-top:1px solid var(--border-hairline)}
+.li .m{flex:1;min-width:0}
+.li .t{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .d{font-size:13px;color:var(--ccc-charcoal-70)}
+.li .r{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.li .amt{font-weight:600;font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+.chev{width:16px;height:16px;color:var(--ccc-charcoal-40);flex:none}
+.pill{font:500 10px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;padding:5px 7px;border-radius:6px;white-space:nowrap}
+.p-un{background:var(--ccc-alabaster-50);color:var(--ccc-charcoal);box-shadow:inset 0 0 0 1px var(--ccc-alabaster)}
+.p-sub{background:var(--ccc-seafoam-20);color:var(--ccc-seafoam-deep)}
+.p-re{background:var(--status-success-soft);color:var(--status-success)}
+.rev{color:var(--ccc-terracotta-dark);font-size:13px;font-weight:600;display:flex;align-items:center;gap:2px}
+.search{display:flex;gap:8px}
+.inp{font:16px var(--font-text);color:var(--ccc-charcoal);background:var(--ccc-white);border:1px solid var(--ccc-alabaster);border-radius:8px;padding:0 14px;min-height:48px;display:flex;align-items:center;width:100%}
+.inp.ph{color:var(--ccc-charcoal-70)}
+.inp.focus{border-color:var(--ccc-terracotta);box-shadow:0 0 0 3px rgba(190,111,66,.40)}
+.inp.flag{border-color:#cdb587;background:var(--status-warning-soft)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:14px var(--font-text);padding:8px 12px;border-radius:8px;background:var(--ccc-alabaster-50);border:1px solid var(--ccc-alabaster)}
+.chip.on{background:var(--ccc-charcoal);border-color:var(--ccc-charcoal);color:var(--ccc-porcelain)}
+.fld{display:flex;flex-direction:column;gap:6px}
+.lbl{font:600 14px/1.2 var(--font-text)}
+.hint{font-size:12px;color:var(--status-warning)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thumb{height:130px;border-radius:12px;background:linear-gradient(160deg,#fff 0 60%,#efe9de);border:1px solid var(--border-hairline);position:relative;overflow:hidden}
+.thumb .paper{position:absolute;left:50%;top:14px;width:110px;margin-left:-55px;height:150px;background:#fff;box-shadow:var(--shadow-md);transform:rotate(-3deg);padding:12px 12px;display:flex;flex-direction:column;gap:5px}
+.thumb .paper span{height:4px;border-radius:2px;background:#d6d5d5}
+.alert{border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45;background:var(--ccc-seafoam-20);color:var(--ccc-seafoam-deep)}
+.alert b{font-weight:600}
+.sw{display:flex;justify-content:space-between;align-items:center}
+.track{width:44px;height:24px;border-radius:999px;background:var(--ccc-terracotta-deep);position:relative;flex:none}
+.track::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.seg{display:flex;background:var(--ccc-alabaster-50);border:1px solid var(--ccc-alabaster);border-radius:10px;padding:3px}
+.seg span{flex:1;text-align:center;font:400 11px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;padding:10px 0;border-radius:7px}
+.seg .on{background:var(--ccc-charcoal);color:var(--ccc-porcelain)}
+.trip .t{font-size:14px}
+.dot{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--ccc-alabaster-50);color:var(--ccc-espresso)}
+.dot svg{width:18px;height:18px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:82px;background:var(--ccc-white);border-top:1px solid var(--border-hairline);display:flex;padding:8px 4px 22px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:400 9.5px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ccc-charcoal-70)}
+.tab svg{width:22px;height:22px}
+.tab.on{color:var(--ccc-terracotta-dark)}
+.tab.on svg{stroke-width:2.2}
+/* sign-in */
+.si{background:var(--ccc-charcoal);color:var(--ccc-porcelain)}
+.si .sb{color:var(--ccc-porcelain)}
+.si-hero{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:0 26px 26px;position:relative;overflow:hidden}
+.si-hero .bigsym{position:absolute;right:-60px;top:-10px;width:250px;height:250px}
+.si-hero .ttl{font-size:38px;line-height:1.05;color:var(--ccc-porcelain)}
+.si-hero .eb{color:var(--ccc-terracotta-50)}
+.si-form{background:var(--ccc-porcelain);color:var(--ccc-charcoal);border-radius:16px 16px 0 0;padding:26px 22px 34px;display:flex;flex-direction:column;gap:14px}
+.wm{height:13px;width:auto;margin:6px auto 0;display:block}
+
+/* ---------- notes ---------- */
+.notes{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 40px}
+.notes h2{font:800 22px/1.2 var(--font-sans);margin:0 0 10px}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin:6px 0}
+.notes code{font:13px var(--font-mono);background:light-dark(#f7f3eb,#302f2e);padding:1px 5px;border-radius:5px}
+.pdfs{max-width:1600px;margin:0 auto}.pdfs h2{font:800 clamp(26px,3vw,36px)/1.1 var(--font-sans);letter-spacing:-.02em;margin:0 0 10px}.pdfs h2 span{color:var(--ccc-terracotta-deep)}.pdfs .lede{margin-bottom:24px}
+.sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}
+.sheets img{width:100%;height:auto;display:block;background:#fff;box-shadow:var(--shadow-lg)}.sheets figure{align-items:stretch}
+.icons{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.ic{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.ic .sq{width:88px;height:88px;border-radius:20px;display:grid;place-items:center;box-shadow:var(--shadow-md)}
+.ic .sq svg{width:54px;height:54px}
+.sw8{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.sw8 span{display:flex;flex-direction:column;gap:4px;font:11px var(--font-mono);color:var(--muted)}
+.sw8 span::before{content:"";width:54px;height:36px;border-radius:8px;background:var(--c);border:1px solid var(--border-hairline)}
+@media(max-width:600px){.phone{width:100%;max-width:375px}}
+@media (prefers-reduced-motion:no-preference){.phone{transition:transform .25s}.phone:hover{transform:translateY(-4px)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="sym" viewBox="141.628 208.030 124.140 123.651"><path d="M203.697 208.030C169.417 208.030 141.628 235.820 141.628 270.100C141.628 301.779 165.365 327.896 196.018 331.681L196.018 277.779L154.425 277.779L154.425 262.422L196.018 262.422L196.018 220.828L211.376 220.828L211.376 262.422L211.376 277.779L211.376 331.681C242.030 327.896 265.767 301.779 265.767 270.100L265.767 208.030L203.697 208.030M224.174 262.421H252.969V277.779H224.174Z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18l2.3-1.5L9.7 21l2.3-1.5 2.3 1.5 2.4-1.5L19 21V3l-2.3 1.5L14.3 3 12 4.5 9.7 3 7.3 4.5z"/><path d="M9 9h6M9 13h6"/></symbol>
+    <symbol id="i-pie" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13.5" r=".6"/><circle cx="16.5" cy="13.5" r=".6"/><path d="M6 19v1.5M18 19v1.5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7.5 6.5H4a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8.5a2 2 0 0 0-2-2h-3.5z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="mark-a" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#945733"/><path d="M17 10h30v42l-5-3.5-5 3.5-5-3.5-5 3.5-5-3.5-5 3.5z" fill="#f7f3eb"/><use href="#sym" x="25" y="15" width="14" height="14" fill="#945733"/><path d="M22 35h20M22 40.5h13" stroke="#945733" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="mark-b" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#302f2e"/><path d="M17 10h30v42l-5-3.5-5 3.5-5-3.5-5 3.5-5-3.5-5 3.5z" fill="#f7f3eb"/><use href="#sym" x="25" y="15" width="14" height="14" fill="#be6f42"/><path d="M22 35h20M22 40.5h13" stroke="#302f2e" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="band">
+  <h1>Receipts &amp; Mileage, in the <i>Christ Community</i> brand</h1>
+  <p class="lede">Renders for approval, before any code changes. Every color, type style, radius and shadow comes from the Christ Community Church Design System (Brand Refresh R1). Screens use sample data.</p>
+</header>
+
+<section class="band" aria-label="Screens">
+<div class="row" id="phones"></div>
+</section>
+
+<section class="band" aria-label="Printed reports">
+<div class="pdfs">
+  <h2>Printed <span>reports</span></h2>
+  <p class="lede">Real output from the updated code, with sample data. Black and white with a little Terracotta: the church wordmark and the document name run across the top of every page, small labels sit over values in a light Alabaster band, and every page has a footer with the name, the date prepared and the page number. The mileage report no longer has a signature line.</p>
+  <div class="sheets">
+    <figure><img src="pdf/packet-1.png" alt="Expense summary page: title, a band with name, period, date prepared and count, a table of four expenses, subtotals by account and a grand total of $285.04." loading="lazy"><figcaption><b>Packet, summary page.</b></figcaption></figure>
+    <figure><img src="pdf/packet-2.png" alt="Expense packet page: account 5210 Youth Ministry in large type, the expense name, a details band with vendor, date, total, reimbursable, status and purpose, then the receipt photo." loading="lazy"><figcaption><b>Packet, one receipt per page.</b> The account stays the largest thing on the page.</figcaption></figure>
+    <figure><img src="pdf/mileage-1.png" alt="Mileage reimbursement report: name, period and date band, a table of four trips with miles and rate, totals by rate, total miles and total reimbursement of $62.58." loading="lazy"><figcaption><b>Mileage report.</b> No signature line.</figcaption></figure>
+  </div>
+</div>
+</section>
+
+<section class="band" aria-label="Notes">
+<div class="notes">
+  <div>
+    <h2>What changes</h2>
+    <ul>
+      <li><b>Ground and ink:</b> Porcelain pages, Charcoal text, warm near-white cards with Espresso-tinted shadows. The cool grey and the green go away.</li>
+      <li><b>One Terracotta action per screen:</b> Add receipt, Save, Add trip, Sign in, in <code>terracotta-deep</code> (5.2:1). Secondary actions are Charcoal or outlined.</li>
+      <li><b>Type:</b> the bold sans stays: SF Pro Display Heavy for titles and totals, SF Pro Text for everything else (Inter off Apple devices). Roboto Mono appears only in status pills, tab labels and the small card labels.</li>
+      <li><b>Status pills:</b> Not submitted in Alabaster, Submitted in Seafoam, Paid back in Sage. The words always show, not color alone.</li>
+      <li><b>Corners:</b> 12 px on cards, lists and buttons, 8 px on fields and filters, 6 px on status pills. No pill-shaped buttons.</li>
+      <li><b>Tab bar:</b> white, mono labels, active tab in Terracotta dark, as in the brand's app kit.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Mark and icon</h2>
+    <p style="margin:0 0 14px;color:var(--muted)">A receipt slip with a torn, zigzag bottom says what the app is for; the church's shield is stamped where a store's logo would print. It replaces the "R" monogram on the Home Screen and in page headers. The symbol itself is used unaltered, in brand colors. You chose B.</p>
+    <div class="icons">
+      <div class="ic"><svg width="88" height="88" style="border-radius:20px;box-shadow:var(--shadow-md)"><use href="#mark-a"/></svg>A. Terracotta field</div>
+      <div class="ic"><svg width="88" height="88" style="border-radius:20px;box-shadow:var(--shadow-md)"><use href="#mark-b"/></svg>B. Charcoal field (chosen)</div>
+      <div class="ic"><svg width="40" height="40"><use href="#mark-b"/></svg>Header size</div>
+    </div>
+    <div class="sw8">
+      <span style="--c:#302f2e">Charcoal</span><span style="--c:#5f483d">Espresso</span><span style="--c:#945733">Terra deep</span><span style="--c:#93a9a6">Seafoam</span><span style="--c:#ebe0c9">Alabaster</span><span style="--c:#f7f3eb">Porcelain</span>
+    </div>
+  </div>
+  <div>
+    <h2>Unchanged</h2>
+    <ul>
+      <li>Every screen, flow, label and button stays where it is; this is a reskin.</li>
+      <li>44 px touch targets, 16 px inputs (no iPhone zoom), visible focus (now the Terracotta ring).</li>
+      <li>PDF packets keep one receipt per page, US Letter, with the account at the top; the mileage report keeps its trip table and totals.</li>
+      <li>The app keeps its name, Receipts &amp; Mileage.</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<script>
+{
+const ic=(n,c='')=>`<svg class="${c}"><use href="#i-${n}"/></svg>`;
+const sym=(fill,cls='sym')=>cls==='sym'?`<svg class="sym"><use href="#mark-b"/></svg>`:`<svg class="${cls}" fill="${fill}"><use href="#sym"/></svg>`;
+const sb=()=>`<div class="sb"><span>9:41</span><i></i></div>`;
+const tabs=on=>`<nav class="tabs">${[['home','Home'],['receipt','Expenses'],['pie','Spending'],['car','Mileage'],['gear','Settings']].map(([k,l],i)=>`<div class="tab${i===on?' on':''}">${ic(k)}<span>${l}</span></div>`).join('')}</nav>`;
+const pill=s=>({un:'<span class="pill p-un">Not submitted</span>',sub:'<span class="pill p-sub">Submitted</span>',re:'<span class="pill p-re">Paid back</span>'})[s];
+const row=(t,d,a,s,x='')=>`<div class="li"><div class="m"><div class="t">${t}</div><div class="d">${d}</div>${x?`<div class="d" style="font-size:12px">${x}</div>`:''}</div><div class="r"><span class="amt">${a}</span>${pill(s)}</div>${ic('chev','chev')}</div>`;
+
+const login=`<div class="scr si">${sb()}
+ <div class="si-hero">${sym('#be6f42','bigsym')}
+  <div class="eb">Christ Community Church</div>
+  <div class="ttl">Receipts<br>&amp; Mileage</div>
+ </div>
+ <div class="si-form">
+  <div class="fld"><span class="lbl">Email</span><div class="inp">you@example.org</div></div>
+  <div class="fld"><span class="lbl">Password</span><div class="inp focus">••••••••••</div></div>
+  <div class="btn pri xl" style="margin-top:6px">Sign in</div>
+  <p class="note" style="margin:2px 0 0"><span class="lnk">Forgot your password?</span></p>
+ </div></div>`;
+
+const home=`<div class="scr">${sb()}<div class="body">
+ <div class="top">${sym('#be6f42')}<div class="ttl">Receipts &amp; Mileage</div></div>
+ <div class="btn pri xl">${ic('cam')} Add receipt</div>
+ <p class="note">Not a photo? <span class="lnk">Choose a file or from your library</span></p>
+ <div class="btn sec xl" style="margin-top:-4px">${ic('car')} Add mileage</div>
+ <div class="stats">
+  <div class="card stat dark"><div class="eb">Owed to you</div><div class="n">$412.86</div></div>
+  <div class="card stat"><div class="eb">To submit</div><div class="n">6</div></div>
+ </div>
+ <div class="secth"><h2 class="h2">Waiting for review</h2></div>
+ <div class="list"><div class="li"><div class="m"><div class="t">Jewel-Osco</div></div><span class="rev">Review ${ic('chev','chev')}</span></div></div>
+ <div class="secth"><h2 class="h2">Recent</h2><span class="lnk">View all</span></div>
+ <div class="list">${row('Youth retreat snacks','Dec 7, 2026','$86.40','un')}${row('Printer toner','Dec 3, 2026','$129.99','sub')}</div>
+</div>${tabs(0)}</div>`;
+
+const list=`<div class="scr">${sb()}<div class="body" style="gap:14px">
+ <div class="top" style="justify-content:space-between"><div class="top">${sym('#be6f42')}<div class="ttl">Expenses</div></div><div class="btn pri sm">${ic('plus')} Add</div></div>
+ <div class="search"><div class="inp ph">Search name, vendor, notes</div><div class="btn out sm" style="min-height:48px">${ic('filter')}</div></div>
+ <div class="chips"><span class="chip on">Not submitted</span><span class="chip">This month</span><span class="chip">Youth</span></div>
+ <div class="list">
+  ${row('Youth retreat snacks','Dec 7, 2026','$86.40','un','5210 · Youth Ministry')}
+  ${row('Lunch with new members','Dec 5, 2026','$54.12','un','5410 · Hospitality')}
+  ${row('Printer toner','Dec 3, 2026','$129.99','sub','6120 · Office Supplies')}
+  ${row('Advent candles','Nov 28, 2026','$38.75','sub','5110 · Worship')}
+  ${row('Conference parking','Nov 19, 2026','$24.00','re','5810 · Staff Development')}
+  ${row('Coffee for volunteers','Nov 16, 2026','$79.60','re','5410 · Hospitality')}
+ </div>
+</div>${tabs(1)}</div>`;
+
+const review=`<div class="scr">${sb()}<div class="body" style="gap:14px;padding-bottom:24px">
+ <div class="top">${ic('back','chev" style="width:24px;height:24px;color:#302f2e')}<div><div class="eb">Review receipt</div><div class="ttl">Jewel-Osco</div></div></div>
+ <div class="thumb"><div class="paper"><span style="width:60%"></span><span></span><span style="width:80%"></span><span></span><span style="width:40%"></span><span style="width:70%"></span></div></div>
+ <div class="alert"><b>Read by Claude.</b> Check the total and the account, then save.</div>
+ <div class="fld"><span class="lbl">Expense name</span><div class="inp">Youth night pizza</div></div>
+ <div class="g2"><div class="fld"><span class="lbl">Date</span><div class="inp">Dec 8, 2026</div></div><div class="fld"><span class="lbl">Total ($)</span><div class="inp flag">62.18</div><span class="hint">Check this</span></div></div>
+ <div class="fld"><span class="lbl">Account</span><div class="inp" style="justify-content:space-between">5210 · Youth Ministry ${ic('chev','chev')}</div></div>
+ <div class="card sw" style="padding:12px 14px"><span>Reimburse me</span><span class="track"></span></div>
+ <div class="btn pri xl" style="margin-top:2px">Save</div>
+ <div class="btn ghost" style="min-height:36px">Discard</div>
+</div></div>`;
+
+const mileage=`<div class="scr">${sb()}<div class="body" style="gap:14px">
+ <div class="top" style="justify-content:space-between"><div class="top">${sym('#be6f42')}<div class="ttl">Mileage</div></div><div class="btn pri sm">${ic('plus')} Add trip</div></div>
+ <div class="seg"><span class="on">Trips</span><span>Frequent</span><span>Report</span></div>
+ <div class="stats">
+  <div class="card stat dark"><div class="eb">December</div><div class="n">148.6 mi</div></div>
+  <div class="card stat"><div class="eb">At $0.70/mi</div><div class="n">$104.02</div></div>
+ </div>
+ <div class="secth"><h2 class="h2">This month</h2><span class="lnk">Report</span></div>
+ <div class="list trip">
+  ${[['Hospital visit, Advocate Christ','Dec 8 · round trip','24.2 mi'],['Costco run for youth night','Dec 6','11.8 mi'],['Pastors lunch, Naperville','Dec 4 · round trip','36.4 mi'],['Home visit, Lockport','Dec 2','17.0 mi']].map(([t,d,m])=>`<div class="li"><div class="dot">${ic('pin')}</div><div class="m"><div class="t">${t}</div><div class="d">${d}</div></div><span class="amt">${m}</span>${ic('chev','chev')}</div>`).join('')}
+ </div>
+</div>${tabs(3)}</div>`;
+
+const screens=[['Sign in','Charcoal ground, symbol as a graphic device',login],['Home','One Terracotta action; Espresso money card',home],['Expenses','Account under each row; status pills',list],['Review receipt','A field to check is flagged in Sand',review],['Mileage','Same pattern as Home',mileage]];
+document.getElementById('phones').innerHTML=screens.map(([n,c,h])=>`<figure><div class="phone">${h}</div><figcaption><b>${n}.</b> ${c}</figcaption></figure>`).join('');
+}
+</script>
+</body>
+</html>

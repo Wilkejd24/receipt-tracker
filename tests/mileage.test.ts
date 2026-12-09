@@ -130,7 +130,7 @@ describe("exports", () => {
     const totalRow = ws.getRow(trips.length + 2);
     expect(totalRow.getCell(2).value).toBe("TOTAL (rounded once)");
   });
-  it("PDF is Letter, shows the name, rate groups, total and a signature line", async () => {
+  it("PDF is Letter, shows the name, rate groups and total, with no signature line", async () => {
     const trips = m.mileage.queryTrips(U, {}, "asc");
     const pdf = await m.report.buildMileageReport(trips, { ...opts, generatedAt: new Date(2026, 2, 5) });
     const file = path.join(process.env.DATA_DIR!, "m.pdf");
@@ -143,7 +143,7 @@ describe("exports", () => {
     expect(text).toContain("Miles at $0.725 per mile");
     expect(text).toContain("Miles at $0.70 per mile");
     expect(text).toContain("Total reimbursement");
-    expect(text).toContain("Signature - Jane Pastor");
+    expect(text).not.toContain("Signature");
   });
   it("PDF paginates a long trip list", async () => {
     const many = Array.from({ length: 120 }, (_, i) => ({
