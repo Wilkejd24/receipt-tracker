@@ -36,7 +36,6 @@ email + password login and sees only their own receipts and trips.
    - `SESSION_SECRET`: a long random string (32+ characters).
    - `APP_PASSWORD`: the one-time **setup code** you type on the first-run screen to create the first admin login. The app refuses to run on Railway without one.
    - `ANTHROPIC_API_KEY`: so Claude can read receipts (optional; you can type receipts by hand without it).
-   - `COOKIE_SECURE=true`
 4. Under Settings → Networking, generate a domain. Open it on your phone.
 
 ### Docker Compose
@@ -48,7 +47,8 @@ docker compose up -d --build
 ```
 
 Open http://localhost:3000. Data lives in `./data` (database in `app.db`, receipts in `files/`).
-Leave `APP_PASSWORD` empty only on a private network. Put it behind HTTPS (and set `COOKIE_SECURE=true`) if it is reachable from the internet.
+Leave `APP_PASSWORD` empty only on a private network. Put it behind HTTPS if it is reachable from the internet.
+The login cookie is Secure in production, so over plain HTTP (no HTTPS) set `COOKIE_SECURE=false` in `.env`, or sign-in won't stick.
 
 ## Install on your iPhone
 
@@ -66,7 +66,7 @@ app on the phone.
 |---|---|
 | `SESSION_SECRET` | 32+ character random string that signs the login cookie (required). |
 | `APP_PASSWORD` | Setup code for the first-run screen (plain text or a bcrypt hash). Required on Railway. After setup, people sign in with their own email + password. |
-| `COOKIE_SECURE` | `true` when served over HTTPS. |
+| `COOKIE_SECURE` | Defaults to on in production (Secure cookie). Set `false` for plain-HTTP Docker Compose. |
 | `DATA_DIR` | Data folder (`/data` in Docker). On Railway the attached volume's path is used automatically. |
 | `ANTHROPIC_API_KEY` | Lets Claude read receipts and suggest accounts. |
 | `NOMINATIM_URL`, `OSRM_URL`, `GEO_COUNTRIES` | Optional. Mileage address search and routing use OpenStreetMap's free public services by default. Point these at your own servers if you want, and set `GEO_COUNTRIES` (default `us`) to limit address search. |
