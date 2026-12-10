@@ -1,0 +1,152 @@
+# Build order is table order. Source findings are named in each description and in notes.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Broken code can't reach the live app"
+description = "A GitHub Actions check runs install, tests, typecheck, lint and a clean migration-generate on every pull request and push, and Railway waits for it before deploying. The owner turns on Railway's Wait for CI setting."
+verify = "A pull request with a deliberately failing test shows a red check and does not deploy; `npm run db:generate` produces no new migration on a clean tree."
+covers = ["CAP-1"]
+invariants = ["INV-1"]
+after = []
+hitl = true
+risk = "medium"
+notes = ["Sources: PR-2, PR-3 (regenerate the 0010 snapshot, then drop the AGENTS.md pitfall)."]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Backups leave the server on a schedule"
+description = "A weekly backup of the database and receipt files is sent off the server automatically, and the owner restores one once to prove it works. The owner chooses the destination and turns on Railway volume backups if offered."
+verify = "With the schedule running, a backup arrives at the chosen destination within a week with no button pressed, and restoring it into a fresh data folder shows the same receipts."
+covers = ["CAP-2"]
+invariants = ["INV-2"]
+after = []
+hitl = true
+risk = "medium"
+unknown = "Where should automatic backups go: a weekly email to you, or a cloud storage account you control?"
+notes = ["Sources: PR-4; also covers the never-rehearsed restore from the readiness review."]
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "The owner hears when the app is down or the disk is filling"
+description = "Railway checks /api/health, an outside monitor emails the owner when it fails, and admins see free space in Settings with a warning below 20%. The owner sets up the monitor account."
+verify = "Stopping the app produces an email within minutes; a data folder over 80% full shows the warning in Settings."
+covers = ["CAP-3"]
+after = []
+hitl = true
+risk = "low"
+notes = ["Sources: PR-5, PR-6."]
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Browsers enforce the app's protections"
+description = "Responses carry security headers (no framing, referrer policy, HSTS, a report-only CSP), the session cookie is Secure by default in production, and marking expenses submitted moves from a GET link to a POST."
+verify = "Response headers show the protections; a page on another site cannot frame the app; opening /api/export/packet?submit=1 from a link no longer marks anything submitted; Create PDF still marks them."
+covers = ["CAP-4"]
+invariants = ["INV-3"]
+after = []
+hitl = true
+risk = "medium"
+notes = ["Sources: SEC-3, SEC-5, SEC-7. The owner confirms COOKIE_SECURE and APP_PASSWORD in Railway."]
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Abuse limits hold and leave a trail"
+description = "Login, setup, reset and invite reserve an attempt as they check it, the Shortcut upload limit is per caller with a high overall ceiling, and failed sign-ins, recovery attempts, role changes and backup downloads each write one log line. A forged-address request against the live app confirms Railway passes the real client address."
+verify = "Parallel bursts can't exceed any per-key limit; 20 junk upload keys from one caller no longer block other staff; each listed event appears in Railway logs; the live forged-header check is recorded."
+covers = ["CAP-4"]
+invariants = ["INV-3"]
+after = []
+hitl = true
+risk = "medium"
+notes = ["Sources: SEC-4, SEC-8, and both deferred-work items from the SEC-1 build."]
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Receipts waiting for review show everywhere"
+description = "Unsaved receipts appear at the top of Expenses as well as Home, with date, total and a thumbnail, and say when they will be hidden."
+verify = "Upload without saving: the draft appears on Home and Expenses with its details; a 26-day-old draft says it will be hidden in 4 days."
+covers = ["CAP-5"]
+invariants = ["INV-2", "INV-4"]
+after = []
+hitl = false
+risk = "low"
+notes = ["Sources: UX-4, ST-1 (UX audit slice S4)."]
+refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "A new admin is guided through setup"
+description = "Admins see a Finish setting up card on Home (import the chart, set the mileage rate, invite people, make the first backup) that ticks itself off from real data and hides at 4 of 4."
+verify = "A fresh install shows 4 items; each ticks after its action; the card disappears when all are done; non-admins never see it."
+covers = ["CAP-5"]
+invariants = ["INV-2"]
+after = [6]
+hitl = false
+risk = "low"
+notes = ["Sources: UX-3 (UX audit slice S3). After 6 because both change Home."]
+refine = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "Home leads with what card users need"
+description = "Home's main tile is Not yet submitted (count and total), and Awaiting reimbursement appears only when the person has reimbursable expenses."
+verify = "With only church-card receipts Home shows one tile with the unsubmitted total; after a reimbursable receipt is saved the second tile appears."
+covers = ["CAP-5"]
+invariants = ["INV-4"]
+after = [7]
+hitl = false
+risk = "low"
+notes = ["Sources: UX-2 (UX audit slice S2). Keeps not reimbursable as the default (Q1)."]
+refine = true
+
+[[entry]]
+id = 9
+type = "story"
+title = "Expense rows read cleanly"
+description = "Expense rows show dates like Mileage does (Dec 10), and new receipts are named after the vendor without repeating the amount."
+verify = "A new receipt's row reads Starbucks · Dec 10 · $14.27."
+covers = ["CAP-5"]
+after = []
+hitl = false
+risk = "low"
+notes = ["Sources: VC-1, VC-2 (UX audit slice S5)."]
+refine = true
+
+[[entry]]
+id = 10
+type = "story"
+title = "Adding a trip with location off is tidy"
+description = "With location turned off, the trip sheet keeps From and To at the top and shows a one-line hint below them."
+verify = "With location denied, From and To are the first fields on the sheet."
+covers = ["CAP-5"]
+after = []
+hitl = false
+risk = "low"
+notes = ["Sources: ST-2 (UX audit slice S7)."]
+refine = true
+
+[[entry]]
+id = 11
+type = "story"
+title = "Small screens and controls are polished"
+description = "The organization name defaults to Christ Community Church, the chart import uses a styled button, nothing is clipped at 390px, nav labels are at least 12px, the rate notice links admins to Settings, a sole admin can't demote themselves, Home opens the file picker directly, and period chips wrap."
+verify = "Screenshots at 390px show no clipped text, and every changed control works."
+covers = ["CAP-5"]
+after = [8]
+hitl = false
+risk = "low"
+notes = ["Sources: RC-2, VC-3, VC-4, AX-1, UX-6, UX-7, UX-5, RC-1 (UX audit slice S6). After 8 because both change Home."]
+refine = true

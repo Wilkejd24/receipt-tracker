@@ -1,0 +1,55 @@
+name: CI
+
+# Railway's "Wait for CI" holds a deploy of main until this check passes.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Superseded pull request runs are cancelled. Each commit on main gets its own group,
+# so none of them is cancelled and each keeps its own result for Railway.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Tests shell out to pdftoppm, pdftotext and pdfinfo.
+      - name: Install poppler-utils
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+
+      - run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      # A migration generated here would ship with the next schema change and could stop the app on startup.
+      # stdin is closed and the step is time-limited, so a rename prompt from drizzle-kit fails fast instead of hanging.
+      - name: Migrations match the schema
+        timeout-minutes: 3
+        run: |
+          npm run db:generate < /dev/null
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            git status --porcelain drizzle
+            echo "::error::npm run db:generate produced changes. Commit the generated migration (additive only) or fix the drizzle/meta snapshots."
+            exit 1
+          fi
