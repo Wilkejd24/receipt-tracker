@@ -46,5 +46,18 @@
     "tailwindcss": "^3.4.19",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "postcss": "$postcss",
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1",
+      "archiver": "^7.0.1"
+    },
+    "archiver-utils": {
+      "glob": "^15.0.3"
+    },
+    "readdir-glob@3": "^4.0.0",
+    "standardwebhooks": "^1.4.2"
   }
 }

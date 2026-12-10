@@ -97,6 +97,11 @@ describe("filters", () => {
     expect(f).toMatchObject({ from: "2026-11-01", to: "2026-11-30", status: "submitted", reimbursable: false, minCents: 1000, maxCents: 100050, q: "foo" });
     expect(parseFilter(filterToParams(f))).toEqual(f);
     expect(parseFilter(new URLSearchParams("status=bogus&from=11/1/2026"))).toEqual({});
+    const n = parseFilter(new URLSearchParams("noaccount=1"));
+    expect(n).toEqual({ noAccount: true });
+    expect(parseFilter(filterToParams(n))).toEqual(n);
+    expect(parseFilter(new URLSearchParams("noaccount=0"))).toEqual({});
+    expect(describeFilter(n)).toBe("no account");
   });
   it("describes in plain English", () => {
     expect(describeFilter({})).toBe("All expenses");
@@ -123,6 +128,21 @@ describe("filters", () => {
     expect(ids("vendor=jewel")).toEqual(["Jewel-Osco"]);
     expect(ids("q=welcome visitor")).toEqual(["Starbucks"]);
     expect(ids("q=100%")).toEqual([]); // % is literal, not a wildcard
+  });
+  it("filters to expenses with no account", () => {
+    expect(ids("noaccount=1")).toEqual([]);
+    const id = m.expenses.createDraft(U);
+    const r = m.expenses.saveExpense(U, id, {
+      name: "Office Depot", vendor: "Office Depot", date: "2026-11-20", total: "9.99", paymentMethod: null, purpose: "",
+      reimbursable: true, status: "unsubmitted", allocations: [], suggestedAccountId: null,
+    });
+    expect(r.ok).toBe(true);
+    try {
+      expect(ids("noaccount=1")).toEqual(["Office Depot"]);
+      expect(ids("noaccount=1&status=submitted")).toEqual([]);
+    } finally {
+      m.expenses.deleteExpense(U, id);
+    }
   });
   it("never returns unsaved drafts", () => {
     const d = m.expenses.createDraft(U);

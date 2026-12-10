@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/db";
 import { needsSetup, setupFirstAdmin } from "@/lib/auth";
 import { checkPassword } from "@/lib/password";
-import { isLimited, recordFailure } from "@/lib/ratelimit";
+import { clientIp, isLimited, recordFailure } from "@/lib/ratelimit";
 import { createSessionToken, sessionCookie } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: NextRequest) {
   if (!needsSetup()) return NextResponse.json({ error: "Setup is already done. Sign in instead." }, { status: 409 });
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const ip = clientIp(req.headers);
   const db = getDb();
   if (isLimited(db, `setup:${ip}`)) return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
 

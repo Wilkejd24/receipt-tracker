@@ -16,6 +16,8 @@ export interface ExpenseFilter {
   maxCents?: number;
   paymentMethod?: string;
   q?: string;
+  /** Only expenses with no account picked (their packet page reads "No account"). */
+  noAccount?: boolean;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -50,6 +52,7 @@ export function parseFilter(p: URLSearchParams | Record<string, string | string[
   if (pm) f.paymentMethod = pm;
   const q = get("q");
   if (q) f.q = q;
+  if (get("noaccount") === "1") f.noAccount = true;
   return f;
 }
 
@@ -66,6 +69,7 @@ export function filterToParams(f: ExpenseFilter): URLSearchParams {
   if (f.maxCents !== undefined) p.set("max", (f.maxCents / 100).toFixed(2));
   if (f.paymentMethod) p.set("pm", f.paymentMethod);
   if (f.q) p.set("q", f.q);
+  if (f.noAccount) p.set("noaccount", "1");
   return p;
 }
 
@@ -97,6 +101,9 @@ export function buildWhere(userId: string, f: ExpenseFilter): SQL {
         and a.number = (select number from accounts where id = ${f.accountId} and user_id = ${userId})
     )`);
   }
+  if (f.noAccount) {
+    c.push(sql`not exists (select 1 from expense_allocations ea where ea.expense_id = ${expenses.id} and ea.account_id is not null)`);
+  }
   if (f.q) {
     // every word must appear in at least one of these fields
     for (const w of f.q.split(/\s+/).filter(Boolean)) {
@@ -125,6 +132,7 @@ export function describeFilter(f: ExpenseFilter, accountLabel?: string): string 
   if (f.maxCents !== undefined) parts.push(`at most $${(f.maxCents / 100).toFixed(2)}`);
   if (f.paymentMethod) parts.push(`paid by ${f.paymentMethod}`);
   if (f.q) parts.push(`matching “${f.q}”`);
+  if (f.noAccount) parts.push("no account");
   return parts.length ? parts.join("; ") : "All expenses";
 }
 

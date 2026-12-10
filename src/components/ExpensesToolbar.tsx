@@ -7,12 +7,12 @@ import { datePreset } from "@/lib/date-presets";
 interface Acct { id: string; number: string; name: string; groupName: string | null; archivedAt: string | null }
 interface Saved { id: string; name: string; query: string }
 
-const FIELDS = ["q", "from", "to", "account", "vendor", "status", "reimbursable", "min", "max", "pm"] as const;
+const FIELDS = ["q", "from", "to", "account", "vendor", "status", "reimbursable", "min", "max", "pm", "noaccount"] as const;
 type Field = (typeof FIELDS)[number];
 
 const input = "field";
 
-export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { count: number; totalLabel: string; unsubmitted: { count: number; totalLabel: string } }) {
+export default function ExpensesToolbar({ count, totalLabel, unsubmitted, noAccount }: { count: number; totalLabel: string; unsubmitted: { count: number; totalLabel: string }; noAccount: { list: number; unsubmitted: number } }) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
@@ -79,6 +79,13 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
   const chosen = scope === "unsubmitted" ? unsubmitted : { count, totalLabel };
   const chosenLabel = `${chosen.count} expense${chosen.count === 1 ? "" : "s"} · ${chosen.totalLabel}`;
   const leftOut = scope === "unsubmitted" ? count - unsubmitted.count : 0;
+  const missing = scope === "unsubmitted" ? noAccount.unsubmitted : noAccount.list;
+  const missingHref = () => {
+    const p = new URLSearchParams(queryString);
+    p.set("noaccount", "1");
+    if (scope === "unsubmitted") p.set("status", "unsubmitted");
+    return `${path}?${p}`;
+  };
   const exportUrl = (kind: "packet" | "csv" | "xlsx") => {
     const p = new URLSearchParams(queryString);
     if (scope === "unsubmitted") p.set("status", "unsubmitted");
@@ -218,6 +225,12 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted }: { co
               <option value="date_asc">Order by date</option><option value="account">Group by account</option>
             </select>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={markSubmitted} onChange={(e) => setMarkSubmitted(e.target.checked)} />Mark these as submitted</label>
+            {missing > 0 && (
+              <p role="status" className="alert alert-warn">
+                {missing} expense{missing === 1 ? " has" : "s have"} no account; {missing === 1 ? "its page" : "their pages"} will say “No account”.{" "}
+                {!current.noaccount && <a href={missingHref()} onClick={(e) => { e.preventDefault(); setExportOpen(false); router.push(missingHref()); }} className="font-semibold underline">Show {missing === 1 ? "it" : "them"}</a>}
+              </p>
+            )}
             <button onClick={() => download("packet")} disabled={chosen.count === 0} className="btn btn-primary w-full">Create PDF ({chosenLabel})</button>
             {mail.available && (mail.to ? (
               <>

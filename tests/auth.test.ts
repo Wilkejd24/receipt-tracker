@@ -5,7 +5,10 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import bcrypt from "bcryptjs";
 import * as schema from "@/db/schema";
 import { checkPassword } from "@/lib/password";
-import { clearFailures, isLimited, MAX_ATTEMPTS, recordFailure, WINDOW_MS } from "@/lib/ratelimit";
+import {
+  clearFailures, clearRecoverFailures, clientIp, isLimited, isRecoverLimited, MAX_ATTEMPTS,
+  RECOVER_GLOBAL_MAX, recordFailure, recordRecoverFailure, takeRecoverAttempt, WINDOW_MS,
+} from "@/lib/ratelimit";
 import { createSessionToken, verifySessionToken } from "@/lib/session";
 
 beforeAll(() => {
@@ -52,5 +55,52 @@ describe("login rate limit", () => {
     expect(isLimited(db, "1.2.3.4", now + WINDOW_MS + 1)).toBe(false);
     clearFailures(db, "1.2.3.4");
     expect(isLimited(db, "1.2.3.4", now)).toBe(false);
+  });
+});
+
+describe("client address for rate limiting", () => {
+  const ipOf = (xff?: string) => clientIp(new Headers(xff === undefined ? {} : { "x-forwarded-for": xff }));
+  it("uses the right-most (proxy-added) X-Forwarded-For value", () => {
+    expect(ipOf("203.0.113.7")).toBe("203.0.113.7");
+    expect(ipOf("1.1.1.1, 203.0.113.7")).toBe("203.0.113.7");
+    expect(ipOf("9.9.9.9, 8.8.8.8 , 203.0.113.7")).toBe("203.0.113.7");
+  });
+  it("ignores forged leading values and empty parts", () => {
+    expect(ipOf("forged-1, 203.0.113.7")).toBe(ipOf("forged-2, 203.0.113.7"));
+    expect(ipOf("203.0.113.7, ")).toBe("203.0.113.7");
+  });
+  it("falls back to 'local' with no header", () => {
+    expect(ipOf()).toBe("local");
+    expect(ipOf(" , ")).toBe("local");
+  });
+});
+
+describe("owner recovery limit", () => {
+  it("refuses everyone once failures across all addresses reach the ceiling", () => {
+    const db = memDb();
+    const now = 1_000_000_000;
+    // Each failure from a different address: the per-address limit never fires, the ceiling does.
+    for (let i = 0; i < RECOVER_GLOBAL_MAX; i++) {
+      expect(isRecoverLimited(db, `10.0.0.${i}`, now)).toBe(false);
+      recordRecoverFailure(db, `10.0.0.${i}`, now);
+    }
+    expect(isRecoverLimited(db, "10.0.0.250", now)).toBe(true);
+    expect(isRecoverLimited(db, "10.0.0.250", now + WINDOW_MS + 1)).toBe(false);
+  });
+  it("still limits one address on its own, and a success clears both", () => {
+    const db = memDb();
+    const now = 1_000_000_000;
+    for (let i = 0; i < MAX_ATTEMPTS; i++) recordRecoverFailure(db, "1.2.3.4", now);
+    expect(isRecoverLimited(db, "1.2.3.4", now)).toBe(true);
+    expect(isRecoverLimited(db, "5.6.7.8", now)).toBe(false);
+    clearRecoverFailures(db, "1.2.3.4");
+    expect(isRecoverLimited(db, "1.2.3.4", now)).toBe(false);
+  });
+  it("reserves an attempt as it checks, so a burst can't pass the ceiling", () => {
+    const db = memDb();
+    const now = 1_000_000_000;
+    // A burst of parallel requests all reach the check before any code is compared.
+    const allowed = Array.from({ length: 50 }, (_, i) => takeRecoverAttempt(db, `10.1.0.${i}`, now)).filter(Boolean);
+    expect(allowed.length).toBe(RECOVER_GLOBAL_MAX);
   });
 });
