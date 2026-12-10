@@ -60,28 +60,28 @@ refine = true
 id = 5
 type = "story"
 title = "Abuse limits hold and leave a trail"
-description = "Login, setup, reset and invite reserve an attempt as they check it, the Shortcut upload limit is per caller with a high overall ceiling, and failed sign-ins, recovery attempts, role changes and backup downloads each write one log line. A forged-address request against the live app confirms Railway passes the real client address."
-verify = "Parallel bursts can't exceed any per-key limit; 20 junk upload keys from one caller no longer block other staff; each listed event appears in Railway logs; the live forged-header check is recorded."
+description = "Login, setup, reset and invite reserve an attempt as they check it, the Shortcut upload limit is per caller with a high overall ceiling, and failed sign-ins, recovery attempts, role changes and backup downloads each write one log line."
+verify = "Parallel bursts can't exceed any per-key limit; 20 junk upload keys from one caller no longer block other staff; each listed event appears in Railway logs."
 covers = ["CAP-4"]
 invariants = ["INV-3"]
 after = []
 hitl = true
 risk = "medium"
-notes = ["Sources: SEC-4, SEC-8, and both deferred-work items from the SEC-1 build."]
+notes = ["Sources: SEC-4, SEC-8, and the deferred parallel-burst item from the SEC-1 build. The live forged-header check was done on 2026-12-10 (security review, Open questions 1)."]
 refine = true
 
 [[entry]]
 id = 6
 type = "story"
-title = "Receipts waiting for review show everywhere"
-description = "Unsaved receipts appear at the top of Expenses as well as Home, with date, total and a thumbnail, and say when they will be hidden."
-verify = "Upload without saving: the draft appears on Home and Expenses with its details; a 26-day-old draft says it will be hidden in 4 days."
+title = "Staff see a tidier, clearer app"
+description = "All UX audit fixes ship together: waiting receipts show on Expenses, a setup checklist guides new admins, Home leads with Not yet submitted, rows read cleanly, the trip sheet stays tidy with location off, and the polish bundle is applied. Build in that order, because three of the parts change Home."
+verify = "Each part's check passes at 390px: a draft shows on Home and Expenses with date, total and thumbnail; a fresh install's 4-item checklist ticks off and hides; Home with only card receipts shows one tile; a row reads Starbucks · Dec 10 · $14.27; with location denied From and To come first; no clipped text and every changed control works."
 covers = ["CAP-5"]
 invariants = ["INV-2", "INV-4"]
 after = []
 hitl = false
 risk = "low"
-notes = ["Sources: UX-4, ST-1 (UX audit slice S4)."]
+notes = ["Sources, in build order: UX-4, ST-1 (S4); UX-3 (S3); UX-2 (S2); VC-1, VC-2 (S5); ST-2 (S7); RC-2, VC-3, VC-4, AX-1, UX-6, UX-7, UX-5, RC-1 (S6).", "Owner asked on 2026-12-10 to run all UX changes as one."]
 refine = true
 
 [[entry]]

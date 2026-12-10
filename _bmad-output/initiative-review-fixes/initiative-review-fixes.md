@@ -30,7 +30,7 @@ Christ Community Church staff keep logging card receipts without interruption, a
 | CAP-2 | Data recovery: backups leave the server on a schedule without anyone remembering (PR-4) | 2 | — |
 | CAP-3 | Operational visibility: the owner hears about downtime and a filling disk (PR-5, PR-6) | 3 | — |
 | CAP-4 | Security hardening: browser protections, abuse limits and a security log (SEC-3..SEC-8, deferred SEC-1 items) | 4, 5 | — |
-| CAP-5 | Everyday usability: drafts, setup, Home, dates and polish (UX S2..S7) | 6–11 | — |
+| CAP-5 | Everyday usability: drafts, setup, Home, dates and polish (UX S2..S7) | 6 | — |
 
 ## Invariants
 
@@ -68,5 +68,7 @@ Christ Community Church staff keep logging card receipts without interruption, a
 - Decision (2026-12-10): the owner approved the 11-story list and its order as drafted.
 - Decision (2026-12-10): order is data and deploy safety, then security, then UX, as the owner asked.
 - Decision (2026-12-10): small findings that share code are merged into one story each (for example, SEC-3, SEC-5 and SEC-7 into story 4; UX-5, UX-6, UX-7, VC-3, VC-4, AX-1, RC-1 and RC-2 into the S6 polish bundle).
+- Decision (2026-12-10): the owner asked to build all UX changes as one story. Story 6 now covers UX slices S2–S7, built in the order S4, S3, S2, S5, S7, S6.
+- Dropped: stories 7, 8, 9, 10 and 11 were merged into story 6 on 2026-12-10, at the owner's request.
 - Open question: Where should automatic backups go: a weekly email to the owner, or a cloud storage account the owner controls? Owner: Justin. Blocks story 2.
 - Assumption: Railway deploys from `main` and offers a "Wait for CI" setting and volume backups (from memory in the readiness review; to verify in stories 1–2).
