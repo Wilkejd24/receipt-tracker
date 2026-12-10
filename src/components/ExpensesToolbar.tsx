@@ -86,12 +86,12 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted, noAcco
     if (scope === "unsubmitted") p.set("status", "unsubmitted");
     return `${path}?${p}`;
   };
-  const exportUrl = (kind: "packet" | "csv" | "xlsx") => {
+  const exportUrl = (kind: "packet" | "csv" | "xlsx", forEmail = false) => {
     const p = new URLSearchParams(queryString);
     if (scope === "unsubmitted") p.set("status", "unsubmitted");
     p.set("sort", groupBy);
     if (kind === "packet" && !summary) p.set("summary", "0");
-    if (kind === "packet" && markSubmitted) p.set("submit", "1");
+    if (kind === "packet" && markSubmitted && forEmail) p.set("submit", "1");
     return `/api/export/${kind}?${p}`;
   };
   async function bulk(status: "submitted" | "reimbursed") {
@@ -114,14 +114,28 @@ export default function ExpensesToolbar({ count, totalLabel, unsubmitted, noAcco
       a.href = url; a.download = "";
       document.body.appendChild(a); a.click(); a.remove();
     }
-    // The server marks them as submitted while making the PDF; just refresh this list afterward. (No pop-up here:
+    // The PDF is already open; now mark the unsubmitted expenses through a POST. (No pop-up here:
     // Safari holds back the new tab while a dialog is open in this one, which made the photos appear late.)
-    if (kind === "packet" && markSubmitted) setTimeout(() => { setMarkSubmitted(false); setMsg("Marked the unsubmitted expenses as submitted."); router.refresh(); }, 2500);
+    // Wait before marking: the PDF request filters on "unsubmitted", so it has to read the list first.
+    if (kind === "packet" && markSubmitted) setTimeout(() => void markSubmittedAfterPdf(), 2500);
+  }
+
+  async function markSubmittedAfterPdf() {
+    const p = new URLSearchParams(exportUrl("packet").split("?")[1] ?? "");
+    p.delete("submit");
+    try {
+      const res = await fetch("/api/export/mark-submitted", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: p.toString() }) });
+      const d = await res.json().catch(() => ({}));
+      setMsg(res.ok ? "Marked the unsubmitted expenses as submitted." : `The PDF opened, but marking them submitted failed: ${d.error ?? "try again"}`);
+      if (res.ok) { setMarkSubmitted(false); router.refresh(); }
+    } catch {
+      setMsg("The PDF opened, but marking them submitted failed. Check your connection and try again.");
+    }
   }
 
   async function emailPacket() {
     setSending(true); setMsg("");
-    const res = await fetch("/api/export/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: exportUrl("packet").split("?")[1] ?? "" }) });
+    const res = await fetch("/api/export/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: exportUrl("packet", true).split("?")[1] ?? "" }) });
     const d = await res.json().catch(() => ({}));
     setSending(false);
     if (!res.ok) { setMsg(d.error ?? "Couldn’t send the email."); return; }

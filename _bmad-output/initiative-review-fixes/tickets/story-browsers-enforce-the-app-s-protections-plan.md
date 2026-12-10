@@ -3,14 +3,14 @@ title: 'Browsers enforce the app''s protections'
 type: feature
 ticket: '4'
 created: '2026-12-10'
-status: draft
-baseline_revision: ''
+status: built
+baseline_revision: 'dd6b4b48ea5afa6fe002b9398f4d7ed5dcdd89df'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context: []
 ---
@@ -59,13 +59,13 @@ context: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `next.config.mjs` -- add the four headers for `/:path*` (HSTS `max-age=15552000`; CSP report-only: `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`) -- SEC-3
-- [ ] `src/lib/session.ts` -- export `cookieSecure(env)`: `COOKIE_SECURE` of `"true"`/`"false"` wins, else `NODE_ENV === "production"`; use in `sessionCookie` -- SEC-7
-- [ ] `src/app/api/export/[kind]/route.ts` -- stop honoring `submit`; fix comment -- SEC-5
-- [ ] `src/app/api/export/mark-submitted/route.ts` -- new POST `{query}` → `queryExpenses(userId, parseFilter)` → `recordExport(userId, "packet", description, ids, true)`; returns `{updated}` -- SEC-5
-- [ ] `src/components/ExpensesToolbar.tsx` -- in `download("packet")` with Mark submitted, after opening the PDF, POST the query without `submit`, then refresh and show the message; keep `submit=1` for the email request -- SEC-5
-- [ ] `tests/security.test.ts` -- test `cookieSecure` rows, the headers in the config (`await nextConfig.headers()`), and that the mark-submitted route marks only unsubmitted rows for the caller
-- [ ] `.env.example`, `README.md` -- `COOKIE_SECURE` defaults to on in production; set `false` for plain-HTTP Docker Compose
+- [x] `next.config.mjs` -- add the four headers for `/:path*` (HSTS `max-age=15552000`; CSP report-only: `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`) -- SEC-3
+- [x] `src/lib/session.ts` -- export `cookieSecure(env)`: `COOKIE_SECURE` of `"true"`/`"false"` wins, else `NODE_ENV === "production"`; use in `sessionCookie` -- SEC-7
+- [x] `src/app/api/export/[kind]/route.ts` -- stop honoring `submit`; fix comment -- SEC-5
+- [x] `src/app/api/export/mark-submitted/route.ts` -- new POST `{query}` → `queryExpenses(userId, parseFilter)` → `recordExport(userId, "packet", description, ids, true)`; returns `{updated}` -- SEC-5
+- [x] `src/components/ExpensesToolbar.tsx` -- in `download("packet")` with Mark submitted, after opening the PDF, POST the query without `submit`, then refresh and show the message; keep `submit=1` for the email request -- SEC-5
+- [x] `tests/security.test.ts` -- test `cookieSecure` rows, the headers in the config (`await nextConfig.headers()`), and that the mark-submitted route marks only unsubmitted rows for the caller
+- [x] `.env.example`, `README.md` -- `COOKIE_SECURE` defaults to on in production; set `false` for plain-HTTP Docker Compose
 
 **Acceptance Criteria:**
 - CAP-4: WHEN any page is requested, the response shall carry the four headers above.
@@ -80,11 +80,18 @@ context: []
 
 ## Review Triage Log
 
+- medium/patched: PDF GET and mark POST fired together, so POST could win and the PDF's `status=unsubmitted` query would 400 — the POST now waits 2.5s (`ExpensesToolbar.tsx`).
+- low/patched: README Compose section didn't mention the Secure-by-default cookie for plain-HTTP users — one line added.
+- low/rejected: the POST adds a second `export_batches` row — nothing reads that table; a fix needs a new helper.
+- false: empty `query` marks every unsubmitted expense — the client sends the same filter the PDF uses, so both cover the same list, as the spec says.
+- low/rejected: tests mock `@/lib/api` — the live signed-out 401 was checked against a running build.
+
 ## Design Notes
 
 - HSTS is ignored over plain HTTP, so sending it everywhere is harmless for Docker Compose users.
 - `frame-ancestors` is ignored in a report-only CSP, so `X-Frame-Options: DENY` is what blocks framing today; it stays after the CSP is enforced.
 - Default-on cookie applies only when `COOKIE_SECURE` is unset. `.env.example` already says `false`, so Compose users who copied it keep working; Railway (unset) becomes Secure.
+- The mark request waits 2.5s after the PDF opens, so the PDF's own `status=unsubmitted` query has read the list first (found in review).
 - The PDF opens before the mark request so Safari's popup rule (window opened synchronously) still holds. If the POST fails, the PDF is still open and the message says marking failed.
 
 ## Verification
