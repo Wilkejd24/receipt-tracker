@@ -26,7 +26,7 @@ sources:
 
 ## Executive scorecard
 
-**Verdict:** a well-crafted, plain-spoken phone app. Its brand application is the strongest part, and every task completes. The real risk is a quiet one. It is easy to produce a reimbursement packet that is wrong: no account and "Reimbursable: No". Nothing in the flow stops or warns the person.
+**Verdict:** a well-crafted, plain-spoken phone app. Its brand application is the strongest part, and every task completes. The real risk is a quiet one. It is easy to hand in a packet with expenses that have no account. Nothing in the flow stops or warns the person.
 
 | Dimension | Score |
 |---|---|
@@ -35,13 +35,13 @@ sources:
 | State and edge coverage | **Adequate** |
 | Accessibility and keyboard | **Adequate** |
 | Responsive and consistency | **Adequate** |
-| Overall | **Adequate, with two High fixes** |
+| Overall | **Adequate, with one High fix** |
 
 **Top three user blockers**
 
 1. **No account guard** (UX-1): a receipt saves and prints with no account. The packet page is headed "No account" ([packet page](imports/packet-page-2.png)).
-2. **Reimbursable is off by default** (UX-2): a new receipt prints "Reimbursable: No" and doesn't count toward "Awaiting reimbursement" unless someone ticks the box ([home](imports/61-desktop-home.png)).
-3. **No setup path for a new admin** (UX-3): after first-run setup, nothing tells the admin to import the chart of accounts or set a mileage rate. They find out from empty states partway through a task.
+2. **No setup path for a new admin** (UX-3): after first-run setup, nothing tells the admin to import the chart of accounts or set a mileage rate. They find out from empty states partway through a task.
+3. **Unsaved receipts hidden on Expenses** (UX-4): a receipt waiting for review shows only on Home, while the Expenses tab says "No expenses yet".
 
 **First slice to build:** S1, the account guard on save and export.
 
@@ -65,7 +65,7 @@ sources:
 | ID | Severity | Finding | Evidence |
 |---|---|---|---|
 | **UX-1 — No account guard** | High | The review form lets you save with no account. Without a chart it says "No accounts yet" with a link to import one, but Save still works. The packet then prints a page headed "No account", and nothing warns before export. | [review](imports/26-review-filled.png), [packet](imports/packet-page-2.png), `src/components/ExpenseForm.tsx` |
-| **UX-2 — Reimbursable default off** | High | New receipts default to not reimbursable (commit `88ee93d`, intentional). In an app built for reimbursement, the "Awaiting reimbursement" tile shows $0.00 next to an unsubmitted $14.27 receipt, and the packet prints "Reimbursable: No". The checkbox sits mid-form with no explanation. | [home](imports/61-desktop-home.png), [review](imports/26-review-filled.png) |
+| **UX-2 — Home leads with reimbursement** | Low | Most expenses go on church credit cards, so "not reimbursable" is the right default (confirmed; commit `88ee93d`). But Home's first and darkest tile is "Awaiting reimbursement", which will usually read $0.00. The number card users care about, "Not yet submitted", comes second. | [home](imports/61-desktop-home.png), `src/app/(app)/page.tsx` |
 | **UX-3 — No admin setup path** | Medium | The tour covers using the app, not setting it up. A new admin's first receipt hits "No accounts yet", and their first trip hits "No mileage rate is set yet". | [home after tour](imports/21-home-after-tour.png), [trip list](imports/51-mileage-one-trip.png) |
 | **UX-4 — Drafts hidden on Expenses** | Medium | An uploaded receipt that hasn't been saved appears only on Home ("Waiting for review"). The Expenses tab says "0 expenses · No expenses yet" at the same moment. | [home waiting](imports/43-home-waiting.png), `src/lib/expenses.ts:211` |
 | **UX-5 — Two steps to pick a file** | Low | On Home, "Choose a file or from your library" opens the Add page, which asks for the file again. | `src/app/(app)/page.tsx`, `src/components/AddReceiptButtons.tsx` |
@@ -125,7 +125,7 @@ Each slice is sized for one `bmad-build` run, highest impact first.
 | Slice | Severity | Target surfaces / files | Fix | Verification check |
 |---|---|---|---|---|
 | **S1 — Account guard** | High | `ExpenseForm.tsx`, `ExpensesToolbar.tsx`, packet export | When saving with no account, show an inline amber note ("No account yet; the packet will say 'No account'") with Save still allowed. Before Create PDF, show "N expenses have no account" with a link to filter them. | Save a receipt with no account and see the note. Make a report and see the count. The test suite stays green. |
-| **S2 — Reimbursable default** | High | `ExpenseForm.tsx`, `src/lib/expenses.ts`, settings | **Blocked on Q1.** Proposed: remember each person's last choice, and move the toggle next to Total with a one-line hint. | A new receipt follows the person's last choice, and the Home tile updates. |
+| **S2 — Home tiles for card users** | Low | `src/app/(app)/page.tsx` | Lead with "Not yet submitted" (count and total) as the main tile. Show "Awaiting reimbursement" only when that person has reimbursable expenses. Keep "not reimbursable" as the default. | With only church-card receipts, Home shows one tile with the unsubmitted total; after a reimbursable receipt is saved, the second tile appears. |
 | **S3 — Admin setup checklist** | Medium | `src/app/(app)/page.tsx`, new component | For admins, show a "Finish setting up" card on Home: import the chart, set the mileage rate, invite people, make the first backup. Each item ticks itself off from real data, and the card hides when all are done. | A fresh install shows 4 items; each ticks off after its action; the card disappears at 4/4. |
 | **S4 — Drafts everywhere** | Medium | `src/app/(app)/expenses/page.tsx`, `page.tsx`, `listDrafts` | Show "Waiting for review" at the top of Expenses too. Draft rows show date, total and a thumbnail. Drafts older than 25 days show "will be hidden in N days". | Upload without saving; the draft appears on both Home and Expenses with its details. |
 | **S5 — Dates and names** | Low | `ExpenseRow.tsx`, default name in extraction | Format row dates like Mileage ("Dec 10"). Default the name to the vendor alone, without the amount. | Rows read "Starbucks · Dec 10 · $14.27". |
@@ -136,6 +136,6 @@ Deferred: UX-8 (submit pre-ticked) is on hold until Q2 is answered. RC-2 (brandi
 
 ## Open questions
 
-- **Q1 — Reimbursable default:** why were new receipts set to "not reimbursable" in `88ee93d`? Is that because most receipts are paid on a church card? Owner: you. Revisit before building S2.
+- **Q1 — Reimbursable default (resolved):** most expenses are on church credit cards; the app is meant for church card use. Not reimbursable stays the default.
 - **Q2 — Submit on PDF:** should creating a packet PDF mark expenses submitted by default? Owner: you. Revisit with S1.
 - **Q3 — Branding:** is this app only ever for Christ Community Church? Owner: you. Revisit before any multi-church plans.
