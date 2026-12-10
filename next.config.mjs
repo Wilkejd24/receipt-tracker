@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
-  serverExternalPackages: ["better-sqlite3"],
+  // exceljs is loaded from node_modules at runtime: its unzipper dependency has an optional S3 import webpack cannot resolve.
+  serverExternalPackages: ["better-sqlite3", "exceljs"],
   poweredByHeader: false,
   async headers() {
     return [
