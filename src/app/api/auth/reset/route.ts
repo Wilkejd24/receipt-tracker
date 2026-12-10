@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/db";
 import { applyReset } from "@/lib/auth";
-import { clientIp, isLimited, recordFailure } from "@/lib/ratelimit";
+import { clearFailures, clientIp, takeAttempts } from "@/lib/ratelimit";
 import { createSessionToken, sessionCookie } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -9,13 +9,11 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   const ip = clientIp(req.headers);
   const db = getDb();
-  if (isLimited(db, `link:${ip}`)) return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
+  if (!takeAttempts(db, [`link:${ip}`])) return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
   const body = (await req.json().catch(() => ({}))) as { token?: string; name?: string; password?: string };
   const r = await applyReset(body.token ?? "", body.password ?? "");
-  if ("error" in r) {
-    recordFailure(db, `link:${ip}`);
-    return NextResponse.json(r, { status: 400 });
-  }
+  if ("error" in r) return NextResponse.json(r, { status: 400 });
+  clearFailures(db, `link:${ip}`);
   const res = NextResponse.json({ ok: true });
   res.cookies.set(sessionCookie(await createSessionToken(r.user.id, r.user.sv)));
   return res;

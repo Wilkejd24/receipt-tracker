@@ -3,14 +3,14 @@ title: 'Abuse limits hold and leave a trail'
 type: feature
 ticket: '5'
 created: '2026-12-10'
-status: draft
-baseline_revision: ''
+status: built
+baseline_revision: '13e7354bfd6c6b763ed3164b794b3bb7c7b941fc'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/security-review-receipt-tracker/security-review-receipt-tracker.md
@@ -65,14 +65,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/lib/security-log.ts` -- `securityLog(event, fields)` formats `[security] event k=v ...` via `console.warn`, strips control characters, caps values at 100 chars -- single place for all four events
-- [ ] `src/lib/ratelimit.ts` -- add `takeAttempts(db, keys, now, max)` and share limits (`SHARE_IP_MAX = 20`, `SHARE_GLOBAL_MAX = 200`, keys `share:${ip}`, `share:*`) -- reserve-as-you-check for all routes
-- [ ] `src/app/api/auth/{login,setup,reset,invite}/route.ts` -- use `takeAttempts` before the await; clear on success; log failed sign-ins with ip and email -- CAP-4a, 4b, 4e
-- [ ] `src/app/api/auth/recover/route.ts` -- log each attempt's outcome -- CAP-4f
-- [ ] `src/app/api/share/route.ts` -- replace in-memory bucket with per-IP and global DB limits on bad keys -- CAP-4c, 4d
-- [ ] `src/lib/auth.ts`, `src/app/api/backup/route.ts` -- log role changes and backup downloads -- CAP-4g, 4h
-- [ ] `tests/auth.test.ts`, `tests/security-log.test.ts` -- cover the matrix rows (burst can't exceed limit, clear on success, per-IP share isolation, global ceiling, log format and sanitizing, no secrets in lines)
-- [ ] `README.md` -- document the live check: `curl -i -X POST https://<app>/api/auth/login -H 'X-Forwarded-For: 9.9.9.9' -H 'content-type: application/json' -d '{"email":"nobody@example.com","password":"x"}'`, then read `ip=` in the Railway log; if it shows `9.9.9.9`, Railway passes the header through and `clientIp` must change
+- [x] `src/lib/security-log.ts` -- `securityLog(event, fields)` formats `[security] event k=v ...` via `console.warn`, strips control characters, caps values at 100 chars -- single place for all four events
+- [x] `src/lib/ratelimit.ts` -- add `takeAttempts(db, keys, now, max)` and share limits (`SHARE_IP_MAX = 20`, `SHARE_GLOBAL_MAX = 200`, keys `share:${ip}`, `share:*`) -- reserve-as-you-check for all routes
+- [x] `src/app/api/auth/{login,setup,reset,invite}/route.ts` -- use `takeAttempts` before the await; clear on success; log failed sign-ins with ip and email -- CAP-4a, 4b, 4e
+- [x] `src/app/api/auth/recover/route.ts` -- log each attempt's outcome -- CAP-4f
+- [x] `src/app/api/share/route.ts` -- replace in-memory bucket with per-IP and global DB limits on bad keys -- CAP-4c, 4d
+- [x] `src/lib/auth.ts`, `src/app/api/backup/route.ts` -- log role changes and backup downloads -- CAP-4g, 4h
+- [x] `tests/auth.test.ts`, `tests/security-log.test.ts` -- cover the matrix rows (burst can't exceed limit, clear on success, per-IP share isolation, global ceiling, log format and sanitizing, no secrets in lines)
+- [x] `README.md` -- document the live check: `curl -i -X POST https://<app>/api/auth/login -H 'X-Forwarded-For: 9.9.9.9' -H 'content-type: application/json' -d '{"email":"nobody@example.com","password":"x"}'`, then read `ip=` in the Railway log; if it shows `9.9.9.9`, Railway passes the header through and `clientIp` must change
 
 **Acceptance Criteria:**
 - CAP-4: WHEN more than the per-key maximum of concurrent attempts arrive for one login, setup, reset or invite key, the system shall let at most the maximum reach the credential check.
@@ -82,11 +82,27 @@ context:
 
 ## Implementation Notes
 
-<!-- Leave empty at planning time. -->
+Built by one implementer, then reviewed with the Quick lens. Files: `src/lib/security-log.ts` (new), `src/lib/ratelimit.ts` (`takeAttempts`, share limits), the login/setup/reset/invite/recover/share/backup routes, `updateMember`, README section, tests in `tests/auth.test.ts`, `tests/org.test.ts`, `tests/security-log.test.ts` and `tests/abuse-routes.test.ts`.
+
+Live forged-header check: NOT yet run (needs the deployed Railway app; owner). Record the result here after following the README section. Change `clientIp` only if the log shows the forged address.
+
+Share ceiling: the all-callers ceiling is checked before the key is verified (as the old counter was), so after 200 bad keys in 15 minutes valid keys are also refused until the window passes.
 
 ## Plan Change Log
 
 ## Review Triage Log
+
+Pass 1 (quick): 0 high, 1 medium, 2 low patched, 4 low rejected/noted.
+
+| Verdict | Route | Finding and evidence |
+|---|---|---|
+| medium | patch | Setup: validation failures (weak password) after a right code kept the reservation, so 5 typos locked setup for 15 minutes. Verified in the route. Fixed: clear `setup:${ip}` once the code gate passes; route test added. |
+| low | patch | Security log: spaces and `=` in an email could add a fake `ip=` field that the README tells the owner to read. Fixed: whitespace becomes `_`; test added. |
+| low | patch | Test gaps: `recover_ok` and setup route untested. Added route tests. |
+| low | reject | `link:${ip}` cleared on success lets a valid-token holder interleave guesses. Plan specifies clear-on-success; tokens are 32 random bytes and single-use; a fix would add complexity. |
+| low | reject | Backup line logged when the stream is created, not finished. Plan task says exactly this. |
+| low | reject | Log email is raw-trimmed, not normalized. Matches the golden line; correlation is cosmetic. |
+| n/a | noted | Live forged-header check not recorded: needs the owner, tracked in Implementation Notes. |
 
 ## Design Notes
 
