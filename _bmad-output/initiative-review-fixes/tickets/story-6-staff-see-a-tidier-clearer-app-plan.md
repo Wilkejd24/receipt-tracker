@@ -3,7 +3,7 @@ title: 'Staff see a tidier, clearer app (remaining parts of story 6)'
 type: feature
 ticket: '6'
 created: '2026-12-10'
-status: draft
+status: in-progress
 baseline_revision: 'f008e8a1d4521927b811b853c36c3a1e1f4a5960'
 route: full
 route_source: auto
