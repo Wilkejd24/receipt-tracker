@@ -9,3 +9,9 @@ Session: session_01RdNvNCGdHBMGSvAj8qTqGR · Timestamp: 2026-12-10T23:09:39+00:0
 - Action: created narrative and log; block 1 taken from the plan's Intent section
 - Result: no user constraints recorded yet
 - Evidence: _bmad-output/initiative-review-fixes/tickets/story-browsers-enforce-the-app-s-protections-plan.md
+
+## 2 — Block 1 — Accepted
+
+Session: session_01RdNvNCGdHBMGSvAj8qTqGR · Timestamp: 2026-12-10T23:15:00+00:00
+
+- Result: user said block 1 (Intent) is done; block 2 presented
