@@ -22,7 +22,7 @@ sources:
 - [Accessibility and keyboard](#accessibility-and-keyboard) — focus, landmarks, text size
 - [Responsive and consistency](#responsive-and-consistency) — desktop, chips, branding
 - [Remediation backlog](#remediation-backlog) — build-ready fix slices
-- [Open questions](#open-questions)
+- [Decisions](#decisions)
 
 ## Executive scorecard
 
@@ -71,7 +71,6 @@ sources:
 | **UX-5 — Two steps to pick a file** | Low | On Home, "Choose a file or from your library" opens the Add page, which asks for the file again. | `src/app/(app)/page.tsx`, `src/components/AddReceiptButtons.tsx` |
 | **UX-6 — Rate notice isn't a link** | Low | "Set it in Settings → Mileage rate" is plain text. Users who aren't admins can't set the rate anyway. | mileage page |
 | **UX-7 — Sole admin can demote self** | Low | People & invites offers "Make user" on yourself when you're the only admin. The server refuses, but the button shouldn't be offered. | [org](imports/35-org.png), `src/components/OrgManager.tsx:109` |
-| **UX-8 — Submit is on by default** | Low | In Make a report, "Mark these as submitted" is pre-ticked. Creating a PDF just to preview it marks the expenses submitted. | [report panel](imports/48-report-panel.png) |
 
 **Works well:** the report panel's live count ("Create PDF (1 expense · $14.27)"), chart import with a preview before anything changes, the period chips on Mileage, the tour's "Tell us about you" step that feeds suggestions, and plain-English help in every hint.
 
@@ -116,7 +115,7 @@ sources:
 **Score: Adequate.** On desktop the app is a centered single column with the bottom tab bar ([desktop](imports/61-desktop-home.png)). That works for occasional desktop use; no layout breaks or overflow were seen.
 
 - **RC-1 — Period chips differ** (Low): Mileage period chips scroll sideways off-screen ("Last…" is cut off), while Spending's chips wrap onto two rows. Pick one pattern.
-- **RC-2 — Church name hardcoded** (Low): "Christ Community Church" is hardcoded on the sign-in screens and the PDF header (2 places in `src/`), while the editable organization name defaults to "My organization". Either use the org name or drop the editable field. [ASSUMPTION: the app serves only this church.]
+- **RC-2 — Organization name field** (Low): the app is only for Christ Community Church (confirmed), so the hard-coded name on sign-in and the PDF is right. But Settings › Organization still offers an editable name that defaults to "My organization" ([org](imports/35-org.png)). Default it to "Christ Community Church" or remove the field.
 
 ## Remediation backlog
 
@@ -129,13 +128,13 @@ Each slice is sized for one `bmad-build` run, highest impact first.
 | **S3 — Admin setup checklist** | Medium | `src/app/(app)/page.tsx`, new component | For admins, show a "Finish setting up" card on Home: import the chart, set the mileage rate, invite people, make the first backup. Each item ticks itself off from real data, and the card hides when all are done. | A fresh install shows 4 items; each ticks off after its action; the card disappears at 4/4. |
 | **S4 — Drafts everywhere** | Medium | `src/app/(app)/expenses/page.tsx`, `page.tsx`, `listDrafts` | Show "Waiting for review" at the top of Expenses too. Draft rows show date, total and a thumbnail. Drafts older than 25 days show "will be hidden in N days". | Upload without saving; the draft appears on both Home and Expenses with its details. |
 | **S5 — Dates and names** | Low | `ExpenseRow.tsx`, default name in extraction | Format row dates like Mileage ("Dec 10"). Default the name to the vendor alone, without the amount. | Rows read "Starbucks · Dec 10 · $14.27". |
-| **S6 — Polish bundle** | Low | `AccountsManager.tsx`, `OrgManager.tsx`, `BottomNav.tsx`, mileage notice, Home file link, Mileage chips | Use a styled file button (VC-3); a role select that wraps (VC-4); nav labels ≥12px (AX-1); turn the rate notice into a link for admins and "ask your admin" for others (UX-6); hide self-demote for the sole admin (UX-7); open the file picker directly from Home (UX-5); make the period chips wrap (RC-1). | Screenshots at 390px show no clipped text, and every changed control works. |
+| **S6 — Polish bundle** | Low | `AccountsManager.tsx`, `OrgManager.tsx` (incl. org name), `BottomNav.tsx`, mileage notice, Home file link, Mileage chips | Default the organization name to "Christ Community Church" or remove the field (RC-2); use a styled file button (VC-3); a role select that wraps (VC-4); nav labels ≥12px (AX-1); turn the rate notice into a link for admins and "ask your admin" for others (UX-6); hide self-demote for the sole admin (UX-7); open the file picker directly from Home (UX-5); make the period chips wrap (RC-1). | Screenshots at 390px show no clipped text, and every changed control works. |
 | **S7 — Trip sheet location notice** | Low | `TripSheet.tsx`, `PlaceField.tsx` | Collapse the location-off help into one line ("Location off — how to turn it on") below the From/To fields. | With location denied, From/To sit at the top of the sheet. |
 
-Deferred: UX-8 (submit pre-ticked) is on hold until Q2 is answered. RC-2 (branding) is on hold until Q3.
+Dropped: marking expenses submitted when a packet PDF is created is the intended default (Q2).
 
-## Open questions
+## Decisions
 
 - **Q1 — Reimbursable default (resolved):** most expenses are on church credit cards; the app is meant for church card use. Not reimbursable stays the default.
-- **Q2 — Submit on PDF:** should creating a packet PDF mark expenses submitted by default? Owner: you. Revisit with S1.
-- **Q3 — Branding:** is this app only ever for Christ Community Church? Owner: you. Revisit before any multi-church plans.
+- **Q2 — Submit on PDF (resolved):** yes; creating a packet PDF marks the expenses submitted by default.
+- **Q3 — Branding (resolved):** the app is only for Christ Community Church.
