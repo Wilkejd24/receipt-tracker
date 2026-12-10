@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/db";
 import { acceptInvite } from "@/lib/auth";
-import { isLimited, recordFailure } from "@/lib/ratelimit";
+import { clientIp, isLimited, recordFailure } from "@/lib/ratelimit";
 import { createSessionToken, sessionCookie } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const ip = clientIp(req.headers);
   const db = getDb();
   if (isLimited(db, `link:${ip}`)) return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
   const body = (await req.json().catch(() => ({}))) as { token?: string; name?: string; password?: string };

@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/db";
 import { authenticate, normalizeEmail } from "@/lib/auth";
-import { clearFailures, isLimited, recordFailure } from "@/lib/ratelimit";
+import { clearFailures, clientIp, isLimited, recordFailure } from "@/lib/ratelimit";
 import { createSessionToken, sessionCookie } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const ip = clientIp(req.headers);
   const body = (await req.json().catch(() => ({}))) as { email?: string; password?: string };
   const email = normalizeEmail(body.email);
   // Limit by network address and by the email being guessed, so neither many guesses at one account
