@@ -77,7 +77,7 @@ The solid lines are hard dependencies. The dotted lines are optional: if one fai
 | Volume missing or detached | pass | The app follows Railway's volume path and shows a red warning on every screen when no volume is attached (`src/lib/storage.ts`). | — |
 | Disk full on the volume | unverified | Uploads are capped at 25 MB each (`src/lib/files.ts:11`), and Settings shows storage used. Nothing warns before the volume fills, and the volume size is unknown. | PR-6 |
 | Memory spike from image or PDF processing | unverified | sharp, HEIC conversion and pdftoppm run in the web process. One 25 MB HEIC or a many-page PDF could spike memory; untested at Railway's limit. | Accept for now |
-| Two writes at once | pass | WAL mode with a 5s busy timeout (`src/db/index.ts:18–20`). Fine for a handful of people. | — |
+| Two writes at once | pass | WAL mode with a 5s busy timeout (`src/db/index.ts:17–19`). Fine for a handful of people. | — |
 | Secret missing or too short | pass | The app refuses to sign sessions when `SESSION_SECRET` is under 32 characters (`src/lib/session.ts:8`). Setup refuses to run on Railway without `APP_PASSWORD` (`src/app/api/auth/setup/route.ts:27`). | — |
 | Brute-force login | pass | 5 tries per 15 minutes per IP, stored in SQLite so the limit survives restarts (`src/lib/ratelimit.ts`). | Deeper check in the security review |
 | Server clock wrong | n/a | Single server; dates come from receipts. | — |
