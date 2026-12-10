@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "muapi-ui-design": {
+      "commit": "66b55e2a27ee554667ec255782922bae72882cc8",
+      "computedHash": "c073c81279332cc938d9a9dd4ff22de45b99718fded94c419967b15f8b0e34de",
+      "skillPath": "library/visual/ui-design/SKILL.md",
+      "source": "samuraigpt/generative-media-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
