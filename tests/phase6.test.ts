@@ -116,3 +116,23 @@ describe("PWA", () => {
     expect(fs.existsSync("public/offline.html")).toBe(true);
   });
 });
+
+describe("listDrafts details", () => {
+  it("returns date, total, thumbnail and a hide notice from day 25", async () => {
+    const { getDb } = await import("@/db");
+    const S = await import("@/db/schema");
+    const db = getDb();
+    db.insert(S.users).values({ id: "dl", email: "dl@example.com", passwordHash: "h", role: "user" }).run();
+    const now = Date.now();
+    const mk = (id: string, ageDays: number) => {
+      db.insert(S.expenses).values({ id, userId: "dl", isDraft: true, vendor: "V", date: "2026-05-01", totalCents: 1234, createdAt: new Date(now - ageDays * 86_400_000 - 1000).toISOString() }).run();
+      db.insert(S.expenseFiles).values({ id: `f-${id}`, expenseId: id, kind: "image", originalPath: "o", thumbPath: "t", mime: "image/jpeg" }).run();
+    };
+    mk("dl-new", 1); mk("dl-old", 26); mk("dl-gone", 31);
+    const rows = m.expenses.listDrafts("dl", now);
+    expect(rows.map((r) => r.id)).toEqual(["dl-new", "dl-old"]);
+    expect(rows[0]).toMatchObject({ date: "2026-05-01", totalCents: 1234, thumbFileId: "f-dl-new", hiddenInDays: null });
+    expect(rows[1].hiddenInDays).toBe(4);
+    expect(m.expenses.listDrafts("someone-else", now)).toEqual([]);
+  });
+});

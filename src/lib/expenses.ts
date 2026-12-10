@@ -233,11 +233,22 @@ export function deleteExpense(userId: string, id: string) {
   // files are left on disk intentionally (originals are never auto-deleted); see README
 }
 
+export const DRAFT_VISIBLE_DAYS = 30;
+export const DRAFT_WARN_DAYS = 25;
+
 /** Receipts that were uploaded (camera, Share Sheet) but not saved yet: the "waiting for review" list. */
-export function listDrafts(userId: string) {
+export function listDrafts(userId: string, now = Date.now()) {
   const db = getDb();
-  const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  return db.select({ id: expenses.id, vendor: expenses.vendor, createdAt: expenses.createdAt }).from(expenses)
+  const since = new Date(now - DRAFT_VISIBLE_DAYS * 86_400_000).toISOString();
+  const rows = db.select({ id: expenses.id, vendor: expenses.vendor, date: expenses.date, totalCents: expenses.totalCents, createdAt: expenses.createdAt }).from(expenses)
     .where(and(eq(expenses.userId, userId), eq(expenses.isDraft, true), sql`${expenses.createdAt} >= ${since}`, sql`exists (select 1 from expense_files f where f.expense_id = ${expenses.id})`))
     .orderBy(desc(expenses.createdAt)).limit(10).all();
+  return rows.map((d) => {
+    const thumb = db.select({ id: expenseFiles.id }).from(expenseFiles)
+      .where(and(eq(expenseFiles.expenseId, d.id), sql`${expenseFiles.thumbPath} is not null`))
+      .orderBy(asc(expenseFiles.position)).limit(1).get();
+    const ageDays = Math.floor((now - new Date(d.createdAt).getTime()) / 86_400_000);
+    const daysLeft = DRAFT_VISIBLE_DAYS - ageDays;
+    return { ...d, thumbFileId: thumb?.id ?? null, hiddenInDays: ageDays >= DRAFT_WARN_DAYS ? Math.max(daysLeft, 1) : null };
+  });
 }
