@@ -287,6 +287,9 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
         </details>
       )}
 
+      {!pending && !suggLoading && !allocs.some((x) => x.accountId) && (
+        <p role="status" className="alert alert-warn">No account picked. You can still save, but this expense’s packet page will say “No account”.</p>
+      )}
       {error && <p role="alert" className="alert alert-error">{error}</p>}
       <div className="space-y-1 pt-2">
         <button onClick={save} disabled={saving} className="btn btn-primary btn-lg">
