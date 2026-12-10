@@ -157,6 +157,20 @@ to a new version, so a deploy that can't start keeps the old version running. It
 **Settings warns before the disk fills.** Admins see the data volume's free space in the Status card in
 Settings, with a warning once less than 20% is free. Download a backup, then make the volume larger in Railway.
 
+## Check the client address on Railway
+
+The sign-in and upload limits key on the caller's address, taken from the right-most `X-Forwarded-For` value.
+That is only safe if Railway's proxy adds the real address itself. Check it once on the live app:
+
+1. Send a sign-in with a forged header:
+   `curl -i -X POST https://<app>/api/auth/login -H 'X-Forwarded-For: 9.9.9.9' -H 'content-type: application/json' -d '{"email":"nobody@example.com","password":"x"}'`
+2. In Railway's logs, find the `[security] login_failed ip=... email=nobody@example.com` line and read `ip=`.
+3. If it is your real address, the forged value was ignored and nothing needs to change. If it shows `9.9.9.9`,
+   Railway passes the header through unchanged and `clientIp` in `src/lib/ratelimit.ts` must change.
+
+Security events (failed sign-ins, recovery attempts, role changes, backup downloads) appear in the same logs
+as one `[security] ...` line each.
+
 ## Troubleshooting
 
 - **"Your data is not being saved" banner**: on Railway, attach a Volume at `/data` (see above).

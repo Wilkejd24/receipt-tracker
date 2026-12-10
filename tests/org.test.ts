@@ -4,7 +4,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 type Auth = typeof import("@/lib/auth");
 let A: Auth;
@@ -128,6 +128,17 @@ describe("members and the last-admin guard", () => {
     const helper = A.listMembers(admin.orgId).members.find((m) => m.email === "helper@example.com")!;
     expect(A.updateMember(admin, helper.id, { role: "admin" })).toEqual({ ok: true });
     expect(A.updateMember(admin, helper.id, { role: "user" })).toEqual({ ok: true });
+  });
+  it("logs one security line per real role change and none otherwise (CAP-4g)", () => {
+    const helper = A.listMembers(admin.orgId).members.find((m) => m.email === "helper@example.com")!;
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    A.updateMember(admin, helper.id, { role: "user" }); // already a user: no change
+    A.updateMember(admin, admin.id, { role: "user" }); // refused: last admin
+    expect(spy).not.toHaveBeenCalled();
+    A.updateMember(admin, helper.id, { role: "admin" });
+    expect(spy.mock.calls.map((c) => c.join(" "))).toEqual([`[security] role_changed actor=${admin.id} target=${helper.id} from=user to=admin`]);
+    spy.mockRestore();
+    A.updateMember(admin, helper.id, { role: "user" });
   });
   it("disabling someone signs them out and blocks login; enabling restores it", async () => {
     const helper = A.listMembers(admin.orgId).members.find((m) => m.email === "helper@example.com")!;

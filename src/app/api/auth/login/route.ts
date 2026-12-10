@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/db";
 import { authenticate, normalizeEmail } from "@/lib/auth";
-import { clearFailures, clientIp, isLimited, recordFailure } from "@/lib/ratelimit";
+import { clearFailures, clientIp, takeAttempts } from "@/lib/ratelimit";
+import { securityLog } from "@/lib/security-log";
 import { createSessionToken, sessionCookie } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +15,11 @@ export async function POST(req: NextRequest) {
   // nor many accounts from one place gets through.
   const keys = [`ip:${ip}`, ...(email ? [`email:${email}`] : [])];
   const db = getDb();
-  if (keys.some((k) => isLimited(db, k))) return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
+  if (!takeAttempts(db, keys)) return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
 
   const user = await authenticate(body.email, body.password ?? "");
   if (!user) {
-    keys.forEach((k) => recordFailure(db, k));
+    securityLog("login_failed", { ip, email: String(body.email ?? "").trim() });
     return NextResponse.json({ error: "That email and password don't match." }, { status: 401 });
   }
   keys.forEach((k) => clearFailures(db, k));
