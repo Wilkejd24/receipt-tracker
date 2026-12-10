@@ -61,7 +61,7 @@ export const TOOL = {
           properties: { description: { type: "string" }, qty: { type: ["number", "null"] }, amount: { type: ["number", "null"] } },
         },
       },
-      suggested_name: { type: ["string", "null"], description: "Short expense name, e.g. 'Starbucks, $14.27'" },
+      suggested_name: { type: ["string", "null"], description: "Short expense name: the vendor only, e.g. 'Starbucks' (no amount)" },
       confidence: {
         type: "object",
         description: "high = clearly legible, medium = somewhat unsure, low = hard to read or inferred; use low for null fields",
@@ -134,7 +134,7 @@ export const mockExtractor: Extractor = async () => ({
   vendor: "Starbucks", date: new Date().toISOString().slice(0, 10), subtotal: 13.2, tax: 1.07, tip: null, total: 14.27,
   currency: "USD", payment_method: "Visa", card_last4: "4242",
   line_items: [{ description: "Latte", qty: 2, amount: 9.7 }, { description: "Croissant", qty: 1, amount: 3.5 }],
-  suggested_name: "Starbucks, $14.27",
+  suggested_name: "Starbucks",
   confidence: { vendor: "high", date: "high", subtotal: "high", tax: "high", tip: "low", total: "high", payment_method: "medium", card_last4: "medium", line_items: "high" },
 });
 

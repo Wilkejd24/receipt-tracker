@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { datePreset } from "@/lib/date-presets";
+import { shortDate, stripTotalSuffix } from "@/lib/dates";
 import { formatCents } from "@/lib/money";
 import { colorFor, describeRange, pieSlices, type Spending } from "@/lib/spending-core";
 import { ChevronIcon } from "./Icons";
@@ -158,8 +159,8 @@ export default function SpendingView({ data, preset, from, to }: { data: Spendin
                           <li key={`${it.expenseId}-${i}`}>
                             <Link href={`/expenses/${it.expenseId}`} className="flex items-center justify-between gap-3 py-3 pl-11 pr-4 hover:bg-slate-100">
                               <span className="min-w-0">
-                                <span className="block truncate text-sm font-medium">{it.name || it.vendor || "Expense"}</span>
-                                <span className="block text-xs text-slate-500">{it.date ?? "No date"}{it.vendor && it.name && it.vendor !== it.name ? ` · ${it.vendor}` : ""}{it.splitOfCents !== null ? ` · part of ${formatCents(it.splitOfCents)}` : ""}</span>
+                                <span className="block truncate text-sm font-medium">{stripTotalSuffix(it.name || it.vendor || "Expense", it.splitOfCents ?? it.amountCents)}</span>
+                                <span className="block text-xs text-slate-500">{shortDate(it.date)}{it.vendor && it.name && it.vendor !== it.name ? ` · ${it.vendor}` : ""}{it.splitOfCents !== null ? ` · part of ${formatCents(it.splitOfCents)}` : ""}</span>
                               </span>
                               <span className="shrink-0 text-sm font-medium tabular-nums">{formatCents(it.amountCents)}</span>
                             </Link>
