@@ -4,6 +4,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import fs from "node:fs";
 import path from "node:path";
 import * as schema from "./schema";
+import { snapshotBeforeMigrate } from "./snapshot";
 import { resolveDataDir } from "@/lib/storage";
 
 export type DB = BetterSQLite3Database<typeof schema>;
@@ -18,7 +19,9 @@ export function openDb(file: string): { db: DB; sqlite: Database.Database } {
   sqlite.pragma("foreign_keys = ON");
   sqlite.pragma("busy_timeout = 5000");
   const db = drizzle(sqlite, { schema });
-  migrate(db, { migrationsFolder: process.env.MIGRATIONS_DIR ?? "./drizzle" });
+  const migrationsFolder = process.env.MIGRATIONS_DIR ?? "./drizzle";
+  snapshotBeforeMigrate(sqlite, file, migrationsFolder);
+  migrate(db, { migrationsFolder });
   db.insert(schema.users).values({ id: DEFAULT_USER_ID, role: "admin" }).onConflictDoNothing().run();
   db.insert(schema.settings).values({ userId: DEFAULT_USER_ID }).onConflictDoNothing().run();
   return { db, sqlite };

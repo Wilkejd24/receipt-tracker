@@ -124,10 +124,17 @@ Save the zip somewhere other than the server (Files, iCloud Drive, your computer
 On Docker Compose this is just file copying. On Railway you need shell access to the service's volume
 (Railway CLI: `railway ssh`); if that's awkward for you, an in-app restore can be added.
 
+**Automatic copies before updates.** When an update changes the database, the app first saves a copy of
+it to `backups/pre-migrate-<date and time>.db` in the data folder and keeps the newest 3. These hold the
+database only, not receipt files. If an update damages data: redeploy the previous version (otherwise it
+runs the same change again), stop the app, replace `app.db` with the copy (deleting `app.db-wal` and
+`app.db-shm`), then start it. If that copy can't be written (for example, the disk is full), the app
+refuses to start rather than change the database unprotected; free some space and it starts normally.
+
 ## Updating
 
 Docker Compose: `git pull && docker compose up -d --build`. Railway: it redeploys when the repo changes.
-Database migrations run automatically at start; your data is kept as long as it is on the volume/data folder.
+Database migrations run automatically at start, after a safety copy (see above); your data is kept as long as it is on the volume/data folder.
 
 ## Troubleshooting
 
