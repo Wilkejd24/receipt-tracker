@@ -2,7 +2,7 @@ import { count, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { expenseFiles, expenses, mileageTrips } from "@/db/schema";
 import { dataSizeBytes, getLastBackup } from "./backup";
-import { storageStatus } from "./storage";
+import { diskSpace, resolveDataDir, storageStatus, type DiskSpace } from "./storage";
 
 export const DEFAULT_MODEL = "claude-sonnet-5-5";
 
@@ -12,6 +12,7 @@ export interface AppStatus {
   storage: { onVolume: boolean; risk: boolean; message: string };
   counts: { expenses: number; receipts: number; trips: number };
   dataBytes: number;
+  disk: DiskSpace | null;
   lastBackupAt: string | null;
 }
 
@@ -30,6 +31,7 @@ export function getStatus(userId: string, env: Record<string, string | undefined
       trips: n(db.select({ c: count() }).from(mileageTrips).where(eq(mileageTrips.userId, userId)).get()),
     },
     dataBytes: dataSizeBytes(),
+    disk: diskSpace(resolveDataDir(env)),
     lastBackupAt: getLastBackup(userId),
   };
 }
