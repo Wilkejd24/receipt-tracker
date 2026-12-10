@@ -6,8 +6,9 @@ import bcrypt from "bcryptjs";
 import * as schema from "@/db/schema";
 import { checkPassword } from "@/lib/password";
 import {
-  clearFailures, clearRecoverFailures, clientIp, isLimited, isRecoverLimited, MAX_ATTEMPTS,
-  RECOVER_GLOBAL_MAX, recordFailure, recordRecoverFailure, takeRecoverAttempt, WINDOW_MS,
+  clearFailures, clearRecoverFailures, clientIp, isLimited, isRecoverLimited, isShareLimited, MAX_ATTEMPTS,
+  RECOVER_GLOBAL_MAX, recordFailure, recordRecoverFailure, recordShareFailure, SHARE_GLOBAL_MAX, SHARE_IP_MAX,
+  takeAttempts, takeRecoverAttempt, WINDOW_MS,
 } from "@/lib/ratelimit";
 import { createSessionToken, verifySessionToken } from "@/lib/session";
 
@@ -102,5 +103,50 @@ describe("owner recovery limit", () => {
     // A burst of parallel requests all reach the check before any code is compared.
     const allowed = Array.from({ length: 50 }, (_, i) => takeRecoverAttempt(db, `10.1.0.${i}`, now)).filter(Boolean);
     expect(allowed.length).toBe(RECOVER_GLOBAL_MAX);
+  });
+});
+
+describe("reserve-as-you-check attempts", () => {
+  it("lets at most the maximum of a burst through (CAP-4a)", () => {
+    const db = memDb();
+    const now = 1_000_000_000;
+    const allowed = Array.from({ length: 20 }, () => takeAttempts(db, ["ip:1.2.3.4", "email:a@b.c"], now)).filter(Boolean);
+    expect(allowed.length).toBe(MAX_ATTEMPTS);
+  });
+  it("does not reserve anything when any key is limited", () => {
+    const db = memDb();
+    const now = 1_000_000_000;
+    for (let i = 0; i < MAX_ATTEMPTS; i++) recordFailure(db, "email:a@b.c", now);
+    expect(takeAttempts(db, ["ip:9.9.9.9", "email:a@b.c"], now)).toBe(false);
+    expect(isLimited(db, "ip:9.9.9.9", now)).toBe(false);
+  });
+  it("clears the reservations of both keys on success (CAP-4b)", () => {
+    const db = memDb();
+    const now = 1_000_000_000;
+    const keys = ["ip:1.2.3.4", "email:a@b.c"];
+    takeAttempts(db, keys, now);
+    takeAttempts(db, keys, now);
+    keys.forEach((k) => clearFailures(db, k));
+    for (let i = 0; i < MAX_ATTEMPTS; i++) expect(takeAttempts(db, keys, now)).toBe(true);
+  });
+});
+
+describe("share key failure limit", () => {
+  it("limits one address without locking out another (CAP-4c)", () => {
+    const db = memDb();
+    const now = 1_000_000_000;
+    for (let i = 0; i < SHARE_IP_MAX; i++) {
+      expect(isShareLimited(db, "1.1.1.1", now)).toBe(false);
+      recordShareFailure(db, "1.1.1.1", now);
+    }
+    expect(isShareLimited(db, "1.1.1.1", now)).toBe(true);
+    expect(isShareLimited(db, "2.2.2.2", now)).toBe(false);
+    expect(isShareLimited(db, "1.1.1.1", now + WINDOW_MS + 1)).toBe(false);
+  });
+  it("limits every address at the all-callers ceiling (CAP-4d)", () => {
+    const db = memDb();
+    const now = 1_000_000_000;
+    for (let i = 0; i < SHARE_GLOBAL_MAX; i++) recordShareFailure(db, `10.0.${i >> 8}.${i & 255}`, now);
+    expect(isShareLimited(db, "172.16.0.1", now)).toBe(true);
   });
 });

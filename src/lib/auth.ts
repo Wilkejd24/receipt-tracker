@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { and, asc, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { settings, userTokens, users } from "@/db/schema";
+import { securityLog } from "./security-log";
 import { hashPassword, passwordProblem, verifyUserPassword } from "./password";
 
 export type Role = "admin" | "user";
@@ -220,5 +221,6 @@ export function updateMember(admin: AuthUser, targetId: string, patch: { role?: 
     }
   }
   if (Object.keys(set).length) db.update(users).set(set).where(eq(users.id, t.id)).run();
+  if (set.role && set.role !== t.role) securityLog("role_changed", { actor: admin.id, target: t.id, from: t.role, to: set.role });
   return { ok: true };
 }

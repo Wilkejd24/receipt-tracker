@@ -1,25 +1,26 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { addUploadedFile, createDraft, deleteExpense, runExtraction } from "@/lib/expenses";
+import { getDb } from "@/db";
+import { clientIp, isShareLimited, recordShareFailure } from "@/lib/ratelimit";
 import { userForShareKey } from "@/lib/share-key";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
-
-let failures: { at: number }[] = [];
 
 /**
  * Used by the iPhone Share Sheet shortcut. Signs in with the personal upload key instead of the cookie,
  * and can only add new receipts to that person's "waiting for review" list.
  */
 export async function POST(req: NextRequest) {
-  const now = Date.now();
-  failures = failures.filter((f) => now - f.at < 15 * 60_000);
-  if (failures.length >= 20) return NextResponse.json({ error: "Too many wrong keys. Try again in 15 minutes." }, { status: 429 });
+  const db = getDb();
+  const ip = clientIp(req.headers);
+  // Only bad keys are counted, per caller address, so staff with valid keys never use up the budget.
+  if (isShareLimited(db, ip)) return NextResponse.json({ error: "Too many wrong keys. Try again in 15 minutes." }, { status: 429 });
 
   const key = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   const userId = userForShareKey(key);
   if (!userId) {
-    failures.push({ at: now });
+    recordShareFailure(db, ip);
     return NextResponse.json({ error: "That upload key isn't valid. Make a new one in Settings." }, { status: 401 });
   }
   const form = await req.formData().catch(() => null);
