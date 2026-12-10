@@ -31,13 +31,20 @@ export async function verifySessionToken(token: string | undefined): Promise<Ses
   }
 }
 
+/** Secure cookie unless opted out: COOKIE_SECURE "true"/"false" wins, else on in production. */
+export function cookieSecure(env: { COOKIE_SECURE?: string; NODE_ENV?: string } = process.env): boolean {
+  if (env.COOKIE_SECURE === "true") return true;
+  if (env.COOKIE_SECURE === "false") return false;
+  return env.NODE_ENV === "production";
+}
+
 export function sessionCookie(token: string) {
   return {
     name: COOKIE_NAME,
     value: token,
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.COOKIE_SECURE === "true",
+    secure: cookieSecure(),
     path: "/",
     maxAge: SESSION_DAYS * 24 * 60 * 60,
   };
