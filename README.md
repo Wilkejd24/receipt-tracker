@@ -141,6 +141,22 @@ Database migrations run automatically at start, after a safety copy (see above);
 code). Turn on **Wait for CI** in the Railway service's Settings (under Source / deploy triggers) once, so
 Railway only deploys a commit whose check passed. With it on, a red check on a `main` commit means that version was not deployed.
 
+## Monitoring
+
+**Railway checks the app is healthy.** `railway.json` sets the service's healthcheck path to `/api/health`,
+which answers only when the app is running and can read its database. Railway waits for it before switching
+to a new version, so a deploy that can't start keeps the old version running. It does not watch the app after that.
+
+**An outside monitor emails you when the app is down.** Set this up once:
+1. Create a free account with an uptime monitoring service (for example UptimeRobot or Better Stack).
+2. Add an HTTP(S) monitor for `https://<your app's address>/api/health`, checking every 5 minutes, with
+   alerts sent to your email.
+3. Test it: in Railway, remove the service's active deployment (or pause the service), wait for the email,
+   then redeploy.
+
+**Settings warns before the disk fills.** Admins see the data volume's free space in the Status card in
+Settings, with a warning once less than 20% is free. Download a backup, then make the volume larger in Railway.
+
 ## Troubleshooting
 
 - **"Your data is not being saved" banner**: on Railway, attach a Volume at `/data` (see above).

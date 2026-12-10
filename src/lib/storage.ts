@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 type Env = Record<string, string | undefined>;
@@ -19,4 +20,23 @@ export function storageStatus(env: Env = process.env): StorageStatus {
   if (onRailway && !env.RAILWAY_VOLUME_MOUNT_PATH)
     return { risk: true, message: "No storage volume is attached, so your receipts and mileage are erased every time the app is redeployed." };
   return { risk: false, message: "" };
+}
+
+export interface DiskSpace { freeBytes: number; totalBytes: number }
+
+/** Free and total space on the disk holding the data folder, or null if it can't be read. */
+export function diskSpace(dir: string = resolveDataDir()): DiskSpace | null {
+  try {
+    const s = fs.statfsSync(dir);
+    const totalBytes = s.blocks * s.bsize;
+    return totalBytes > 0 ? { freeBytes: s.bavail * s.bsize, totalBytes } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A warning for admins once less than 20% of the data disk is free. */
+export function diskWarning(d: DiskSpace | null): string | null {
+  if (!d || d.freeBytes / d.totalBytes >= 0.2) return null;
+  return `Only ${Math.floor((d.freeBytes / d.totalBytes) * 100)}% of the data disk is free. Download a backup, then make the volume larger in Railway before it fills and receipts can't be saved.`;
 }
