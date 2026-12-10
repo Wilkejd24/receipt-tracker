@@ -173,5 +173,5 @@ Trip addresses go to the public OpenStreetMap Nominatim/OSRM servers by default 
 
 ## Open questions
 
-1. How does Railway's proxy set `X-Forwarded-For` — append, or replace? Decides whether SEC-1 is live today. **Who:** Amelia can test by sending a forged header to a deployed preview, or Justin can check Railway's docs.
+1. ~~How does Railway's proxy set `X-Forwarded-For`?~~ **Answered 2026-12-10 against the live app** after SEC-1 deployed. Five failed sign-ins carried the forged header `203.0.113.77`, and a sixth carried a new forged value `203.0.113.78`; it was still refused (429). The app limits by an address the client can't set, so SEC-1 holds in production. One check remains: that address must be each caller's own and not a proxy address shared by everyone. **Who:** Justin, by trying a sign-in from another device within 15 minutes of a probe.
 2. Is `COOKIE_SECURE=true` set in production, and how long/random is `APP_PASSWORD`? **Who:** Justin (Railway variables).
