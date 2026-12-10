@@ -60,14 +60,14 @@ refine = true
 id = 5
 type = "story"
 title = "Abuse limits hold and leave a trail"
-description = "Login, setup, reset and invite reserve an attempt as they check it, the Shortcut upload limit is per caller with a high overall ceiling, and failed sign-ins, recovery attempts, role changes and backup downloads each write one log line. A forged-address request against the live app confirms Railway passes the real client address."
-verify = "Parallel bursts can't exceed any per-key limit; 20 junk upload keys from one caller no longer block other staff; each listed event appears in Railway logs; the live forged-header check is recorded."
+description = "Login, setup, reset and invite reserve an attempt as they check it, the Shortcut upload limit is per caller with a high overall ceiling, and failed sign-ins, recovery attempts, role changes and backup downloads each write one log line."
+verify = "Parallel bursts can't exceed any per-key limit; 20 junk upload keys from one caller no longer block other staff; each listed event appears in Railway logs."
 covers = ["CAP-4"]
 invariants = ["INV-3"]
 after = []
 hitl = true
 risk = "medium"
-notes = ["Sources: SEC-4, SEC-8, and both deferred-work items from the SEC-1 build."]
+notes = ["Sources: SEC-4, SEC-8, and the deferred parallel-burst item from the SEC-1 build. The live forged-header check was done on 2026-12-10 (security review, Open questions 1)."]
 refine = true
 
 [[entry]]
