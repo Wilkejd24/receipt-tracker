@@ -65,6 +65,7 @@ Christ Community Church staff keep logging card receipts without interruption, a
 ## Notes
 
 - Decision (2026-12-10): one initiative holding stories directly rather than epics. Each capability here is one or two stories, so separate epics would add folders without adding clarity.
+- Decision (2026-12-10): the owner approved the 11-story list and its order as drafted.
 - Decision (2026-12-10): order is data and deploy safety, then security, then UX, as the owner asked.
 - Decision (2026-12-10): small findings that share code are merged into one story each (for example, SEC-3, SEC-5 and SEC-7 into story 4; UX-5, UX-6, UX-7, VC-3, VC-4, AX-1, RC-1 and RC-2 into the S6 polish bundle).
 - Open question: Where should automatic backups go: a weekly email to the owner, or a cloud storage account the owner controls? Owner: Justin. Blocks story 2.
