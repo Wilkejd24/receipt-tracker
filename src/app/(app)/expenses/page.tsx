@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import ExpensesToolbar from "@/components/ExpensesToolbar";
 import { currentUserId } from "@/lib/api";
+import DraftList from "@/components/DraftList";
+import { listDrafts } from "@/lib/expenses";
 import { queryExpenses, summarize } from "@/lib/expense-query";
 import { filterToParams, parseFilter } from "@/lib/filters";
 import { formatCents } from "@/lib/money";
@@ -21,6 +23,8 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const noAccount = rows.filter((e) => !e.allocations.some((a) => a.accountId));
   const noAccountCount = { list: noAccount.length, unsubmitted: noAccount.filter((e) => e.status === "unsubmitted").length };
   const filtered = Object.keys(filter).length > 0;
+  // Drafts have no date/account/status yet, so a filter would hide them anyway; show them only on the unfiltered list.
+  const drafts = filtered ? [] : listDrafts(userId);
 
   return (
     <main className="space-y-4">
@@ -31,6 +35,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       <Suspense fallback={null}>
         <ExpensesToolbar count={count} totalLabel={formatCents(totalCents)} unsubmitted={{ count: unsub.count, totalLabel: formatCents(unsub.totalCents) }} noAccount={noAccountCount} />
       </Suspense>
+      <DraftList drafts={drafts} />
       {filter.noAccount && (
         <p role="status" className="alert alert-warn">
           Showing only expenses with no account.{" "}
@@ -43,7 +48,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             <p className="font-medium">No expenses match these filters</p>
             <p className="mt-1 text-sm text-slate-500">Try removing a filter or widening the date range.</p>
           </div>
-        ) : (
+        ) : drafts.length > 0 ? null : (
           <div className="card py-10 text-center">
             <p className="font-medium">No expenses yet</p>
             <p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">Snap a photo of a receipt and we’ll fill in the details.</p>

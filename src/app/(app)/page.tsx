@@ -4,6 +4,7 @@ import { currentUserId } from "@/lib/api";
 import { listDrafts, listExpenses } from "@/lib/expenses";
 import { formatCents } from "@/lib/money";
 import QuickCapture from "@/components/QuickCapture";
+import DraftList from "@/components/DraftList";
 import { CarIcon, ChevronIcon } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
@@ -26,21 +27,7 @@ export default async function Home() {
         <CarIcon /> Add mileage
       </Link>
 
-      {drafts.length > 0 && (
-        <section aria-label="Waiting for review" className="space-y-2">
-          <h2 className="font-display text-lg font-bold">Waiting for review</h2>
-          <ul className="list">
-            {drafts.map((d) => (
-              <li key={d.id}>
-                <Link href={`/expenses/${d.id}/review`} className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
-                  <span className="min-w-0 truncate font-medium">{d.vendor || "New receipt"}</span>
-                  <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-sm font-medium text-brand">Review <ChevronIcon /></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <DraftList drafts={drafts} />
 
       {rows.length > 0 && (
         <section aria-label="Summary" className="grid grid-cols-2 gap-3">

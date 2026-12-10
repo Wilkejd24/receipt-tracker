@@ -4,3 +4,10 @@
 - source_plan: `_bmad-output/plan-sec-1-client-ip-rate-limit.md`
   summary: Login, setup, reset and invite still check the limit before awaiting and record the failure after it, so parallel bursts can go over the per-key limits.
   evidence: This existed before this change (the same pattern the review found on recover). The impact is lower: login also has a per-email limit, and the tokens are 32 random bytes. The fix is the same reserve-as-you-check pattern as takeRecoverAttempt.
+
+- source_plan: `_bmad-output/initiative-review-fixes/tickets/story-receipts-waiting-for-review-show-everywhere-plan.md`
+  summary: `listDrafts` shows at most 10 drafts, so with 11 or more the oldest, nearest expiry, never show their hide notice.
+  evidence: `.limit(10)` in `src/lib/expenses.ts`; Expenses now presents the list as the full waiting set.
+- source_plan: `_bmad-output/initiative-review-fixes/tickets/story-receipts-waiting-for-review-show-everywhere-plan.md`
+  summary: `/api/files/[id]` returns 500 when the thumbnail file is missing on disk, which shows a broken image in the draft list.
+  evidence: `fs.readFile` is unguarded in `src/app/api/files/[id]/route.ts`.
