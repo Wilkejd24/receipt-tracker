@@ -13,7 +13,8 @@ Phone-first web app for ministry receipts and mileage reimbursement, deployed on
 
 ## Running and verifying
 
-- No CI runs here — before finishing, run `npm test && npm run typecheck && npm run lint` yourself (the full suite takes ~12s).
+- Before finishing, run `npm test && npm run typecheck && npm run lint` yourself (the full suite takes ~12s). GitHub Actions (`.github/workflows/ci.yml`) runs the same checks plus a migration check on every pull request and push to `main`; Railway holds a deploy for it only once "Wait for CI" is on in the service settings (see `README.md`, Updating).
+- After a schema change, run `npm run db:generate` and commit the SQL and its `drizzle/meta` snapshot together; CI fails if `db:generate` would produce anything on a clean tree.
 - Tests shell out to poppler (`pdftoppm`, `pdftotext`, `pdfinfo`); install `poppler-utils` if PDF tests fail with ENOENT.
 - Set `EXTRACT_MOCK=1` to exercise receipt extraction without `ANTHROPIC_API_KEY`.
 - Node 22 (from `Dockerfile`).
@@ -24,9 +25,5 @@ Phone-first web app for ministry receipts and mileage reimbursement, deployed on
 - Scope every query by owner: expenses/trips by `userId`, accounts by `orgIdOf(userId)`. Only account numbers are shared between people, never receipts.
 - Every non-public API route calls `currentUserId()`, `currentUser()` or `denyUnlessAdmin()`; a route meant to work signed out must also be added to `PUBLIC` in `src/middleware.ts`.
 - Migrations run automatically on startup against live data — keep schema changes additive.
-
-## Known pitfalls
-
-- `npm run db:generate` re-emits the `share_key_hash` and `report_emails` columns, because migrations 0009/0010 have no snapshots; delete those two statements from the generated SQL, or the next startup fails on a duplicate column.
 
 <!-- /bmad:context -->

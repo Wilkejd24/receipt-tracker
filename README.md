@@ -136,6 +136,11 @@ refuses to start rather than change the database unprotected; free some space an
 Docker Compose: `git pull && docker compose up -d --build`. Railway: it redeploys when the repo changes.
 Database migrations run automatically at start, after a safety copy (see above); your data is kept as long as it is on the volume/data folder.
 
+**Railway waits for the checks.** Every pull request and push to `main` runs the GitHub Actions check in
+`.github/workflows/ci.yml` (tests, typecheck, lint, and a check that the database migrations match the
+code). Turn on **Wait for CI** in the Railway service's Settings (under Source / deploy triggers) once, so
+Railway only deploys a commit whose check passed. With it on, a red check on a `main` commit means that version was not deployed.
+
 ## Troubleshooting
 
 - **"Your data is not being saved" banner**: on Railway, attach a Volume at `/data` (see above).
