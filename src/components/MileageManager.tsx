@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { datePreset } from "@/lib/date-presets";
 import { formatCents } from "@/lib/money";
 import SwipeRow from "./SwipeRow";
@@ -85,7 +86,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
       <button onClick={() => setSheet({ trip: null })} className="btn btn-primary btn-lg">+ Add trip</button>
 
       {loaded && !hasRates && (
-        <p className="alert alert-warn">No mileage rate is set yet, so dollar amounts can’t be figured. {isAdmin ? "Set it in Settings → Mileage rate." : "Ask your admin to set it."}</p>
+        <p className="alert alert-warn">No mileage rate is set yet, so dollar amounts can’t be figured. {isAdmin ? <Link href="/settings/mileage" className="font-medium underline">Set it in Settings → Mileage rate.</Link> : "Ask your admin to set it."}</p>
       )}
 
       {loaded && hasRates && rateCheck?.due && (
@@ -101,7 +102,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
         </div>
       )}
 
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Period">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Period">
         {PERIODS.map(([k, t]) => (
           <button key={k} role="tab" aria-selected={period === k} onClick={() => setPeriod(k)}
             className={`chip ${period === k ? "chip-on" : ""}`}>{t}</button>

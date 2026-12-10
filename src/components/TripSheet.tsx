@@ -24,6 +24,7 @@ export default function TripSheet({ trip, frequent, recentPlaces = [], onClose, 
   const [from, setFrom] = useState<Place | null>(null);
   const [to, setTo] = useState<Place | null>(null);
   const [near, setNear] = useState("");
+  const [noteSlot, setNoteSlot] = useState<HTMLElement | null>(null);
   const [calc, setCalc] = useState<{ state: "idle" | "busy" | "ok" | "error"; text: string }>({ state: "idle", text: "" });
   const calcSeq = useRef(0);
   const [err, setErr] = useState("");
@@ -87,13 +88,14 @@ export default function TripSheet({ trip, frequent, recentPlaces = [], onClose, 
         )}
         <div className="space-y-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
           <p className="text-sm font-semibold">Find the miles for me</p>
-          <SearchNear onChange={setNear} />
+          <SearchNear onChange={setNear} noteSlot={noteSlot} />
           <PlaceField id="m-from" label="From" value={f.startLocation} place={from} recents={recentPlaces} near={near} allowMyLocation
             onText={(v) => { set("startLocation", v); setFrom(null); setCalc({ state: "idle", text: "" }); }}
             onPick={(p) => { set("startLocation", p.label); setFrom(p); }} />
           <PlaceField id="m-to" label="To" value={f.endLocation} place={to} recents={recentPlaces} near={near}
             onText={(v) => { set("endLocation", v); setTo(null); setCalc({ state: "idle", text: "" }); }}
             onPick={(p) => { set("endLocation", p.label); setTo(p); }} />
+          <div ref={setNoteSlot} />
           {calc.state !== "idle" && <p role="status" className={`text-sm ${calc.state === "error" ? "text-red-700" : calc.state === "ok" ? "font-medium text-brand" : "text-slate-500"}`}>{calc.text}</p>}
           <p className="hint">Prefer to type the miles yourself? Skip this. Searching sends the addresses to OpenStreetMap services to find the route.</p>
         </div>

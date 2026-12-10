@@ -58,7 +58,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   .alert-neutral { @apply bg-slate-100 text-slate-700; }
 
   /* Status pills (text label always present, not colour alone) */
-  .pill { @apply inline-block rounded-sm px-2 py-1 font-mono text-[10px] font-medium uppercase leading-none tracking-[0.12em]; }
+  .pill { @apply inline-block rounded-sm px-2 py-1 font-mono text-xs font-medium uppercase leading-none tracking-[0.12em]; }
   .pill-unsubmitted { @apply bg-alabaster-50 text-ink ring-1 ring-inset ring-alabaster; }
   .pill-submitted { @apply bg-seafoam-20 text-seafoam-deep; }
   .pill-reimbursed { @apply bg-sage-soft text-sage-deep; }

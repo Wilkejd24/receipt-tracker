@@ -8,7 +8,6 @@ interface LinkInfo { title: string; url: string; note: string }
 const when = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 export default function OrgManager() {
-  const [name, setName] = useState("");
   const [meId, setMeId] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
   const [invites, setInvites] = useState<Invite[]>([]);
@@ -19,7 +18,7 @@ export default function OrgManager() {
 
   const load = useCallback(async () => {
     const d = await (await fetch("/api/org")).json();
-    setName(d.name ?? ""); setMeId(d.me?.id ?? ""); setMembers(d.members ?? []); setInvites(d.invites ?? []);
+    setMeId(d.me?.id ?? ""); setMembers(d.members ?? []); setInvites(d.invites ?? []);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -32,10 +31,6 @@ export default function OrgManager() {
     return d;
   }
 
-  async function rename() {
-    const d = await call("/api/org", "PUT", { name });
-    if (d) setMsg({ ok: true, text: "Saved." });
-  }
   async function invite() {
     const d = await call("/api/org/invites", "POST", form);
     if (!d) return;
@@ -67,6 +62,9 @@ export default function OrgManager() {
     if (link && navigator.share) await navigator.share({ title: link.title, url: link.url }).catch(() => {});
   }
 
+  const activeAdmins = members.filter((x) => x.role === "admin" && !x.disabledAt);
+  const soleAdmin = activeAdmins.length === 1;
+
   return (
     <div className="space-y-4">
       {msg && <p role={msg.ok ? "status" : "alert"} className={`alert ${msg.ok ? "alert-info" : "alert-error"}`}>{msg.text}</p>}
@@ -84,12 +82,6 @@ export default function OrgManager() {
         </section>
       )}
 
-      <section className="card space-y-3">
-        <h2 className="font-display font-bold">Organization</h2>
-        <div><label className="label" htmlFor="org-name">Name</label><input id="org-name" className="field" value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <button onClick={rename} className="btn btn-secondary btn-sm">Save name</button>
-      </section>
-
       <section className="space-y-2">
         <h2 className="font-display font-bold">People</h2>
         <ul className="list">
@@ -106,7 +98,7 @@ export default function OrgManager() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button className="btn btn-secondary btn-sm" onClick={() => setRole(m, m.role === "admin" ? "user" : "admin")}>{m.role === "admin" ? "Make user" : "Make admin"}</button>
+                {!(m.role === "admin" && soleAdmin) && <button className="btn btn-secondary btn-sm" onClick={() => setRole(m, m.role === "admin" ? "user" : "admin")}>{m.role === "admin" ? "Make user" : "Make admin"}</button>}
                 <button className="btn btn-secondary btn-sm" onClick={() => reset(m)}>Reset password</button>
                 {m.id !== meId && (m.disabledAt
                   ? <button className="btn btn-secondary btn-sm" onClick={() => setOff(m, false)}>Turn on</button>
@@ -123,8 +115,8 @@ export default function OrgManager() {
         <div><label className="label" htmlFor="inv-email">Email</label><input id="inv-email" type="email" inputMode="email" className="field" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} /></div>
         <div><label className="label" htmlFor="inv-role">They can</label>
           <select id="inv-role" className="field" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}>
-            <option value="user">Use the app (own receipts and mileage)</option>
-            <option value="admin">Also manage accounts, rates and people</option>
+            <option value="user">Use the app</option>
+            <option value="admin">Also manage accounts and people</option>
           </select></div>
         <button onClick={invite} className="btn btn-primary w-full">Make invite link</button>
         {invites.length > 0 && (

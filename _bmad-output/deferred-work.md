@@ -11,3 +11,7 @@
 - source_plan: `_bmad-output/initiative-review-fixes/tickets/story-receipts-waiting-for-review-show-everywhere-plan.md`
   summary: `/api/files/[id]` returns 500 when the thumbnail file is missing on disk, which shows a broken image in the draft list.
   evidence: `fs.readFile` is unguarded in `src/app/api/files/[id]/route.ts`.
+
+- source_plan: `_bmad-output/initiative-review-fixes/tickets/story-6-staff-see-a-tidier-clearer-app-plan.md`
+  summary: The admin-only gate for the Home setup checklist is an inline role check with no test.
+  evidence: `src/app/(app)/page.tsx` checks `me.role === "admin"`; the repo has no component test harness, so the non-admin case is unverified by tests.

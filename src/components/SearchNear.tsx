@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 type Source = "device" | "home" | "custom" | "none";
 type Why = "" | "denied" | "unavailable" | "timeout" | "unsupported";
@@ -21,7 +22,7 @@ function locate(): Promise<{ coords: string } | { why: Exclude<Why, ""> }> {
  * the phone's location, then the Home area from Settings. "Change" lets someone pick a city for this trip.
  * (A VPN or work network can make some location sources wrong, so this is never silent.)
  */
-export default function SearchNear({ onChange }: { onChange: (near: string) => void }) {
+export default function SearchNear({ onChange, noteSlot }: { onChange: (near: string) => void; /** Where to show the location-off help (e.g. below the address fields). Defaults to inline. */ noteSlot?: HTMLElement | null }) {
   const [label, setLabel] = useState("");
   const [source, setSource] = useState<Source | "">("");
   const [editing, setEditing] = useState(false);
@@ -80,23 +81,35 @@ export default function SearchNear({ onChange }: { onChange: (near: string) => v
     apply(`${hit.lat},${hit.lon}`, "custom", text.trim()); setEditing(false); setText("");
   }
 
+  const help = (
+    <>
+      <p>
+        {why === "denied" ? <><b>Location is turned off for this app.</b> On iPhone: Settings → Privacy &amp; Security → Location Services → Safari Websites (or the app’s name) → While Using the App. Then tap Try again.</>
+          : why === "timeout" ? <><b>Your phone took too long to answer.</b> Check that Location Services is on, then tap Try again.</>
+          : why === "unsupported" ? <><b>This browser can’t share location.</b></>
+          : <><b>Couldn’t get your location.</b> Check that Location Services is on.</>}
+      </p>
+      {why !== "unsupported" && <button type="button" className="btn btn-secondary btn-sm" onClick={useDevice}>Try again</button>}
+    </>
+  );
+  const showNote = why !== "" && source !== "device" && source !== "custom";
+  const note: ReactNode = showNote && (
+    noteSlot && why === "denied" ? (
+      <details className="alert alert-warn text-sm">
+        <summary className="cursor-pointer font-medium">Location off — how to turn it on</summary>
+        <div className="mt-2 space-y-2">{help}</div>
+      </details>
+    ) : (
+      <div className="alert alert-warn my-2 space-y-1 text-sm">{help}</div>
+    )
+  );
   const where = source === "device" ? `your phone’s location${label ? ` (${label})` : ""}` : source === "home" ? `your home area (${label})` : source === "custom" ? label : "";
   return (
     <div className="text-sm">
       {source === "" ? <p className="text-slate-500" role="status">Finding your location…</p>
         : source === "none" ? <p className="text-slate-600" role="status">Searching the whole country. Set a city below so nearby places come first.</p>
         : <p className="text-slate-600" role="status">Searching near <b>{where}</b>.</p>}
-      {why !== "" && source !== "device" && source !== "custom" && (
-        <div className="alert alert-warn my-2 space-y-1">
-          <p>
-            {why === "denied" ? <><b>Location is turned off for this app.</b> On iPhone: Settings → Privacy &amp; Security → Location Services → Safari Websites (or the app’s name) → While Using the App. Then tap Try again.</>
-              : why === "timeout" ? <><b>Your phone took too long to answer.</b> Check that Location Services is on, then tap Try again.</>
-              : why === "unsupported" ? <><b>This browser can’t share location.</b></>
-              : <><b>Couldn’t get your location.</b> Check that Location Services is on.</>}
-          </p>
-          {why !== "unsupported" && <button type="button" className="btn btn-secondary btn-sm" onClick={useDevice}>Try again</button>}
-        </div>
-      )}
+      {noteSlot ? (note ? createPortal(note, noteSlot) : null) : note}
       {!editing ? (
         <button type="button" className="font-medium text-brand underline" onClick={() => setEditing(true)}>{source === "none" ? "Set a city" : "Wrong place? Change"}</button>
       ) : (

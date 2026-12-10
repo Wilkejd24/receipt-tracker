@@ -23,7 +23,7 @@ export default function BottomNav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[56px] flex-col items-center justify-center gap-1 font-mono text-[10px] uppercase tracking-[0.06em] transition ${active ? "text-terracotta-dark" : "text-slate-500 hover:text-ink"}`}
+                className={`flex min-h-[56px] flex-col items-center justify-center gap-1 font-mono text-xs uppercase tracking-[0.06em] transition ${active ? "text-terracotta-dark" : "text-slate-500 hover:text-ink"}`}
               >
                 <span className={active ? "[&_svg]:stroke-[2.2]" : ""}><Icon /></span>
                 {label}

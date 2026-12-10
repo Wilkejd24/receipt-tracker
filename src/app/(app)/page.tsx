@@ -1,21 +1,29 @@
 import PageTitle from "@/components/PageTitle";
 import Link from "next/link";
-import { currentUserId } from "@/lib/api";
+import { AuthError, currentUser } from "@/lib/api";
 import { listDrafts, listExpenses } from "@/lib/expenses";
 import { formatCents } from "@/lib/money";
 import QuickCapture from "@/components/QuickCapture";
+import SetupChecklist from "@/components/SetupChecklist";
+import { setupChecklist } from "@/lib/setup-checklist";
+import { homeTiles, shortDate, stripTotalSuffix } from "@/lib/dates";
 import DraftList from "@/components/DraftList";
 import { CarIcon, ChevronIcon } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const userId = await currentUserId();
+  const me = await currentUser();
+  if (!me) throw new AuthError();
+  const userId = me.id;
+  const checklist = me.role === "admin" ? setupChecklist(userId) : null;
   const rows = listExpenses(userId);
   const drafts = listDrafts(userId);
   const owed = rows.filter((r) => r.reimbursable && r.status !== "reimbursed");
   const owedCents = owed.reduce((s, r) => s + (r.totalCents ?? 0), 0);
-  const toSubmit = rows.filter((r) => r.status === "unsubmitted").length;
+  const pending = rows.filter((r) => r.status === "unsubmitted");
+  const pendingCents = pending.reduce((s, r) => s + (r.totalCents ?? 0), 0);
+  const tiles = homeTiles(rows);
   const recent = rows.slice(0, 3);
 
   return (
@@ -27,18 +35,23 @@ export default async function Home() {
         <CarIcon /> Add mileage
       </Link>
 
+      {checklist && <SetupChecklist items={checklist} />}
+
       <DraftList drafts={drafts} />
 
-      {rows.length > 0 && (
-        <section aria-label="Summary" className="grid grid-cols-2 gap-3">
+      {tiles.notSubmitted && (
+        <section aria-label="Summary" className={`grid gap-3 ${tiles.awaiting ? "grid-cols-2" : "grid-cols-1"}`}>
           <div className="card !bg-espresso !ring-espresso text-porcelain">
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-terracotta-50">Awaiting reimbursement</p>
-            <p className="mt-2 font-display text-2xl font-extrabold tabular-nums">{formatCents(owedCents)}</p>
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-terracotta-50">Not yet submitted</p>
+            <p className="mt-2 font-display text-2xl font-extrabold tabular-nums">{formatCents(pendingCents)}</p>
+            <p className="mt-1 text-sm text-terracotta-50">{pending.length} {pending.length === 1 ? "expense" : "expenses"}</p>
           </div>
-          <div className="card">
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">Not yet submitted</p>
-            <p className="mt-2 font-display text-2xl font-extrabold tabular-nums">{toSubmit}</p>
-          </div>
+          {tiles.awaiting && (
+            <div className="card">
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">Awaiting reimbursement</p>
+              <p className="mt-2 font-display text-2xl font-extrabold tabular-nums">{formatCents(owedCents)}</p>
+            </div>
+          )}
         </section>
       )}
 
@@ -58,8 +71,8 @@ export default async function Home() {
               <li key={e.id}>
                 <Link href={`/expenses/${e.id}`} className="flex min-h-[64px] items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{e.name || e.vendor || "Untitled"}</p>
-                    <p className="text-sm text-slate-500">{e.date ?? "No date"}</p>
+                    <p className="truncate font-medium">{stripTotalSuffix(e.name || e.vendor || "Untitled", e.totalCents)}</p>
+                    <p className="text-sm text-slate-500">{shortDate(e.date)}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-medium tabular-nums">{formatCents(e.totalCents)}</span>

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronIcon } from "./Icons";
+import { shortDate } from "@/lib/dates";
 import SwipeRow from "./SwipeRow";
 
 export interface ExpenseRowData { id: string; title: string; date: string | null; label: string | null; total: string; status: "unsubmitted" | "submitted" | "reimbursed"; reimbursable: boolean }
@@ -33,7 +34,7 @@ export default function ExpenseRow({ e }: { e: ExpenseRowData }) {
       <Link href={`/expenses/${e.id}`} draggable={false} className="flex min-h-[64px] items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
         <div className="min-w-0">
           <p className="truncate font-medium">{e.title}</p>
-          <p className="text-sm text-slate-500">{e.date ?? "No date"}</p>
+          <p className="text-sm text-slate-500">{shortDate(e.date)}</p>
           {e.label && <p className="truncate text-xs text-slate-500">{e.label}</p>}
         </div>
         <div className="flex items-center gap-2">

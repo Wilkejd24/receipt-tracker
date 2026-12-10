@@ -8,6 +8,7 @@ import { listDrafts } from "@/lib/expenses";
 import { queryExpenses, summarize } from "@/lib/expense-query";
 import { filterToParams, parseFilter } from "@/lib/filters";
 import { formatCents } from "@/lib/money";
+import { stripTotalSuffix } from "@/lib/dates";
 import ExpenseRow from "@/components/ExpenseRow";
 import { PlusIcon } from "@/components/Icons";
 
@@ -62,7 +63,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             const label = a.length === 0 ? null : a.length === 1 ? `${a[0].number} ${a[0].name}` : `Split: ${a.map((x) => x.number).join(", ")}`;
             return (
               <li key={e.id}>
-                <ExpenseRow e={{ id: e.id, title: e.name || e.vendor || "Untitled", date: e.date, label, total: formatCents(e.totalCents), status: e.status, reimbursable: e.reimbursable }} />
+                <ExpenseRow e={{ id: e.id, title: stripTotalSuffix(e.name || e.vendor || "Untitled", e.totalCents), date: e.date, label, total: formatCents(e.totalCents), status: e.status, reimbursable: e.reimbursable }} />
               </li>
             );
           })}

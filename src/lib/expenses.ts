@@ -9,7 +9,7 @@ import { absPath, detectKind, storeUpload, MAX_UPLOAD_BYTES } from "./files";
 import { extractWithRetry, extractionAvailable, getModel, type Extraction } from "./extract";
 import { parseCents } from "./money";
 import { checkTotals } from "./totals";
-import { normalizeVendor } from "./vendor";
+import { defaultName, normalizeVendor } from "./vendor";
 
 export const newId = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
@@ -83,7 +83,7 @@ export function applyExtraction(userId: string, expenseId: string, x: Extraction
     if (items.length) tx.insert(expenseLineItems).values(items).run();
     tx.update(expenses)
       .set({
-        name: x.suggested_name ?? (vendor && totals.totalCents !== null ? `${vendor}, $${(totals.totalCents / 100).toFixed(2)}` : vendor),
+        name: defaultName(x.suggested_name, vendor),
         vendor, vendorNormalized: normalizeVendor(vendor),
         date: /^\d{4}-\d{2}-\d{2}$/.test(x.date ?? "") ? x.date : null,
         ...totals,

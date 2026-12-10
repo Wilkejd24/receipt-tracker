@@ -3,14 +3,14 @@ title: 'Staff see a tidier, clearer app (remaining parts of story 6)'
 type: feature
 ticket: '6'
 created: '2026-12-10'
-status: in-progress
+status: built
 baseline_revision: 'f008e8a1d4521927b811b853c36c3a1e1f4a5960'
 route: full
 route_source: auto
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/ux-audit-receipt-tracker/ux-audit-receipt-tracker.md
@@ -65,12 +65,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/lib/setup-checklist.ts`, `src/components/SetupChecklist.tsx`, `src/app/(app)/page.tsx` -- S3 checklist for admins, hidden at 4 of 4 -- guides first-run setup from real data
-- [ ] `src/app/(app)/page.tsx` -- S2 lead with "Not yet submitted" (count and total cents); show "Awaiting reimbursement" only when reimbursable rows exist -- card users see one tile
-- [ ] `src/lib/dates.ts`, `ExpenseRow.tsx`, expenses page, Home Recent, `extract.ts`, `expenses.ts` -- S5 short dates, vendor-only names, old names cleaned for display
-- [ ] `TripSheet.tsx`, `PlaceField.tsx` -- S7 location note moves below From/To as one line
-- [ ] `AccountsManager.tsx`, `OrgManager.tsx`, `BottomNav.tsx`, `globals.css`, `MileageManager.tsx`, `QuickCapture.tsx`, Settings page -- S6 polish bundle
-- [ ] Tests -- `setupChecklist` for the four items and the admin-only case; `shortDate` and `stripTotalSuffix`; Home tiles rule (pure helper); vendor-only fallback name
+- [x] `src/lib/setup-checklist.ts`, `src/components/SetupChecklist.tsx`, `src/app/(app)/page.tsx` -- S3 checklist for admins, hidden at 4 of 4 -- guides first-run setup from real data
+- [x] `src/app/(app)/page.tsx` -- S2 lead with "Not yet submitted" (count and total cents); show "Awaiting reimbursement" only when reimbursable rows exist -- card users see one tile
+- [x] `src/lib/dates.ts`, `ExpenseRow.tsx`, expenses page, Home Recent, `extract.ts`, `expenses.ts` -- S5 short dates, vendor-only names, old names cleaned for display
+- [x] `TripSheet.tsx`, `PlaceField.tsx` -- S7 location note moves below From/To as one line
+- [x] `AccountsManager.tsx`, `OrgManager.tsx`, `BottomNav.tsx`, `globals.css`, `MileageManager.tsx`, `QuickCapture.tsx`, Settings page -- S6 polish bundle
+- [x] Tests -- `setupChecklist` for the four items and the admin-only case; `shortDate` and `stripTotalSuffix`; Home tiles rule (pure helper); vendor-only fallback name
 
 **Acceptance Criteria:**
 - CAP-5: WHEN an admin opens Home on a fresh install, the system shall show a 4-item "Finish setting up" card, and WHEN all four are done the card shall not render.
@@ -85,6 +85,14 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+- medium, patched: chart import kept a stale file name after import; now reset.
+- medium, patched: location help collapsed for every cause, hiding Try again; collapsed only for denied.
+- medium, patched: admin role option could clip at 390px; label shortened.
+- low, patched: Spending rows still showed ISO dates and old names; now use the shared helpers.
+- low, patched: checklist items tested only together; added per-item test.
+- low, deferred: admin-only gate for the checklist is inline in Home and untested (no component test harness).
+- low, rejected: note briefly renders inline before the slot mounts; `homeTiles` lives in `dates.ts`; Not yet submitted tile shows $0.00 when all submitted (pre-existing behaviour).
 
 ## Design Notes
 

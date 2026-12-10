@@ -22,3 +22,9 @@ export function normalizeVendor(raw: string): string {
   }
   return words.join(" ");
 }
+
+/** Default expense name: the vendor alone, never the amount. A model-suggested name is used if given. */
+export function defaultName(suggested: string | null | undefined, vendor: string): string {
+  const s = suggested?.trim();
+  return s ? s : vendor;
+}

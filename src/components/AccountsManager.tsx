@@ -31,6 +31,7 @@ export default function AccountsManager() {
   const [newNum, setNewNum] = useState("");
   const [newName, setNewName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState("");
 
   const load = useCallback(async () => {
     const d = await (await fetch("/api/accounts")).json();
@@ -76,6 +77,8 @@ export default function AccountsManager() {
       const r = d.result;
       setMsg(`${year} chart updated: ${r.added} added${r.updated ? `, ${r.updated} renamed` : ""}${r.restored ? `, ${r.restored} restored` : ""}${r.archived ? `, ${r.archived} archived` : ""}.`);
       setText("");
+      setFileName("");
+      if (fileRef.current) fileRef.current.value = "";
       setPreview(null);
       load();
     }
@@ -134,8 +137,14 @@ export default function AccountsManager() {
                 <span><b>Replace the {year} chart with this file.</b> Updates names, adds new accounts, and archives accounts that aren’t in the file. Nothing is deleted, so filed receipts keep their account.</span></label>
             </div>
           )}
-          <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" className="text-sm"
-            onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setText(await f.text()); setPreview(null); } }} />
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="btn btn-secondary btn-sm cursor-pointer">
+              Choose a file
+              <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" className="sr-only"
+                onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setText(await f.text()); setFileName(f.name); setPreview(null); } }} />
+            </label>
+            <span className="min-w-0 truncate text-sm text-slate-600" role="status">{fileName || "No file chosen"}</span>
+          </div>
           <textarea rows={4} className={input} placeholder="…or paste here" value={text} onChange={(e) => { setText(e.target.value); setPreview(null); }} />
           <button disabled={!text.trim()} onClick={() => runImport(false)} className="btn btn-secondary btn-sm">Preview</button>
           {preview && (

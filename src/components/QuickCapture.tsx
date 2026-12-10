@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CameraIcon } from "./Icons";
 
@@ -36,7 +35,11 @@ export default function QuickCapture() {
         <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
       </label>
       <p className="text-center text-sm text-slate-500">
-        Not a photo? <Link href="/add" className="font-medium text-brand underline">Choose a file or from your library</Link>
+        Not a photo?{" "}
+        <label className={`cursor-pointer font-medium text-brand underline ${busy ? "pointer-events-none opacity-60" : ""}`}>
+          Choose a file or from your library
+          <input type="file" accept="image/*,.heic,.heif,application/pdf" multiple className="sr-only" disabled={busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+        </label>
       </p>
       {error && <p role="alert" className="alert alert-error">{error}</p>}
     </div>
