@@ -3,7 +3,7 @@ title: 'Staff log a trip with place search'
 type: feature
 ticket: '1'
 created: '2026-12-11'
-status: draft
+status: in-progress
 baseline_revision: 'afd601c215ba045eca5db95eb2e73d8125722ac8'
 route: full
 route_source: auto
