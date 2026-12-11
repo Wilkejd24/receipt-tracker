@@ -82,7 +82,7 @@ Staff log some trips on the spot and some hours later, so the trip sheet does no
 
 ## Place search
 
-The provider is not chosen yet. These rules describe what the person feels. [Provider contract](#provider-contract) lists what any provider must supply.
+These rules describe what the person feels. [Provider contract](#provider-contract) lists what any provider must supply, and [Chosen provider: Photon](#chosen-provider-photon) records how Photon meets it.
 
 **Before typing** (mockup 6): the view shows, in order: Here, then saved places (Church, Home), then up to 5 recent places with their distance from the person. Each row is one tap, and no row needs a network request.
 
@@ -110,9 +110,28 @@ Any provider must supply:
 4. Driving distance between two coordinates.
 5. US coverage that includes businesses and churches by name.
 
-WHERE the chosen provider has no type-ahead (for example, the public Nominatim server's usage policy forbids autocomplete), the app shall search only when the person taps Search on the keyboard. The app shall show the hint "Tap Search to look it up" in that case.
+### Chosen provider: Photon
 
-The privacy line in the search view reads: "Places you search are sent to our map service to find them and the driving distance." The admin's App status page names the actual provider.
+The owner chose [Photon](https://photon.komoot.io) (OpenStreetMap data, built for search as you type) on 2026-12-11. Photon finds places only. Driving distance stays on the existing OSRM route call (`/api/geo/route`).
+
+Live checks against the public server from Peoria, IL, on 2026-12-11:
+
+| Check | Result | What the app does about it |
+|---|---|---|
+| Partial text "Pane", biased to Peoria | Panera Bread, East Peoria, then Panera Bread, Peoria | Type-ahead works. Keep the 2-character, 250 ms rules. |
+| Full word "Panera", bias only | Villages named Panera in India and Italy ranked above the local Panera Bread | The server shall keep only results in `GEO_COUNTRIES` (default `us`). The server shall sort the remainder nearest first, with "Farther away" past about 45 miles. |
+| Typo "Pnaera Peoria" | No results | The no-match state and "Use as typed" (mockup 8) are needed, not hypothetical. |
+| Reverse lookup of a downtown point | The nearest business (a law office), not the address | See the Here label rule below. |
+| Several quick requests from this container | 2 of 5 got no response within 15 s | Treat the public server as best effort. Use the search-down state and a short server cache. |
+
+Photon rules:
+- The browser calls `/api/geo/search` and `/api/geo/where` only. The server calls Photon, so the app's User-Agent, cache and country filter apply in one place.
+- The server reads the Photon base URL from an environment setting, so a self-hosted Photon can replace the public one with no UI change.
+- The server builds each result from Photon's `name`, then `housenumber` and `street`, then `city` and `state`. A result with no `name` uses the street address as its name.
+- **Here label:** IF Here is within 0.1 mi of a saved place, THEN the label is that place ("Here · Church"). Otherwise, the label is the street address from reverse lookup ("Here · 300 Hamilton Blvd"). The app shall not use a business name from reverse lookup unless it is within 30 m.
+- IF Photon does not answer within 4 s, THEN the server shall return the search-down error. The app shall show the search-down state.
+
+The privacy line in the search view reads: "Places you search are sent to our map service to find them and the driving distance." The admin's App status page names the services: "Photon (places) and OSRM (driving distance)".
 
 ## State Patterns
 

@@ -24,7 +24,7 @@ updated: "2026-12-11"
 - [Component and visual deltas](#component-and-visual-deltas): settings row, route card, place search
 - [Microcopy and accessibility](#microcopy-and-accessibility)
 - [Mockups and visual references](#mockups-and-visual-references): 9 screens
-- [System impact and deferred](#system-impact-and-deferred): schema, provider contract
+- [System impact and deferred](#system-impact-and-deferred): schema, Photon, OSRM
 - [Open questions](#open-questions)
 
 ## Context and inherited system
@@ -35,6 +35,7 @@ Follows the [UX audit](../ux-audit-receipt-tracker/ux-audit-receipt-tracker.md) 
 - **SD-1 — Styled mockups:** the look is settled, so the mockups use the revamp palette directly.
 - **SD-2 — Saved places:** an admin sets the church address once for everyone; each person may save a private Home address.
 - **SD-3 — Logged now or later:** staff sometimes log on the spot and sometimes hours later ("just depends"). So the trip sheet guesses no place; each end offers one-tap suggestions, with Here named so a wrong location is visible.
+- **SD-4 — Photon for place search:** chosen by the owner. Driving distance stays on OSRM. Findings from live checks are in [Chosen provider: Photon](EXPERIENCE.md#chosen-provider-photon).
 
 **Problems in the shipped screens:** Settings is one long scroll that mixes profile, an always-open password form, 7 Shortcut steps, admin links, backup and diagnostics. Mileage repeats the + button as a big "Log a trip" slab, shows a paragraph-long IRS reminder to everyone, and hides repeat, edit and delete behind swipes, with "Remove this trip" floating over the sheet. Place search waits 700 ms and 4 letters, shows a status line about where it is searching, names OpenStreetMap, and gives one flat line per result.
 
@@ -49,7 +50,7 @@ Follows the [UX audit](../ux-audit-receipt-tracker/ux-audit-receipt-tracker.md) 
 | SM-7 | **Suggest, don't guess** | WHEN a new trip opens, the app shall offer Here, Church, Home and the last stop today as one-tap choices for each end. See [Trip sheet defaults](EXPERIENCE.md#trip-sheet-defaults). |
 | SM-8 | **Search like a maps app** | Place search shall open full screen with Here, saved and recent places ready, and type-ahead results. |
 | SM-9 | **Search never blocks** | IF search fails or finds nothing, THEN the person shall still finish the trip with a typed place and typed miles. |
-| SM-10 | **Provider-agnostic** | The UI shall not name or depend on one search provider. Any provider must meet the [provider contract](EXPERIENCE.md#provider-contract). |
+| SM-10 | **Provider behind the server** | The UI shall not name or call the search provider directly. Photon (SD-4) sits behind `/api/geo/*` and must meet the [provider contract](EXPERIENCE.md#provider-contract). |
 
 ## Screens and IA
 
@@ -113,7 +114,8 @@ All nine are in [mockups/index.html](mockups/index.html), one PNG per screen. EX
 ## System impact and deferred
 
 - **Schema (additive), for Winston or `bmad-build`:** Church address with coordinates on the organization; Home address with coordinates per user (the existing home-area fields can hold it); start and end coordinates on trips, so recent places work offline and re-searching is unnecessary. The migration must stay additive (AGENTS.md).
-- **Search provider:** the separate provider decision must meet the [provider contract](EXPERIENCE.md#provider-contract). The feel in mockup 7 needs type-ahead. The public Nominatim server's usage policy forbids autocomplete, so keeping it means the "tap Search" fallback.
+- **Search provider (Photon, SD-4), for the build:** swap the Nominatim calls in `src/lib/geo.ts` for Photon behind the same `/api/geo/search` and `/api/geo/where` routes; keep OSRM for `/api/geo/route`. Filter to `GEO_COUNTRIES` and sort by distance on the server, because Photon's location bias alone let results from India and Italy outrank the local match. Make the base URL configurable for a later self-hosted Photon. Rules: [Chosen provider: Photon](EXPERIENCE.md#chosen-provider-photon).
+- **Public Photon is best effort:** 2 of 5 quick test requests got no answer. If staff hit the search-down state often, self-host Photon (it is a single Java service with a large data download); that is a decision for Winston.
 - **Revamp follow-through:** the trip sheet's `window.prompt` and `window.alert` are replaced, per the revamp's no-hidden-actions principle.
 - **Deferred:** offline trip saving (the receipt upload queue doesn't cover trips); a map preview of the route; desktop layouts.
 
