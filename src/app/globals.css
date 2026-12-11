@@ -18,9 +18,9 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 }
 
 @layer components {
-  /* Buttons: min 44px touch target, uppercase spaced labels. One Terracotta (primary) action per screen. */
+  /* Buttons: min 44px touch target, sentence-case labels. One Terracotta (primary) action per screen. */
   .btn {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-display text-sm font-semibold uppercase tracking-[0.08em]
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-display text-[15px] font-semibold
       transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-lg { @apply min-h-[56px] w-full text-base; }
@@ -29,11 +29,11 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   .btn-dark { @apply bg-ink text-porcelain shadow-sm hover:bg-ink-800; }
   .btn-danger { @apply bg-white text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50; }
   .btn-ghost { @apply text-slate-600 hover:bg-slate-100; }
-  .btn-sm { @apply min-h-[40px] rounded-lg px-3 py-1.5 text-xs; }
+  .btn-sm { @apply min-h-[44px] rounded-lg px-3 py-1.5 text-sm; }
 
   /* Form fields */
   .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
-  .hint { @apply mt-1 text-xs text-slate-500; }
+  .hint { @apply mt-1 text-sm text-slate-500; }
   .field {
     @apply min-h-[48px] w-full rounded-lg border border-alabaster bg-white px-3 py-2.5 text-base text-ink
       placeholder:text-slate-500 transition hover:border-peach-400 focus:border-terracotta focus:outline-none focus:ring-[3px] focus:ring-terracotta/40;
@@ -47,8 +47,8 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   .card { @apply rounded-xl bg-porcelain-50 p-4 shadow-sm ring-1 ring-espresso/10; }
   .list { @apply divide-y divide-espresso/10 overflow-hidden rounded-xl bg-porcelain-50 shadow-sm ring-1 ring-espresso/10; }
   .page-title { @apply font-display text-2xl font-extrabold tracking-tight text-ink; }
-  /* Small spaced capitals, from the brand's mono labels */
-  .eyebrow { @apply font-mono text-[11px] uppercase tracking-[0.16em] text-terracotta-dark; }
+  /* Small spaced capitals, from the brand's mono labels (eyebrows only; never buttons or nav) */
+  .eyebrow { @apply font-mono text-xs uppercase tracking-[0.14em] text-terracotta-dark; }
 
   /* Alerts: soft fields, text label always present (never colour alone) */
   .alert { @apply rounded-xl p-3 text-sm; }
@@ -57,14 +57,14 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   .alert-error { @apply bg-red-50 text-red-800; }
   .alert-neutral { @apply bg-slate-100 text-slate-700; }
 
-  /* Status pills (text label always present, not colour alone) */
-  .pill { @apply inline-block rounded-sm px-2 py-1 font-mono text-xs font-medium uppercase leading-none tracking-[0.12em]; }
+  /* Status pills (text label always present, not colour alone). Sentence case. */
+  .pill { @apply inline-block rounded-full px-2.5 py-1 text-[13px] font-semibold leading-tight; }
   .pill-unsubmitted { @apply bg-alabaster-50 text-ink ring-1 ring-inset ring-alabaster; }
   .pill-submitted { @apply bg-seafoam-20 text-seafoam-deep; }
   .pill-reimbursed { @apply bg-sage-soft text-sage-deep; }
 
   /* Filter and choice chips: Alabaster, Charcoal when chosen. Sentence case, not buttons. */
-  .chip { @apply inline-flex min-h-[40px] shrink-0 items-center rounded-lg bg-alabaster-50 px-3.5 py-1.5 text-sm text-ink ring-1 ring-inset ring-alabaster transition hover:bg-alabaster; }
+  .chip { @apply inline-flex min-h-[44px] shrink-0 items-center rounded-lg bg-alabaster-50 px-3.5 py-1.5 text-sm text-ink ring-1 ring-inset ring-alabaster transition hover:bg-alabaster; }
   .chip-on { @apply bg-ink font-medium text-porcelain ring-ink hover:bg-ink; }
 
   .skeleton { @apply animate-pulse rounded-lg bg-slate-200; }

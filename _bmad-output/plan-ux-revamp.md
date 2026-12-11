@@ -3,14 +3,14 @@ title: 'UX revamp: capture button, hand-in screen, visible row actions, simpler 
 type: feature
 ticket: ''
 created: '2026-12-11'
-status: draft
+status: in-review
 baseline_revision: 'd2a53132f79b561427ff5210475863e758cfc31e'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/ux-revamp-proposal/ux-revamp-proposal.md

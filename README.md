@@ -56,9 +56,10 @@ The login cookie is Secure in production, so over plain HTTP (no HTTPS) set `COO
 2. Tap **Share** → **Add to Home Screen** → **Add**.
 3. Open it from the Home Screen icon: it runs full screen with no browser bars.
 
-The app needs a connection to save anything. If you're offline you'll see a friendly "You're offline"
-page, and nothing is queued or lost. Receipt photos, API responses and exports are never stored by the
-app on the phone.
+The app needs a connection to save anything, with one exception: a receipt photo taken with no signal
+waits in the browser (IndexedDB) and shows as "Queued" on Home until it uploads, automatically, when the
+phone is back online or the app is next opened. Otherwise, offline you'll see a friendly "You're offline"
+page. API responses, pages and exports are never cached on the phone.
 
 ## Environment variables
 
@@ -87,15 +88,17 @@ app on the phone.
 
 ## Using it
 
-- **Add a receipt**: Add tab → take a photo, choose a photo/PDF. Check what Claude filled in (low-confidence
+- **Add a receipt**: the **+** button in the bottom bar (on every tab) → take a photo, or choose a photo/PDF. Check what Claude filled in (low-confidence
   fields are highlighted), pick the account, Save. Splits across accounts are supported.
 - **Chart of accounts**: Settings → Chart of accounts. Each year has its own chart. For a new year: *Add year*
   (copy last year's, or start empty), then *Import* a CSV in **Replace** mode to rename/add/retire accounts
   (a preview shows exactly what will change; nothing is ever deleted, only retired). Receipts are matched to
   the chart for their date; suggestions carry over by account number.
-- **Filters and exports**: Expenses → Filters (date, account, vendor, status, amount, payment method; save any
-  filter). *Export / actions* makes the packet PDF, CSV or XLSX for exactly what's on screen, and can mark
-  those expenses submitted. Exports record the date they were generated.
+- **Hand in**: Home → *Hand in now*, or the *Hand in* bar on Expenses. Tick what to hand in (receipts with no
+  account start unticked and can get one there) and tap *Create PDF*; they're then marked handed in, with an
+  undo. *More options* has the summary page, order, email, CSV and XLSX. Exports record the date they were generated.
+- **Filters**: Expenses has tabs for To hand in / Handed in / Paid back, plus Filters (date, account, vendor,
+  status, amount, payment method; save any filter). *Update all…* marks the whole list or downloads it as CSV/XLSX.
 - **Mileage**: Mileage tab. Enter one-way miles (Round trip doubles them). Set the rate in
   Settings → Mileage rate, by date range. Money is rounded once, on the total. The app reminds you to re-check
   the IRS rate every December/January and on the schedule you choose (1, 3 or 6 months), because the IRS can

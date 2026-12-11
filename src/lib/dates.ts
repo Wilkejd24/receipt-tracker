@@ -17,8 +17,3 @@ export function stripTotalSuffix(name: string, totalCents: number | null): strin
   const plain = `, $${centsToInput(totalCents)}`;
   return name.endsWith(plain) && name.length > plain.length ? name.slice(0, -plain.length) : name;
 }
-
-/** Which Home summary tiles show: "Not yet submitted" always (when there are expenses); "Awaiting reimbursement" only if something is reimbursable. */
-export function homeTiles(rows: { reimbursable: boolean }[]): { notSubmitted: boolean; awaiting: boolean } {
-  return { notSubmitted: rows.length > 0, awaiting: rows.some((r) => r.reimbursable) };
-}

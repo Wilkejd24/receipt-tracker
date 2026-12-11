@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
+import UploadQueueSync from "@/components/UploadQueueSync";
 import Walkthrough from "@/components/Walkthrough";
 import { currentUser } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
@@ -22,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       )}
       {children}
       <BottomNav />
+      <UploadQueueSync />
       <Walkthrough auto={!getSettings(user.id).tourDoneAt} />
     </div>
   );
