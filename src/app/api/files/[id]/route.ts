@@ -35,7 +35,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     rel = row.f.processedPath?.replace(/page-\d+\.jpg$/, "") ?? null;
     if (rel) {
       const dir = absPath(rel);
-      const names = (await fs.readdir(dir)).filter((n) => /^page-\d+\.jpg$/.test(n)).sort();
+      const names = (await fs.readdir(dir).catch(() => [] as string[])).filter((n) => /^page-\d+\.jpg$/.test(n)).sort();
       const name = names[page - 1];
       rel = name ? rel + name : null;
     }
@@ -43,7 +43,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     rel = row.f.processedPath;
   }
   if (!rel) return new NextResponse("Not found", { status: 404 });
-  const data = await fs.readFile(absPath(rel));
+  // A file recorded in the database but gone from disk is a missing image, not a server error.
+  const data = await fs.readFile(absPath(rel)).catch(() => null);
+  if (!data) return new NextResponse("Not found", { status: 404 });
   return new NextResponse(new Uint8Array(data), {
     headers: { "content-type": type, "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff" },
   });

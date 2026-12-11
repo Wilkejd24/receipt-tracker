@@ -5,6 +5,7 @@ import Link from "next/link";
 import { datePreset } from "@/lib/date-presets";
 import { formatCents } from "@/lib/money";
 import { formatRate, rangeLabel, rowCents, rowMeta } from "@/lib/mileage-view";
+import { singleFlight } from "@/lib/single-flight";
 import { routeLabel } from "@/lib/usual-trips";
 import SwipeRow from "./SwipeRow";
 import TripSheet, { type RateRange, type Trip } from "./TripSheet";
@@ -154,12 +155,17 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
   }
 
   /** Saves a copy of the stored trip dated today. Returns an error message, or null when it worked. */
-  async function repeat(t: Trip): Promise<string | null> {
+  async function repeatNow(t: Trip): Promise<string | null> {
     const res = await fetch("/api/mileage", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date: isoDay(new Date()), miles: String(t.milesX100 / 100), roundTrip: t.roundTrip, description: t.description, startLocation: t.startLocation, endLocation: t.endLocation, startLat: t.startLat, startLon: t.startLon, endLat: t.endLat, endLon: t.endLon }) }).catch(() => null);
     if (!res?.ok) return (res && (await res.json().catch(() => ({}))).error) || "Couldn’t repeat the trip. Check your connection and try again.";
     reload();
     return null;
   }
+  // One at a time, shared by the swipe action and the trip sheet: a second call while one is saving is ignored.
+  // The ref keeps the guard across renders and always runs the latest repeatNow.
+  const repeatNowRef = useRef(repeatNow);
+  repeatNowRef.current = repeatNow;
+  const repeat = useRef(singleFlight((t: Trip) => repeatNowRef.current(t))).current;
   /** Deletes the trip. Returns an error message, or null when it worked. */
   async function remove(t: Trip): Promise<string | null> {
     const res = await fetch(`/api/mileage/${t.id}`, { method: "DELETE" }).catch(() => null);

@@ -136,3 +136,22 @@ describe("listDrafts details", () => {
     expect(m.expenses.listDrafts("someone-else", now)).toEqual([]);
   });
 });
+
+describe("listDrafts shows every draft", () => {
+  it("returns more than ten, so the oldest still carry their hide notice", async () => {
+    const { getDb } = await import("@/db");
+    const S = await import("@/db/schema");
+    const db = getDb();
+    db.insert(S.users).values({ id: "dl12", email: "dl12@example.com", passwordHash: "h", role: "user" }).run();
+    const now = Date.now();
+    for (let i = 0; i < 12; i++) {
+      const id = `d12-${i}`;
+      // i = 0 is the oldest (27 days); the rest are 1–11 days old.
+      db.insert(S.expenses).values({ id, userId: "dl12", isDraft: true, createdAt: new Date(now - (i === 0 ? 27 : i) * 86_400_000 - 1000).toISOString() }).run();
+      db.insert(S.expenseFiles).values({ id: `f-${id}`, expenseId: id, kind: "image", originalPath: "o", thumbPath: "t", mime: "image/jpeg" }).run();
+    }
+    const rows = m.expenses.listDrafts("dl12", now);
+    expect(rows).toHaveLength(12);
+    expect(rows.find((r) => r.id === "d12-0")?.hiddenInDays).toBe(3);
+  });
+});
