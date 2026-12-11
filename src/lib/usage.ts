@@ -88,6 +88,7 @@ export function getUsage(orgId: string, period: UsagePeriod = "this_month", toda
   );
 
   const rows: UsageRow[] = [];
+  const everyone: UsageRow[] = []; // totals count everyone in the organization, even people hidden from the list
   for (const p of people) {
     const r = receipts.get(p.id);
     const m = summarizeTrips(tripsBy.get(p.id) ?? []);
@@ -101,13 +102,14 @@ export function getUsage(orgId: string, period: UsagePeriod = "this_month", toda
       waitingCount: r?.wn ?? 0,
       waitingCents: r?.wcents ?? 0,
       waitingNoAccount: r?.wnone ?? 0,
-      lastHandedIn: r?.handed ? r.handed.slice(0, 10) : null,
+      lastHandedIn: r?.handed ?? null,
       trips: m.trips,
       milesX100: m.totalMilesX100,
       mileageCents: m.cents,
       lastActive: later(r?.created ?? null, tripCreated.get(p.id) ?? null),
     };
     // A person who never set up a login and has no activity is not a person yet; a disabled one shows only with activity in the period.
+    everyone.push(row);
     const active = row.receiptCount > 0 || row.trips > 0;
     if (row.disabled && !active) continue;
     if (!p.email && !row.lastActive) continue;
@@ -118,9 +120,9 @@ export function getUsage(orgId: string, period: UsagePeriod = "this_month", toda
   return {
     period, from, to, rows,
     totals: {
-      receiptCents: rows.reduce((s, r) => s + r.receiptCents, 0),
-      waitingCents: rows.reduce((s, r) => s + r.waitingCents, 0),
-      mileageCents: rows.reduce((s, r) => s + r.mileageCents, 0),
+      receiptCents: everyone.reduce((s, r) => s + r.receiptCents, 0),
+      waitingCents: everyone.reduce((s, r) => s + r.waitingCents, 0),
+      mileageCents: everyone.reduce((s, r) => s + r.mileageCents, 0),
     },
     anyActivity: rows.some((r) => r.receiptCount > 0 || r.trips > 0),
   };

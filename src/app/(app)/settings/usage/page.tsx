@@ -1,3 +1,4 @@
+import LocalDay from "@/components/LocalDay";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import PageTitle from "@/components/PageTitle";
@@ -8,9 +9,6 @@ import { formatCents } from "@/lib/money";
 import { getUsage, parsePeriod } from "@/lib/usage";
 
 export const dynamic = "force-dynamic";
-
-const day = (iso: string | null, none: string) =>
-  iso ? new Date(iso.length === 10 ? iso + "T12:00:00" : iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : none;
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
   const me = await currentUser();
@@ -38,9 +36,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
             <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
               <div><dt className="text-xs text-slate-500">Receipts</dt><dd className="text-ink">{r.receiptCount} · {formatCents(r.receiptCents)}</dd></div>
               <div><dt className="text-xs text-slate-500">Waiting to hand in</dt><dd className="text-ink">{r.waitingCount} · {formatCents(r.waitingCents)}{r.waitingNoAccount > 0 && <span className="block text-xs text-slate-500">{r.waitingNoAccount} with no account</span>}</dd></div>
-              <div><dt className="text-xs text-slate-500">Last hand-in</dt><dd className="text-ink">{day(r.lastHandedIn, "Never")}</dd></div>
+              <div><dt className="text-xs text-slate-500">Last hand-in</dt><dd className="text-ink"><LocalDay iso={r.lastHandedIn} none="Never" /></dd></div>
               <div><dt className="text-xs text-slate-500">Mileage</dt><dd className="text-ink">{r.trips} {r.trips === 1 ? "trip" : "trips"} · {formatMiles(r.milesX100)} mi · {formatCents(r.mileageCents)}</dd></div>
-              <div className="col-span-2"><dt className="text-xs text-slate-500">Last active</dt><dd className="text-ink">{day(r.lastActive, "No activity")}</dd></div>
+              <div className="col-span-2"><dt className="text-xs text-slate-500">Last active</dt><dd className="text-ink"><LocalDay iso={r.lastActive} none="No activity" /></dd></div>
             </dl>
           </li>
         ))}

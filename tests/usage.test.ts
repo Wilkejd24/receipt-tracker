@@ -57,7 +57,7 @@ describe("getUsage", () => {
   });
   it("counts period receipts, waiting (any date), no-account, last hand-in and last active", () => {
     const b = usage.getUsage("org1", "this_month", TODAY).rows.find((r) => r.name === "Bob")!;
-    expect(b).toMatchObject({ receiptCount: 2, receiptCents: 1400, waitingCount: 2, waitingCents: 3500, waitingNoAccount: 1, lastHandedIn: "2026-12-05" });
+    expect(b).toMatchObject({ receiptCount: 2, receiptCents: 1400, waitingCount: 2, waitingCents: 3500, waitingNoAccount: 1, lastHandedIn: "2026-12-05T09:00:00Z" });
     expect(b.lastActive).toBe("2026-12-10T08:00:00Z");
     const c = usage.getUsage("org1", "this_month", TODAY).rows.find((r) => r.name === "Cy")!;
     expect(c).toMatchObject({ receiptCount: 0, waitingCount: 0, lastHandedIn: null, lastActive: "2026-12-01T10:00:00Z" });
@@ -68,12 +68,12 @@ describe("getUsage", () => {
     const last = usage.getUsage("org1", "last_month", TODAY).rows.find((r) => r.name === "Cy")!;
     expect(last).toMatchObject({ trips: 1, milesX100: 500, mileageCents: 350 });
   });
-  it("shows a disabled person only with activity in the period, and totals the org", () => {
+  it("shows a disabled person only with activity in the period, and totals everyone in the org, hidden or not", () => {
     expect(usage.getUsage("org1", "this_month", TODAY).rows.map((r) => r.name)).not.toContain("Eve");
     const dee = usage.getUsage("org1", "this_month", TODAY).rows.find((r) => r.name === "Dee")!;
     expect(dee.disabled).toBe(true);
     const t = usage.getUsage("org1", "this_month", TODAY).totals;
-    expect(t).toEqual({ receiptCents: 1400 + 300 + 700, waitingCents: 3500 + 300, mileageCents: 1400 });
+    expect(t).toEqual({ receiptCents: 1400 + 300 + 700, waitingCents: 3500 + 300 + 800, mileageCents: 1400 });
   });
   it("never includes another organization", () => {
     const u = usage.getUsage("org2", "this_month", TODAY);
