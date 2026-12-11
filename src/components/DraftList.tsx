@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatCents } from "@/lib/money";
 import { shortDate } from "@/lib/dates";
 import { ChevronIcon } from "./Icons";
+import DraftThumb from "./DraftThumb";
 import QueuedUploads from "./QueuedUploads";
 
 export interface DraftRowData {
@@ -25,12 +26,7 @@ export default function DraftList({ drafts }: { drafts: DraftRowData[] }) {
         {drafts.map((d) => (
           <li key={d.id}>
             <Link href={`/expenses/${d.id}/review`} className="flex min-h-[64px] items-center gap-3 px-4 py-3 hover:bg-slate-50">
-              {d.thumbFileId ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/api/files/${d.thumbFileId}?v=thumb`} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
-              ) : (
-                <span aria-hidden className="h-12 w-12 shrink-0 rounded-lg bg-slate-100" />
-              )}
+              <DraftThumb fileId={d.thumbFileId} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{d.vendor || "New receipt"}</p>
                 <p className="text-sm text-slate-500">
