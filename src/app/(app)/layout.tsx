@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
+import UploadQueueSync from "@/components/UploadQueueSync";
 import Walkthrough from "@/components/Walkthrough";
 import { currentUser } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
@@ -20,8 +21,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <b>Your data is not being saved.</b> {storage.message} In Railway, add a Volume to this service with mount path <code>/data</code>.
         </p>
       )}
-      {children}
-      <BottomNav />
+      <UploadQueueSync userId={user.id}>
+        {children}
+        <BottomNav />
+      </UploadQueueSync>
       <Walkthrough auto={!getSettings(user.id).tourDoneAt} />
     </div>
   );

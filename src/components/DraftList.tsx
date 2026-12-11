@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { formatCents } from "@/lib/money";
+import { shortDate } from "@/lib/dates";
 import { ChevronIcon } from "./Icons";
+import QueuedUploads from "./QueuedUploads";
 
 export interface DraftRowData {
   id: string;
@@ -11,12 +13,14 @@ export interface DraftRowData {
   hiddenInDays: number | null;
 }
 
-/** "Waiting for review": uploaded receipts that have not been saved yet. Shown on Home and Expenses. */
+/** "Waiting for you": photos queued offline, then uploaded receipts that have not been saved yet. Shown on Home and Expenses. */
 export default function DraftList({ drafts }: { drafts: DraftRowData[] }) {
-  if (drafts.length === 0) return null;
+  // With no drafts the queue (known only in the browser) gives the heading itself, or shows nothing.
+  if (drafts.length === 0) return <QueuedUploads heading />;
   return (
-    <section aria-label="Waiting for review" className="space-y-2">
-      <h2 className="font-display text-lg font-bold">Waiting for review</h2>
+    <section aria-label="Waiting for you" className="space-y-2">
+      <h2 className="font-display text-lg font-bold">Waiting for you</h2>
+      <QueuedUploads />
       <ul className="list">
         {drafts.map((d) => (
           <li key={d.id}>
@@ -30,10 +34,10 @@ export default function DraftList({ drafts }: { drafts: DraftRowData[] }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{d.vendor || "New receipt"}</p>
                 <p className="text-sm text-slate-500">
-                  {d.date ?? "No date"} · {d.totalCents == null ? "No total" : formatCents(d.totalCents)}
+                  {d.date ? shortDate(d.date) : "No date"} · {d.totalCents == null ? "No total" : formatCents(d.totalCents)} · needs review
                 </p>
                 {d.hiddenInDays != null && (
-                  <p className="text-xs font-medium text-amber-700">Will be hidden in {d.hiddenInDays} {d.hiddenInDays === 1 ? "day" : "days"}</p>
+                  <p className="text-sm font-medium text-amber-700">Will be hidden in {d.hiddenInDays} {d.hiddenInDays === 1 ? "day" : "days"}</p>
                 )}
               </div>
               <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-sm font-medium text-brand">Review <ChevronIcon /></span>

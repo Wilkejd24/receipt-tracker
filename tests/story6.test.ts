@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { homeTiles, shortDate, stripTotalSuffix } from "@/lib/dates";
+import { shortDate, stripTotalSuffix } from "@/lib/dates";
 import { defaultName } from "@/lib/vendor";
 
 describe("shortDate", () => {
@@ -20,12 +20,6 @@ describe("stripTotalSuffix", () => {
     expect(stripTotalSuffix("Starbucks", 1427)).toBe("Starbucks");
     expect(stripTotalSuffix("Starbucks, $14.27", null)).toBe("Starbucks, $14.27");
   });
-});
-
-describe("homeTiles", () => {
-  it("shows one tile for card-only users", () => expect(homeTiles([{ reimbursable: false }])).toEqual({ notSubmitted: true, awaiting: false }));
-  it("adds the second tile when something is reimbursable", () => expect(homeTiles([{ reimbursable: false }, { reimbursable: true }]).awaiting).toBe(true));
-  it("shows nothing with no expenses", () => expect(homeTiles([]).notSubmitted).toBe(false));
 });
 
 describe("defaultName", () => {

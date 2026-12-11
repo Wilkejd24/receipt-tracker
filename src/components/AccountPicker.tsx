@@ -42,7 +42,11 @@ export default function AccountPicker(props: {
 
   return (
     <div className="space-y-2">
-      <label className={label}>Account / category</label>
+      {/* The reason for the chosen suggestion (e.g. "Used last time at Costco") sits beside the label. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <label className={label}>Account / category</label>
+        {!split && reason && <span className="mb-1.5 text-sm font-medium text-sage-deep">{reason}</span>}
+      </div>
       {loading && sugg.length === 0 && <p role="status" className="hint">Finding likely accounts…</p>}
       {!split && sugg.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -56,14 +60,13 @@ export default function AccountPicker(props: {
                 aria-pressed={on}
                 className={`min-h-[44px] rounded-lg px-4 py-2 text-left text-sm transition ${on ? "bg-ink font-medium text-porcelain" : "bg-white ring-1 ring-alabaster hover:bg-alabaster-50"}`}
               >
-                {i === 0 && <span className="mr-1 text-xs opacity-80">Best:</span>}
+                {i === 0 && <span className="mr-1 text-xs font-semibold opacity-80">Best:</span>}
                 {s.number} {s.name}
               </button>
             );
           })}
         </div>
       )}
-      {!split && reason && <p className="hint">{reason}</p>}
 
       {allocs.map((a, i) => (
         <div key={i} className="flex gap-2">

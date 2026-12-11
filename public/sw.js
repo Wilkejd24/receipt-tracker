@@ -1,6 +1,7 @@
 // Minimal service worker. It exists so the app installs cleanly and shows a friendly page when offline.
-// It deliberately does NOT cache pages, API responses or receipt images (they are private and must be fresh),
-// and the app never queues writes offline: if you are offline, saving simply tells you to try again.
+// It deliberately does NOT cache pages, API responses or receipt images (they are private and must be fresh).
+// Receipts captured offline are queued by the page itself (IndexedDB, src/lib/upload-queue.ts), not here;
+// other saves made offline simply tell you to try again.
 const VERSION = "rt-shell-v3";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png"];

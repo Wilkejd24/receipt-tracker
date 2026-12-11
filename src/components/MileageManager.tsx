@@ -4,7 +4,8 @@ import Link from "next/link";
 import { datePreset } from "@/lib/date-presets";
 import { formatCents } from "@/lib/money";
 import SwipeRow from "./SwipeRow";
-import TripSheet, { type Freq, type Trip } from "./TripSheet";
+import TripSheet, { type Freq, type RateRange, type Trip } from "./TripSheet";
+import { OPEN_TRIP_EVENT } from "./QuickCapture";
 
 interface RateCheck { due: boolean; newYear: boolean; daysSince: number | null; irsUrl: string; current: number | null }
 interface Summary { trips: number; totalMilesX100: number; unrated: number; cents: number }
@@ -26,14 +27,17 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
   const [custom, setCustom] = useState(() => datePreset("this_month"));
   const [trips, setTrips] = useState<Trip[]>([]);
   const [frequent, setFrequent] = useState<Freq[]>([]);
-  const [hasRates, setHasRates] = useState(true);
+  const [rates, setRates] = useState<RateRange[]>([]);
+  const hasRates = rates.length > 0;
+  // The last year of trips, whatever period is shown: the trip sheet builds "Your usual trips" from it.
+  const [history, setHistory] = useState<Trip[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [summary, setSummary] = useState<Summary>({ trips: 0, totalMilesX100: 0, unrated: 0, cents: 0 });
   const [sheet, setSheet] = useState<{ trip: Trip | null } | null>(startWithNewTrip ? { trip: null } : null);
   const [reportOpen, setReportOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   // Places from recent trips, newest first, offered as one-tap choices in the trip form.
-  const recentPlaces = Array.from(new Set(trips.flatMap((t) => [t.startLocation, t.endLocation]).filter((x): x is string => !!x && x !== "My location"))).slice(0, 6);
+  const recentPlaces = Array.from(new Set(history.flatMap((t) => [t.startLocation, t.endLocation]).filter((x): x is string => !!x && x !== "My location"))).slice(0, 6);
   const [rateCheck, setRateCheck] = useState<RateCheck | null>(null);
 
   const rangeFor = useCallback((): { from: string; to: string } => (period === "all" ? { from: "", to: "" } : period === "custom" ? custom : datePreset(period)), [period, custom]);
@@ -45,9 +49,22 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
     if (r.from) p.set("from", r.from);
     if (r.to) p.set("to", r.to);
     const d = await (await fetch(`/api/mileage?${p}`)).json();
-    setTrips(d.trips ?? []); setFrequent(d.frequent ?? []); setSummary(d.summary); setHasRates((d.rates ?? []).length > 0); setRateCheck(d.rateCheck ?? null); setIsAdmin(!!d.isAdmin); setLoaded(true);
+    setTrips(d.trips ?? []); setFrequent(d.frequent ?? []); setSummary(d.summary); setRates(d.rates ?? []); setRateCheck(d.rateCheck ?? null); setIsAdmin(!!d.isAdmin); setLoaded(true);
   }, [period, rangeFor]);
   useEffect(() => { load(); }, [load]);
+  const loadHistory = useCallback(async () => {
+    const from = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+    const d = await (await fetch(`/api/mileage?from=${from}`)).json().catch(() => ({}));
+    setHistory(d.trips ?? []);
+  }, []);
+  useEffect(() => { loadHistory(); }, [loadHistory]);
+  // The + button's "Log a trip" while already on this page.
+  useEffect(() => {
+    const open = () => setSheet({ trip: null });
+    window.addEventListener(OPEN_TRIP_EVENT, open);
+    return () => window.removeEventListener(OPEN_TRIP_EVENT, open);
+  }, []);
+  const reload = () => { load(); loadHistory(); };
 
   const exportUrl = (kind: string) => { const p = new URLSearchParams(); if (range.from) p.set("from", range.from); if (range.to) p.set("to", range.to); return `/api/mileage/export/${kind}?${p}`; };
 
@@ -73,17 +90,17 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
     const d = new Date();
     const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     await fetch("/api/mileage", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date, miles: String(t.milesX100 / 100), roundTrip: t.roundTrip, description: t.description, startLocation: t.startLocation, endLocation: t.endLocation }) });
-    load();
+    reload();
   }
   async function remove(t: Trip) {
     if (!window.confirm(`Remove the ${dateParts(t.date).month} ${dateParts(t.date).day} trip (${miles(t.totalMilesX100)} mi)?`)) return;
     await fetch(`/api/mileage/${t.id}`, { method: "DELETE" });
-    setSheet(null); load();
+    setSheet(null); reload();
   }
 
   return (
     <div className="space-y-4">
-      <button onClick={() => setSheet({ trip: null })} className="btn btn-primary btn-lg">+ Add trip</button>
+      <button onClick={() => setSheet({ trip: null })} className="btn btn-primary btn-lg">+ Log a trip</button>
 
       {loaded && !hasRates && (
         <p className="alert alert-warn">No mileage rate is set yet, so dollar amounts can’t be figured. {isAdmin ? <Link href="/settings/mileage" className="font-medium underline">Set it in Settings → Mileage rate.</Link> : "Ask your admin to set it."}</p>
@@ -98,7 +115,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
             <a href={rateCheck.irsUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">See the IRS rate ↗</a>
             <button onClick={confirmRate} className="btn btn-primary btn-sm">It’s correct</button>
           </div>
-          <p className="text-xs">If it changed, update it in Settings → Mileage rate.</p>
+          <p className="text-sm">If it changed, update it in Settings → Mileage rate.</p>
         </div>
       )}
 
@@ -120,7 +137,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
       <div className="card">
         <div className="text-3xl font-extrabold">{formatCents(summary.cents)}</div>
         <div className="text-sm text-slate-500">{miles(summary.totalMilesX100)} miles · {summary.trips} trip{summary.trips === 1 ? "" : "s"}</div>
-        {range.from && range.to && <div className="text-xs text-slate-500">{longDate(range.from)} to {longDate(range.to)}</div>}
+        {range.from && range.to && <div className="text-sm text-slate-500">{longDate(range.from)} to {longDate(range.to)}</div>}
         {summary.unrated > 0 && <p className="mt-2 text-sm text-red-700">{summary.unrated} trip{summary.unrated === 1 ? "" : "s"} with no rate set {summary.unrated === 1 ? "isn’t" : "aren’t"} counted.</p>}
         {summary.trips > 0 && (
           <div className="mt-3">
@@ -136,10 +153,10 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
                 {mail.available && (mail.to ? (
                   <>
                     <button onClick={emailReport} disabled={mailBusy} className="btn btn-secondary btn-sm w-full">{mailBusy ? "Sending…" : "Email PDF"}</button>
-                    <p className="text-xs text-slate-500">Sends to {mail.to}, with a copy to you.</p>
+                    <p className="text-sm text-slate-500">Sends to {mail.to}, with a copy to you.</p>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-500">To email reports, add where they go in <a href="/settings" className="font-medium text-brand underline">Settings</a>.</p>
+                  <p className="text-sm text-slate-500">To email reports, add where they go in <a href="/settings" className="font-medium text-brand underline">Settings</a>.</p>
                 ))}
                 {mailMsg && <p role="status" className="text-sm text-slate-700">{mailMsg}</p>}
               </div>
@@ -149,7 +166,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
       </div>
 
       {loaded && trips.length === 0 ? (
-        <p className="card text-center text-slate-500">No trips {period === "all" ? "yet" : "in this period"}. Tap “Add trip” to log one.</p>
+        <p className="card text-center text-slate-500">No trips {period === "all" ? "yet" : "in this period"}. Tap “Log a trip” to add one.</p>
       ) : (
         <ul className="list">
           {trips.map((t) => (
@@ -159,7 +176,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
                 rightActions={[{ label: "Edit", onAct: () => setSheet({ trip: t }), className: "bg-peach-300 text-ink" }, { label: "Delete", onAct: () => remove(t), className: "bg-red-600 text-white" }]}>
               <button onClick={() => setSheet({ trip: t })} className="flex w-full items-center gap-3 p-4 text-left">
                 <span className="w-14 shrink-0 rounded-xl bg-peach-100 py-1.5 text-center leading-tight" aria-label={t.date}>
-                  <span className="block text-[11px] font-semibold tracking-wide text-slate-600">{dateParts(t.date).month}</span>
+                  <span className="block text-xs font-semibold tracking-wide text-slate-600">{dateParts(t.date).month}</span>
                   <span className="block text-2xl font-extrabold tabular-nums text-ink">{dateParts(t.date).day}</span>
                 </span>
                 <span className="min-w-0 flex-1">
@@ -178,8 +195,8 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
 
       {sheet && (
         <>
-          <TripSheet key={sheet.trip?.id ?? "new"} trip={sheet.trip} frequent={frequent} recentPlaces={recentPlaces}
-            onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} />
+          <TripSheet key={sheet.trip?.id ?? "new"} trip={sheet.trip} frequent={frequent} history={history} rates={rates} recentPlaces={recentPlaces}
+            onClose={() => setSheet(null)} onSaved={() => { setSheet(null); reload(); }} />
           {sheet.trip && (
             <button onClick={() => remove(sheet.trip!)} className="fixed bottom-24 left-1/2 z-[60] -translate-x-1/2 text-sm text-red-700 underline">Remove this trip</button>
           )}

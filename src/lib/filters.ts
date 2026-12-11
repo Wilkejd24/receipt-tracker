@@ -1,4 +1,4 @@
-import { and, eq, gte, lte, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { expenses } from "@/db/schema";
 import { parseCents } from "./money";
 
@@ -18,6 +18,24 @@ export interface ExpenseFilter {
   q?: string;
   /** Only expenses with no account picked (their packet page reads "No account"). */
   noAccount?: boolean;
+  /** Only these expense ids (the ones ticked on the Hand in screen). Still scoped by user, so other people's ids match nothing. */
+  ids?: string[];
+}
+
+// Lives in the client-safe hand-in module so the Hand in screen can read it without pulling in the database code.
+import { MAX_FILTER_IDS } from "./hand-in";
+export { MAX_FILTER_IDS };
+const ID = /^[A-Za-z0-9-]+$/;
+
+/** "a,b,c" gives up to MAX_FILTER_IDS unique ids made of letters, digits and dashes; anything else is dropped. */
+export function parseIds(raw: string): string[] {
+  const out = new Set<string>();
+  for (const part of raw.split(",")) {
+    const id = part.trim();
+    if (id && id.length <= 64 && ID.test(id)) out.add(id);
+    if (out.size >= MAX_FILTER_IDS) break;
+  }
+  return [...out];
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,6 +71,9 @@ export function parseFilter(p: URLSearchParams | Record<string, string | string[
   const q = get("q");
   if (q) f.q = q;
   if (get("noaccount") === "1") f.noAccount = true;
+  // An ids param that holds no valid id still filters (to nothing), so a bad list never widens to "everything".
+  const hasIds = p instanceof URLSearchParams ? p.has("ids") : p.ids !== undefined;
+  if (hasIds) f.ids = parseIds(get("ids") ?? "");
   return f;
 }
 
@@ -70,6 +91,7 @@ export function filterToParams(f: ExpenseFilter): URLSearchParams {
   if (f.paymentMethod) p.set("pm", f.paymentMethod);
   if (f.q) p.set("q", f.q);
   if (f.noAccount) p.set("noaccount", "1");
+  if (f.ids) p.set("ids", f.ids.join(","));
   return p;
 }
 
@@ -104,6 +126,7 @@ export function buildWhere(userId: string, f: ExpenseFilter): SQL {
   if (f.noAccount) {
     c.push(sql`not exists (select 1 from expense_allocations ea where ea.expense_id = ${expenses.id} and ea.account_id is not null)`);
   }
+  if (f.ids) c.push(f.ids.length ? inArray(expenses.id, f.ids) : sql`0`);
   if (f.q) {
     // every word must appear in at least one of these fields
     for (const w of f.q.split(/\s+/).filter(Boolean)) {
@@ -133,6 +156,7 @@ export function describeFilter(f: ExpenseFilter, accountLabel?: string): string 
   if (f.paymentMethod) parts.push(`paid by ${f.paymentMethod}`);
   if (f.q) parts.push(`matching “${f.q}”`);
   if (f.noAccount) parts.push("no account");
+  if (f.ids) parts.push(`${f.ids.length} selected expense${f.ids.length === 1 ? "" : "s"}`);
   return parts.length ? parts.join("; ") : "All expenses";
 }
 

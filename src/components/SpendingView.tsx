@@ -122,13 +122,13 @@ export default function SpendingView({ data, preset, from, to }: { data: Spendin
               </div>
             </div>
             {slices.length === 0 && <p className="text-sm text-slate-500">Nothing positive to chart in this time frame.</p>}
-            {positiveTotal > 0 && slices.some((s) => s.color === "other") && <p className="mt-2 text-xs text-slate-500">Smaller lines are grouped as “Other” in the wheel; every line is in the list below.</p>}
+            {positiveTotal > 0 && slices.some((s) => s.color === "other") && <p className="mt-2 text-sm text-slate-500">Smaller lines are grouped as “Other” in the wheel; every line is in the list below.</p>}
           </section>
 
           <section aria-label="Account lines" className="space-y-2">
             <div className="flex items-baseline justify-between">
               <h2 className="font-display font-bold">By account line</h2>
-              <span className="text-xs text-slate-500">Tap a line to see its expenses</span>
+              <span className="text-sm text-slate-500">Tap a line to see its expenses</span>
             </div>
             <ul className="list">
               {data.lines.map((l) => {

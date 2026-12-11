@@ -1,6 +1,7 @@
 "use client";
 import PageTitle from "@/components/PageTitle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { pickChartYear, yearOfDate } from "@/lib/chart-year";
 import AccountPicker from "./AccountPicker";
@@ -204,9 +205,15 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
   const label = "label";
   const pending = exp.extractionStatus === "pending";
 
+  const paidWith = (own: boolean) =>
+    `inline-flex min-h-[44px] items-center rounded-lg px-3.5 text-[15px] transition ${form.reimbursable === own ? "bg-ink font-medium text-porcelain" : "bg-alabaster-50 text-ink ring-1 ring-inset ring-alabaster hover:bg-alabaster"}`;
+
   return (
     <div className="space-y-5">
-      <PageTitle>{mode === "review" ? "Review receipt" : "Edit expense"}</PageTitle>
+      <div className="flex items-center justify-between gap-3">
+        <PageTitle>{mode === "review" ? "Check receipt" : "Edit expense"}</PageTitle>
+        {mode === "review" && <Link href="/" className="btn btn-ghost shrink-0 !text-brand">Later</Link>}
+      </div>
 
       <div className="space-y-3">
         {exp.files.map((f) =>
@@ -225,10 +232,13 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
       </div>
 
       {pending && <p role="status" className="alert alert-info">Reading receipt… you can start filling in fields.</p>}
+      {exp.extractionStatus === "ok" && (
+        <p role="status" className="alert alert-info">✓ We read this receipt. Check the four fields below; anything we weren’t sure of is highlighted.</p>
+      )}
       {exp.extractionStatus === "failed" && (
         <p role="alert" className="alert alert-error">
           Couldn’t read this receipt automatically. Fill it in yourself, or <button className="font-semibold underline" onClick={reread}>try again</button>.
-          {exp.extractionError && <span className="mt-1 block break-words text-xs text-red-700">Reason: {exp.extractionError}</span>}
+          {exp.extractionError && <span className="mt-1 block break-words text-sm text-red-700">Reason: {exp.extractionError}</span>}
         </p>
       )}
       {exp.extractionStatus === "skipped" && (
@@ -244,11 +254,8 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
           Possible duplicate: you already have “{dups[0].name}” with the same vendor, date and total.
         </p>
       )}
-      {exp.extractionStatus === "ok" && <p className="hint">Highlighted fields are low-confidence or missing — please check them.</p>}
 
-      <div><label htmlFor="f-name" className={label}>Expense name</label>
-        <input id="f-name" className={input} value={form.name} onChange={(e) => set("name", e.target.value)} /></div>
-      <div><label htmlFor="f-vendor" className={label}>Vendor</label>
+      <div><label htmlFor="f-vendor" className={label}>Where</label>
         <input id="f-vendor" className={`${input} ${ring("vendor", !form.vendor)}`} autoComplete="organization" value={form.vendor} onChange={(e) => set("vendor", e.target.value)} onBlur={vendorBlur} /></div>
       <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
         <div><label htmlFor="f-date" className={label}>Date</label>
@@ -265,40 +272,54 @@ export default function ExpenseForm({ id, mode }: { id: string; mode: "review" |
       {chartYear !== null && new Set(allAccts.map((a) => a.chartYear)).size > 1 && (
         <p className="hint -mt-3">Using the {chartYear} chart of accounts (based on the receipt date).</p>
       )}
-      <div><label htmlFor="f-purpose" className={label}>Business purpose / notes</label>
-        <textarea id="f-purpose" rows={3} className={input} value={form.purpose} onChange={(e) => set("purpose", e.target.value)} placeholder="Who was it for and why?" /></div>
-      <label className="card flex min-h-[56px] cursor-pointer items-center justify-between !py-3">
-        <span className="text-base font-medium">Reimbursable</span>
-        <input type="checkbox" className="h-6 w-6 accent-ink" checked={form.reimbursable} onChange={(e) => set("reimbursable", e.target.checked)} />
-      </label>
-      <div><label htmlFor="f-status" className={label}>Status</label>
-        <select id="f-status" className={input} value={form.status} onChange={(e) => set("status", e.target.value as Exp["status"])}>
-          <option value="unsubmitted">Unsubmitted</option><option value="submitted">Submitted</option><option value="reimbursed">Reimbursed</option>
-        </select></div>
-
-      {exp.lineItems.length > 0 && (
-        <details className="card">
-          <summary className="min-h-[24px] cursor-pointer text-sm font-medium">Line items ({exp.lineItems.length})</summary>
-          <ul className="mt-2 divide-y text-sm">
-            {exp.lineItems.map((li) => (
-              <li key={li.id} className="flex justify-between gap-3 py-1.5"><span>{li.qty && li.qty !== 1 ? `${li.qty} × ` : ""}{li.description}</span><span className="tabular-nums">{fmt(li.amountCents)}</span></li>
-            ))}
-          </ul>
-        </details>
-      )}
-
       {!pending && !suggLoading && !allocs.some((x) => x.accountId) && (
         <p role="status" className="alert alert-warn">No account picked. You can still save, but this expense’s packet page will say “No account”.</p>
       )}
+
+      <details className="card" open={mode === "edit" || undefined}>
+        <summary className="min-h-[44px] cursor-pointer content-center font-semibold text-terracotta-dark">More details (name, note, paid with, status{exp.lineItems.length > 0 ? ", items" : ""})</summary>
+        <div className="mt-3 space-y-4">
+          <div><label htmlFor="f-name" className={label}>Expense name</label>
+            <input id="f-name" className={input} value={form.name} onChange={(e) => set("name", e.target.value)} /></div>
+          <div><label htmlFor="f-purpose" className={label}>Business purpose / notes</label>
+            <textarea id="f-purpose" rows={3} className={input} value={form.purpose} onChange={(e) => set("purpose", e.target.value)} placeholder="Who was it for and why?" /></div>
+          <div>
+            <p id="f-paid" className={label}>Paid with</p>
+            <div role="group" aria-labelledby="f-paid" className="flex flex-wrap gap-2">
+              <button type="button" aria-pressed={!form.reimbursable} onClick={() => set("reimbursable", false)} className={paidWith(false)}>Church card</button>
+              <button type="button" aria-pressed={form.reimbursable} onClick={() => set("reimbursable", true)} className={paidWith(true)}>My own money</button>
+            </div>
+            <p className="hint">“My own money” means the church pays you back.</p>
+          </div>
+          <div><label htmlFor="f-status" className={label}>Status</label>
+            <select id="f-status" className={input} value={form.status} onChange={(e) => set("status", e.target.value as Exp["status"])}>
+              <option value="unsubmitted">Not handed in</option><option value="submitted">Handed in</option><option value="reimbursed">Paid back</option>
+            </select></div>
+
+          {exp.lineItems.length > 0 && (
+            <div>
+              <p className={label}>Line items ({exp.lineItems.length})</p>
+              <ul className="divide-y text-sm">
+                {exp.lineItems.map((li) => (
+                  <li key={li.id} className="flex justify-between gap-3 py-1.5"><span>{li.qty && li.qty !== 1 ? `${li.qty} × ` : ""}{li.description}</span><span className="tabular-nums">{fmt(li.amountCents)}</span></li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="space-y-1 border-t pt-3">
+            {(exp.extractionStatus === "ok" || exp.extractionStatus === "failed") && (
+              <button onClick={reread} className="btn btn-ghost btn-sm w-full">Re-read receipt with all pages</button>
+            )}
+            <button onClick={discard} className="btn btn-sm w-full text-red-700 hover:bg-red-50">{mode === "review" ? "Discard" : "Delete expense"}</button>
+          </div>
+        </div>
+      </details>
+
       {error && <p role="alert" className="alert alert-error">{error}</p>}
-      <div className="space-y-1 pt-2">
+      <div className="pt-2">
         <button onClick={save} disabled={saving} className="btn btn-primary btn-lg">
           {saving ? "Saving…" : "Save"}
         </button>
-        {(exp.extractionStatus === "ok" || exp.extractionStatus === "failed") && (
-          <button onClick={reread} className="btn btn-ghost btn-sm w-full">Re-read receipt with all pages</button>
-        )}
-        <button onClick={discard} className="btn btn-sm w-full text-red-700 hover:bg-red-50">{mode === "review" ? "Discard" : "Delete expense"}</button>
       </div>
     </div>
   );

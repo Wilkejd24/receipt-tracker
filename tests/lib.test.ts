@@ -1,9 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+// Before any import opens the database: point it at a throwaway folder (the db module reads DATA_DIR on load).
+await vi.hoisted(async () => {
+  const [{ default: f }, { default: o }, { default: p }] = await Promise.all([import("node:fs"), import("node:os"), import("node:path")]);
+  process.env.DATA_DIR = f.mkdtempSync(p.join(o.tmpdir(), "rt-lib-"));
+});
 import { centsToInput, formatCents, parseCents } from "@/lib/money";
 import { checkTotals } from "@/lib/totals";
 import { normalizeVendor } from "@/lib/vendor";
 import { extractWithRetry, parseToolInput, mockExtractor } from "@/lib/extract";
 import { detectKind } from "@/lib/files";
+import { MAX_FILTER_IDS, describeFilter, filterToParams, parseFilter, parseIds } from "@/lib/filters";
 
 describe("money", () => {
   it("parses and formats", () => {
@@ -84,5 +91,73 @@ describe("detectKind", () => {
     const heic = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypheic"), Buffer.alloc(4)]);
     expect(detectKind("IMG_1.HEIC", "", heic)?.ext).toBe("heic");
     expect(detectKind("x.exe", "", Buffer.from("MZ..........."))).toBeNull();
+  });
+});
+
+describe("ids filter", () => {
+  const a = "0b6f2a4e-1111-4c4c-9a9a-000000000001";
+  const b = "0b6f2a4e-1111-4c4c-9a9a-000000000002";
+  it("parses a comma list, dropping bad and repeated ids", () => {
+    expect(parseIds(` ${a},${b},${a},,bad id,'; drop table,x/y`)).toEqual([a, b]);
+    expect(parseFilter(new URLSearchParams(`status=unsubmitted&ids=${a},${b}`))).toEqual({ status: "unsubmitted", ids: [a, b] });
+    expect(parseFilter({ ids: `${a}` }).ids).toEqual([a]);
+  });
+  it("caps the list", () => {
+    const many = Array.from({ length: MAX_FILTER_IDS + 50 }, (_, i) => `id-${i}`).join(",");
+    expect(parseIds(many)).toHaveLength(MAX_FILTER_IDS);
+  });
+  it("an ids param with nothing valid matches nothing rather than everything", () => {
+    expect(parseFilter(new URLSearchParams("ids=")).ids).toEqual([]);
+    expect(parseFilter(new URLSearchParams("ids=%3B%3B")).ids).toEqual([]);
+    expect(parseFilter(new URLSearchParams("status=unsubmitted")).ids).toBeUndefined();
+  });
+  it("round-trips and describes", () => {
+    expect(filterToParams({ ids: [a, b] }).get("ids")).toBe(`${a},${b}`);
+    expect(describeFilter({ status: "unsubmitted", ids: [a, b] })).toBe("status unsubmitted; 2 selected expenses");
+  });
+
+  describe("against the database", () => {
+    let E: typeof import("@/lib/expenses");
+    let Q: typeof import("@/lib/expense-query");
+    const save = (user: string, vendor: string) => {
+      const id = E.createDraft(user);
+      const r = E.saveExpense(user, id, { name: vendor, vendor, date: "2026-12-01", total: "10", paymentMethod: null, purpose: "", reimbursable: false, status: "unsubmitted", allocations: [], suggestedAccountId: null });
+      expect(r.ok).toBe(true);
+      return id;
+    };
+    beforeAll(async () => {
+      E = await import("@/lib/expenses");
+      Q = await import("@/lib/expense-query");
+      const { getDb } = await import("@/db");
+      const { organizations, users } = await import("@/db/schema");
+      getDb().insert(organizations).values({ id: "other-org", name: "Other" }).run();
+      getDb().insert(users).values({ id: "someone-else", orgId: "other-org", email: "else@other.org", passwordHash: "h", role: "user" }).run();
+    });
+    it("returns only the ticked expenses and ignores another person's id", () => {
+      const mine = ["A", "B", "C", "D", "E"].map((v) => save("me", v));
+      const theirs = save("someone-else", "Theirs");
+      const f = parseFilter(new URLSearchParams(`status=unsubmitted&ids=${[mine[0], mine[2], mine[4], theirs].join(",")}`));
+      expect(Q.queryExpenses("me", f).map((e) => e.id).sort()).toEqual([mine[0], mine[2], mine[4]].sort());
+      expect(Q.queryExpenses("me", parseFilter(new URLSearchParams("ids=;"))).length).toBe(0);
+    });
+  });
+});
+
+describe("hand-in query", () => {
+  it("lists the ticked ids under the limit", async () => {
+    const { handInQuery } = await import("@/lib/hand-in");
+    expect(handInQuery(["a", "b"], ["a", "b", "c"])).toEqual({ query: "status=unsubmitted&ids=a,b" });
+    expect(parseFilter(new URLSearchParams((handInQuery(["a", "b"], ["a", "b", "c"]) as { query: string }).query)).ids).toEqual(["a", "b"]);
+  });
+  it("falls back to all unsubmitted only when every one is ticked", async () => {
+    const { handInQuery } = await import("@/lib/hand-in");
+    const all = ["a", "b", "c"];
+    expect(handInQuery(all, all, 2)).toEqual({ query: "status=unsubmitted" });
+    expect(handInQuery(["a", "b", "c"], [...all, "d"], 2)).toEqual({ error: "Hand in up to 2 at a time." });
+    expect(handInQuery([], all)).toHaveProperty("error");
+  });
+  it("splits church card and pay-me-back", async () => {
+    const { handInTotals } = await import("@/lib/hand-in");
+    expect(handInTotals([{ totalCents: 1427, reimbursable: false }, { totalCents: 4188, reimbursable: true }, { totalCents: null, reimbursable: true }])).toEqual({ cardCents: 1427, ownCents: 4188, totalCents: 5615 });
   });
 });

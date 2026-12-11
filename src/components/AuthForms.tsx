@@ -10,7 +10,7 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
         <ShieldSymbol className="pointer-events-none absolute -right-16 -top-6 h-64 w-64 sm:right-[calc(50%-15rem)]" />
         <div className="relative mx-auto w-full max-w-sm">
           <Logo size={44} className="mb-4 ring-1 ring-porcelain/20 rounded-[10px]" />
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-terracotta-50">Christ Community Church</p>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-terracotta-50">Christ Community Church</p>
           <h1 className="mt-1 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-porcelain">{title}</h1>
         </div>
       </div>

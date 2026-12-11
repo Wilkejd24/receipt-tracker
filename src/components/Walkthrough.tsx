@@ -135,9 +135,9 @@ export default function Walkthrough({ auto }: { auto: boolean }) {
           <ul className="space-y-2">
             <li className="card"><b>Snap a receipt.</b> The app reads it and suggests where it belongs.</li>
             <li className="card"><b>Log your miles</b> in a few taps.</li>
-            <li className="card"><b>Print or export</b> a packet when it’s time to submit.</li>
+            <li className="card"><b>Hand in</b> a PDF packet whenever you’re ready, as often as you like.</li>
           </ul>
-          <p className="hint">This takes about a minute. You can replay it any time from Settings.</p>
+          <p className="hint">This takes about a minute. You can replay it any time from Settings (the gear on Home).</p>
         </>
       ),
     },
@@ -156,10 +156,10 @@ export default function Walkthrough({ auto }: { auto: boolean }) {
       title: "Add a receipt",
       body: (
         <Steps items={[
-          <>On <b>Home</b>, tap <b>Add receipt</b>.</>,
-          <>Take a photo, or choose one from your photos or files.</>,
+          <>Tap the <b>+</b> button in the middle of the bottom bar. It’s there on every tab.</>,
+          <>Tap <b>Take a photo of a receipt</b>, or <b>Choose a file or photo</b>.</>,
           <>The app fills in the vendor, date and total. <b>Check them</b>; anything it wasn’t sure about is highlighted.</>,
-          <>Pick the account (the first suggestion is already chosen) and tap <b>Save</b>.</>,
+          <>Pick the account (the first suggestion is already chosen) and tap <b>Save</b>. Or tap <b>Later</b>: it waits for you on Home.</>,
         ]} />
       ),
     },
@@ -168,21 +168,21 @@ export default function Walkthrough({ auto }: { auto: boolean }) {
       body: (
         <>
           <Steps items={[
-            <>On <b>Home</b>, tap <b>Add mileage</b>.</>,
-            <>Enter the miles <b>one way</b>. Turn on <b>Round trip</b> and it doubles them.</>,
-            <>Add a short description and tap <b>Save</b>. Places you drive often can be saved for one-tap entry.</>,
+            <>Tap the <b>+</b> button, then <b>Log a trip</b>.</>,
+            <>Tap one of <b>Your usual trips</b>, or enter the miles <b>one way</b>. Choose <b>Round trip</b> and it doubles them.</>,
+            <>Add a short description and tap <b>Save trip</b>.</>,
           ]} />
           <p className="hint">The reimbursement rate is set by your admin, so there’s nothing for you to calculate.</p>
         </>
       ),
     },
     {
-      title: "See it and submit it",
+      title: "Hand it in",
       body: (
         <ul className="space-y-2">
-          <li className="card"><b>Spending</b> shows a wheel of where the money went. Tap an account line to see its expenses.</li>
-          <li className="card"><b>Expenses</b> lists every receipt. Use <b>Filters</b> to narrow them down, then <b>Export / actions</b> to make a packet (PDF) or spreadsheet.</li>
-          <li className="card"><b>Mileage</b> has a <b>Make a report</b> button.</li>
+          <li className="card"><b>Home</b> shows what’s ready to hand in. Tap <b>Hand in now</b>, tick what to include, and tap <b>Create PDF</b>.</li>
+          <li className="card"><b>Expenses</b> has tabs for <b>To hand in</b>, <b>Handed in</b> and <b>Paid back</b>. Tap a receipt’s status to change it.</li>
+          <li className="card"><b>Spending</b> shows a wheel of where the money went. <b>Mileage</b> has its own <b>Make a report</b> button.</li>
         </ul>
       ),
     },
@@ -191,7 +191,7 @@ export default function Walkthrough({ auto }: { auto: boolean }) {
       body: (
         <>
           <p>Start with your first receipt. The more you use the app, the better its suggestions get.</p>
-          <p className="hint">Need this again? Settings → Take the tour.</p>
+          <p className="hint">Need this again? The gear on Home → Take the tour.</p>
         </>
       ),
     },
