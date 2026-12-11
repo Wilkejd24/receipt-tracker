@@ -32,7 +32,7 @@ describe("spending by account line", () => {
     save("Costco", "2026-03-01", "100.00", [{ n: "5603", amount: "60" }, { n: "5420", amount: "40" }]);
     save("Aldi", "2026-03-05", "25.50", [{ n: "5603" }]);
     save("Staples", "2026-04-01", "10.00", [{ n: "5420" }]);
-    const s = m.spending.getSpending(U, {});
+    const s = m.spending.getSpending({ kind: "user", userId: U }, {});
     expect(s.lines.map((l) => [l.number, l.totalCents, l.count])).toEqual([["5603", 8550, 2], ["5420", 5000, 2]]);
     expect(s.totalCents).toBe(13550);
     expect(s.expenseCount).toBe(3);
@@ -42,21 +42,21 @@ describe("spending by account line", () => {
   });
 
   it("filters by time frame", () => {
-    const s = m.spending.getSpending(U, { from: "2026-04-01", to: "2026-04-30" });
+    const s = m.spending.getSpending({ kind: "user", userId: U }, { from: "2026-04-01", to: "2026-04-30" });
     expect(s.lines.map((l) => [l.number, l.totalCents])).toEqual([["5420", 1000]]);
-    expect(m.spending.getSpending(U, { from: "2030-01-01" }).lines).toEqual([]);
+    expect(m.spending.getSpending({ kind: "user", userId: U }, { from: "2030-01-01" }).lines).toEqual([]);
   });
 
   it("puts expenses with no account under 'No account'", () => {
     save("Mystery", "2026-05-01", "7.00", []);
-    const s = m.spending.getSpending(U, { from: "2026-05-01", to: "2026-05-31" });
+    const s = m.spending.getSpending({ kind: "user", userId: U }, { from: "2026-05-01", to: "2026-05-31" });
     expect(s.lines).toHaveLength(1);
     expect(s.lines[0]).toMatchObject({ key: "~none", name: "No account", totalCents: 700 });
   });
 
   it("adds the same account number across years and shows the newest name", () => {
     save("Kroger", "2027-02-01", "40.00", [{ n: "5603" }], 2027);
-    const s = m.spending.getSpending(U, { from: "2026-03-01", to: "2027-12-31" });
+    const s = m.spending.getSpending({ kind: "user", userId: U }, { from: "2026-03-01", to: "2027-12-31" });
     const line = s.lines.find((l) => l.number === "5603")!;
     expect(line.totalCents).toBe(8550 + 4000);
     expect(line.name).toBe("Hospitality and Events");
@@ -65,9 +65,9 @@ describe("spending by account line", () => {
 
   it("never includes drafts or other users' data", () => {
     m.expenses.createDraft(U); // an unsaved draft
-    const before = m.spending.getSpending(U, {}).expenseCount;
+    const before = m.spending.getSpending({ kind: "user", userId: U }, {}).expenseCount;
     expect(before).toBe(5);
-    expect(m.spending.getSpending("someone-else", {}).lines).toEqual([]);
+    expect(m.spending.getSpending({ kind: "user", userId: "someone-else" }, {}).lines).toEqual([]);
   });
 });
 

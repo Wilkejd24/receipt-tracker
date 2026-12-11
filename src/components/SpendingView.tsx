@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { datePreset } from "@/lib/date-presets";
 import { shortDate, stripTotalSuffix } from "@/lib/dates";
 import { formatCents } from "@/lib/money";
-import { colorFor, describeRange, pieSlices, type Spending } from "@/lib/spending-core";
+import { colorFor, describeRange, pieSlices, type SpendItem, type Spending } from "@/lib/spending-core";
 import { ChevronIcon } from "./Icons";
 
 // Christ Community brand palette in a fixed order, alternating dark and light so neighbouring slices differ in
@@ -21,7 +21,23 @@ const R = 80;
 const C = 2 * Math.PI * R;
 const pct = (share: number) => `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
 
-export default function SpendingView({ data, preset, from, to }: { data: Spending; preset: Preset; from?: string; to?: string }) {
+const ROW = "flex items-center justify-between gap-3 py-3 pl-11 pr-4";
+
+function rowBody(it: SpendItem) {
+  return (
+    <>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-medium">{stripTotalSuffix(it.name || it.vendor || "Expense", it.splitOfCents ?? it.amountCents)}</span>
+        <span className="block text-xs text-slate-500">{it.person ? `${it.person} · ` : ""}{shortDate(it.date)}{it.vendor && it.name && it.vendor !== it.name ? ` · ${it.vendor}` : ""}{it.splitOfCents !== null ? ` · part of ${formatCents(it.splitOfCents)}` : ""}</span>
+      </span>
+      <span className="shrink-0 text-sm font-medium tabular-nums">{formatCents(it.amountCents)}</span>
+    </>
+  );
+}
+
+export default function SpendingView({ data, preset, from, to, isAdmin = false, everyone = false, viewerId }: {
+  data: Spending; preset: Preset; from?: string; to?: string; isAdmin?: boolean; everyone?: boolean; viewerId?: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
   const [custom, setCustom] = useState({ from: from ?? "", to: to ?? "" });
@@ -35,14 +51,23 @@ export default function SpendingView({ data, preset, from, to }: { data: Spendin
     setShowCustom(false);
     const r = p === "all" ? { from: "", to: "" } : datePreset(p);
     const q = new URLSearchParams({ preset: p });
+    if (everyone) q.set("who", "everyone");
     if (r.from) q.set("from", r.from);
     if (r.to) q.set("to", r.to);
     router.push(`/spending?${q}`);
   }
   function applyCustom() {
     const q = new URLSearchParams({ preset: "custom" });
+    if (everyone) q.set("who", "everyone");
     if (custom.from) q.set("from", custom.from);
     if (custom.to) q.set("to", custom.to);
+    router.push(`/spending?${q}`);
+  }
+  function pick(who: "mine" | "everyone") {
+    const q = new URLSearchParams({ preset });
+    if (who === "everyone") q.set("who", "everyone");
+    if (from) q.set("from", from);
+    if (to) q.set("to", to);
     router.push(`/spending?${q}`);
   }
   function toggle(key: string) {
@@ -55,6 +80,12 @@ export default function SpendingView({ data, preset, from, to }: { data: Spendin
   let offset = 0;
   return (
     <div className="space-y-4">
+      {isAdmin && (
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Whose spending">
+          <button role="tab" aria-selected={!everyone} onClick={() => pick("mine")} className={`chip ${!everyone ? "chip-on" : ""}`}>Mine</button>
+          <button role="tab" aria-selected={everyone} onClick={() => pick("everyone")} className={`chip ${everyone ? "chip-on" : ""}`}>Everyone</button>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Time frame">
         {PRESETS.map(([k, t]) => (
           <button key={k} role="tab" aria-selected={preset === k} onClick={() => go(k)} className={`chip ${preset === k ? "chip-on" : ""}`}>{t}</button>
@@ -157,13 +188,11 @@ export default function SpendingView({ data, preset, from, to }: { data: Spendin
                       <ul id={`sp-${l.key}`} className="divide-y divide-slate-100 border-t border-slate-100 bg-slate-50">
                         {l.items.map((it, i) => (
                           <li key={`${it.expenseId}-${i}`}>
-                            <Link href={`/expenses/${it.expenseId}`} className="flex items-center justify-between gap-3 py-3 pl-11 pr-4 hover:bg-slate-100">
-                              <span className="min-w-0">
-                                <span className="block truncate text-sm font-medium">{stripTotalSuffix(it.name || it.vendor || "Expense", it.splitOfCents ?? it.amountCents)}</span>
-                                <span className="block text-xs text-slate-500">{shortDate(it.date)}{it.vendor && it.name && it.vendor !== it.name ? ` · ${it.vendor}` : ""}{it.splitOfCents !== null ? ` · part of ${formatCents(it.splitOfCents)}` : ""}</span>
-                              </span>
-                              <span className="shrink-0 text-sm font-medium tabular-nums">{formatCents(it.amountCents)}</span>
-                            </Link>
+                            {everyone && it.userId !== viewerId ? (
+                              <div className={ROW}>{rowBody(it)}</div> // another person's receipt: /expenses/[id] is owner-only
+                            ) : (
+                              <Link href={`/expenses/${it.expenseId}`} className={`${ROW} hover:bg-slate-100`}>{rowBody(it)}</Link>
+                            )}
                           </li>
                         ))}
                       </ul>
