@@ -52,6 +52,7 @@ Known: the church uses QuickBooks Online.
 18c. Do you attach receipts in QuickBooks? If so, how: photo from a phone, forwarding an email, scanning?
 18d. Does QuickBooks ever match a receipt to a charge for you, or is all the matching done by you?
 18e. Who chooses the account (class, category) for each charge in QuickBooks, and when?
+18f. Who has a QuickBooks login besides you? Have staff ever been given one just to send in receipts?
 
 ## 6. The worst part
 
