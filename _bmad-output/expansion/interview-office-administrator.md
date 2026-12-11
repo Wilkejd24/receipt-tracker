@@ -45,7 +45,9 @@
 
 ## 5b. QuickBooks
 
-18a. Do you use QuickBooks Online or QuickBooks Desktop?
+Known: the church uses QuickBooks Online.
+
+18a. Is the church card connected to QuickBooks Online? If not, has anyone tried, and what happened?
 18b. How do the card charges get into QuickBooks: an automatic bank feed, a file you download from the bank's website and import, or typing them in by hand?
 18c. Do you attach receipts in QuickBooks? If so, how: photo from a phone, forwarding an email, scanning?
 18d. Does QuickBooks ever match a receipt to a charge for you, or is all the matching done by you?
@@ -71,7 +73,7 @@ Fill these in within the hour:
 | Hours per month | |
 | Missing receipts last month | |
 | Who signs off | |
-| QuickBooks Online or Desktop | |
+| Card connected to QuickBooks Online? | |
 | How charges get into QuickBooks | |
 | Does QuickBooks match receipts for her? | |
 | Worst part, in her words | |
