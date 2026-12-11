@@ -7,7 +7,7 @@ covers: [SM-7, SM-8, SM-9, SM-10]
 invariants: [INV-1, INV-2, INV-3, INV-4]
 context: [src/lib/settings.ts, src/app/api/settings/route.ts, src/lib/mileage-report.ts, _bmad-output/ux-settings-mileage/EXPERIENCE.md, _bmad-output/ux-settings-mileage/ux-epic-settings-mileage.md, src/lib/geo.ts, src/lib/mileage.ts, src/app/api/mileage/route.ts, src/app/api/mileage/frequent/route.ts, src/app/api/geo/search/route.ts, src/app/api/geo/where/route.ts, src/components/TripSheet.tsx, src/components/MileageManager.tsx, src/components/PlaceField.tsx, src/components/SearchNear.tsx, src/db/schema.ts, drizzle/meta/_journal.json, tests/geo.test.ts, README.md]
 after: []
-refined: false
+refined: true
 hitl: false
 risk: high
 ---

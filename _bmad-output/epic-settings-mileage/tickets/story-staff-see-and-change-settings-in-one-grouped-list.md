@@ -7,7 +7,7 @@ covers: [SM-1, SM-2, SM-3, SM-4]
 invariants: [INV-2, INV-4]
 context: [src/components/PasswordCard.tsx, src/components/ShareKeyCard.tsx, src/components/BackupCard.tsx, src/components/StatusCard.tsx, src/lib/status.ts, src/lib/org.ts, _bmad-output/ux-settings-mileage/EXPERIENCE.md, src/app/(app)/settings/page.tsx, src/components/ProfileForm.tsx, src/components/MileageRates.tsx, src/app/api/settings/route.ts, src/lib/settings.ts]
 after: [1]
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---

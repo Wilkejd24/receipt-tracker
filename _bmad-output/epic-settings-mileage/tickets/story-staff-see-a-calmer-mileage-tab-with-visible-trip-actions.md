@@ -7,7 +7,7 @@ covers: [SM-5, SM-6]
 invariants: [INV-4]
 context: [src/app/(app)/mileage/page.tsx, src/components/SwipeRow.tsx, src/lib/money.ts, _bmad-output/ux-settings-mileage/EXPERIENCE.md, src/components/MileageManager.tsx, src/components/TripSheet.tsx, src/app/api/settings/route.ts]
 after: [1]
-refined: false
+refined: true
 hitl: false
 risk: low
 ---
