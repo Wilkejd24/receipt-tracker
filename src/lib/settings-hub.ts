@@ -5,7 +5,7 @@ import { backupAgeDays, backupNudge } from "./status";
  * The Settings hub as data (SM-1, SM-3): groups of rows, each with its current value and whether it needs
  * action. Pure, so the order, the dots and the values can be tested without a browser.
  */
-export type RowIcon = "backup" | "people" | "chart" | "rate" | "church" | "status" | "home" | "mail" | "share" | "tour" | "key" | "signout";
+export type RowIcon = "backup" | "people" | "chart" | "rate" | "church" | "usage" | "status" | "home" | "mail" | "share" | "tour" | "key" | "signout";
 export interface HubRow {
   id: string;
   label: string;
@@ -73,6 +73,7 @@ export function hubModel(i: HubInput): HubGroup[] {
       rows: attentionFirst([
         { id: "people", label: "People & invites", icon: "people", href: "/settings/organization", attention: false,
           value: plural(people.members, "person", "people") + (people.invites > 0 ? ` · ${plural(people.invites, "invite", "invites")}` : "") },
+        { id: "usage", label: "Usage", icon: "usage", href: "/settings/usage", value: "", attention: false },
         { id: "chart", label: "Chart of accounts", icon: "chart", href: "/settings/accounts", attention: false,
           value: i.chart ? `${i.chart.year} · ${i.chart.active}` : "None yet" },
         { id: "rate", label: "Mileage rate", icon: "rate", href: "/settings/mileage", value: rateText, attention: i.rate === null || i.rateDue },

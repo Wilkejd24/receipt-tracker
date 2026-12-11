@@ -9,6 +9,10 @@ export interface SpendItem {
   amountCents: number;
   /** The receipt total when the expense is split across lines, else null. */
   splitOfCents: number | null;
+  /** Owner of the expense, for admin views across people. */
+  userId: string;
+  /** Owner's display name; present only when the query carried it (organization scope). */
+  person?: string;
 }
 export interface SpendLine {
   key: string; // account number, or "~none"
@@ -42,7 +46,7 @@ export function aggregateSpending(list: ExpenseView[]): Spending {
       const amount = a.amountCents ?? 0;
       line.totalCents += amount;
       line.count += 1;
-      line.items.push({ expenseId: e.id, date: e.date, name: e.name, vendor: e.vendor, amountCents: amount, splitOfCents: split ? e.totalCents : null });
+      line.items.push({ expenseId: e.id, userId: e.userId, person: e.ownerName, date: e.date, name: e.name, vendor: e.vendor, amountCents: amount, splitOfCents: split ? e.totalCents : null });
       if (a.number && (e.date ?? "") >= line.nameDate) { line.name = a.name; line.nameDate = e.date ?? ""; }
       map.set(key, line);
     }

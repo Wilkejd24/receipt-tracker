@@ -1,7 +1,8 @@
 import PageTitle from "@/components/PageTitle";
 import SpendingView from "@/components/SpendingView";
-import { currentUserId } from "@/lib/api";
+import { AuthError, currentUser } from "@/lib/api";
 import { datePreset } from "@/lib/date-presets";
+import { getOrgName } from "@/lib/org";
 import { getSpending } from "@/lib/spending";
 
 export const dynamic = "force-dynamic";
@@ -22,11 +23,16 @@ export default async function Spending({ searchParams }: { searchParams: Promise
     from = r.from; to = r.to; preset = "this_year";
   }
   if (preset === "all") { from = undefined; to = undefined; }
-  const data = getSpending(await currentUserId(), { from, to });
+  const user = await currentUser();
+  if (!user) throw new AuthError();
+  const isAdmin = user.role === "admin";
+  const everyone = isAdmin && one("who") === "everyone"; // staff asking for everyone get Mine
+  const data = getSpending(everyone ? { kind: "org", orgId: user.orgId } : { kind: "user", userId: user.id }, { from, to });
   return (
     <main className="space-y-4">
       <PageTitle>Spending</PageTitle>
-      <SpendingView key={`${preset}|${from}|${to}`} data={data} preset={preset} from={from} to={to} />
+      {everyone && <p className="text-sm text-slate-500">Everyone at {getOrgName(user.orgId)}</p>}
+      <SpendingView key={`${preset}|${from}|${to}|${everyone}`} data={data} preset={preset} from={from} to={to} isAdmin={isAdmin} everyone={everyone} viewerId={user.id} />
     </main>
   );
 }
