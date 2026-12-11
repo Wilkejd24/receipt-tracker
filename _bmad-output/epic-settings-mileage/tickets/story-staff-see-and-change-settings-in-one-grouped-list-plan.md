@@ -47,6 +47,7 @@ context:
 - Home precision: a result with a house number, a named place, or a street with no house number is "address" (Home chip offered, trips print "Home"). Only a city, ZIP or larger area (`osm_key` place/boundary, or type city/district/locality/county/state/country, or any `areasOnly` result) is "area". This overrides Winston's lean (review item 12).
 - App status dot: only receipt reading not set up (and not in test mode), storage not persistent, and low disk count as problems. Email not set up shows on the status page but raises no dot.
 - Empty church address: the admin hub shows "Add" with an amber dot, and the row moves to the top of Church admin, like Home.
+- Here picked as Home with no street label (the reverse lookup found only a city, or failed): save it with precision "area" and the city as its label. The hub then shows the city, there is no Home chip, and trips are not relabelled "Home". With no city either, the Here row can't be picked in saved mode.
 - Fixed routes: `/settings/mileage` (rate page, Still correct) and `/settings/reports` (Send reports to). Story 3 links its report sheet's "Send reports to" to `/settings/reports`; story 2 merges before story 3.
 
 **Never:** No migration (INV-1: the TD-1 columns exist, and `db:generate` stays empty). Don't touch `MileageManager.tsx`, `TripSheet.tsx` or `src/app/(app)/mileage/` (story 3, ticket 3). The Mileage-tab rate-check and no-rate lines belong to story 3. Don't change the content of `OrgManager` or `AccountsManager`, or how account suggestions use the role title. The place-search view's behaviour belongs to story 1, and only the additive `precision` passthrough is allowed. No church clearing and no `DELETE` route. No second geocode on save. No `window.prompt` or `window.alert`.
@@ -61,6 +62,7 @@ context:
 | SM-4d | Home address | `home:{…, precision:"address"}` | All four home columns set; hub "Set · private"; Home chip offered | — |
 | SM-4e | Home area | ZIP/city result (`precision:"area"`) | Hub shows the label (city); no Home chip; trips not relabelled | — |
 | SM-4i | Church empty | Admin, no church set | Church address row "Add" + amber dot, first in Church admin | — |
+| SM-4j | Here as Home, no street | Saved-mode Here pick where `here.label` is empty and `here.area` is "Peoria, IL" | Saved with label "Peoria, IL", precision "area"; hub shows the city; no Home chip | `here.area` empty too → Here row disabled |
 | SM-4f | Home cleared | `home: null` | label, lat, lon, precision all null; hub "Add" + amber dot | — |
 | SM-4g | Home untouched | Body without `home` (Profile save) | Home columns unchanged | — |
 | SM-4h | Precision from Photon | housenumber; named POI; street with no house number; `place`/`boundary`/city/postcode; `areasOnly` | address; address; address; area; area | — |
@@ -83,7 +85,7 @@ context:
 - `src/components/ProfileForm.tsx` -- reduce to name and role. Drop the home area and report email fields, and save then go to the hub. `ReportEmailsForm` follows the same pattern. Save error goes above Save.
 - `src/components/SavedPlacePage.tsx` (new, client) -- shared by `home` and `church`: current value, "Change"/"Add" opens `PlaceSearch mode="saved"` (title "Your home address" / "Church address"). It opens at once when empty (Flow 5). Home also gets "Remove home address". A pick PUTs and then goes to `/settings`.
 - `src/components/useHere.ts` (new) -- the geolocation + `/api/geo/where?mode=here` → `HereState` logic copied from `TripSheet.tsx:96-112`. TripSheet itself stays as it is.
-- `src/components/PlaceSearch.tsx` -- additive only: `Result` and `PickedPlace` get optional `precision`. A result pick passes it through. A Here pick in saved mode sends `precision:"address"` and prefers `here.area` over "My location" (Winston 9).
+- `src/components/PlaceSearch.tsx` -- additive only: `Result` and `PickedPlace` get optional `precision`. A result pick passes it through. A Here pick in saved mode goes through a pure `savedHerePick(here, saved)` in `src/lib/places.ts`. With a street or place label it returns `precision:"address"`. With only a city it returns the city as the label and `precision:"area"`. With neither it returns null, which disables the row. It never returns "My location" (Winston 9, owner decision).
 - `src/lib/geo.ts` -- `photonPrecision(props)` next to `photonParts`. `Place.precision` is set in `searchPlaces`, and is always "area" when `areasOnly`. `areasOnly` stays.
 - `src/lib/org.ts` -- `setChurch(orgId, {label, lat, lon})`. `src/lib/settings.ts` -- the `updateSettings` patch gains `homePrecision`.
 - `src/lib/places.ts` (new, small) -- shared zod `savedPlaceBody` (trimmed label 1–200, refuses "church"/"home" in any case, finite lat/lon in range) and `round5`. The same rule as `mileage.ts` `coord()`, which may be exported and reused.
@@ -101,6 +103,7 @@ context:
 - [ ] `src/lib/status.ts`, `src/lib/settings-hub.ts`, `src/components/SettingsRow.tsx`, `src/app/(app)/settings/page.tsx` -- hub with groups, values, dots and needs-action order -- SM-1, SM-3.
 - [ ] Sub-pages `profile`, `password`, `reports`, `share`, `home`, `church`, `backup`, `status`, plus `ProfileForm`, `SavedPlacePage`, `useHere`, `StatusCard` -- SM-2, SM-4.
 - [ ] `src/components/MileageRates.tsx`, `src/app/(app)/settings/mileage/page.tsx` -- mockup 03 -- SM-3.
+- [ ] `src/lib/places.ts`, `src/components/PlaceSearch.tsx` -- `savedHerePick` and its use in saved mode; test in `tests/settings-places-routes.test.ts`: street label → address; empty label with area → area with the city label; both empty → null -- SM-4j.
 - [ ] `tests/settings-places-routes.test.ts` (new), `tests/settings-hub.test.ts` (new), `tests/geo.test.ts` (extend) -- every matrix row: SM-4a–h, INV-2, SM-3a–c via `hubModel`, and the `photonPrecision` fixtures (house number, named POI and bare street → address; city, ZIP, `areasOnly` → area), and `statusProblems` (email not set up alone → none).
 
 **Acceptance Criteria:**
