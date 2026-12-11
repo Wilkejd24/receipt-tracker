@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>UX Revamp Mockups — Receipts &amp; Mileage</title>
+<style>
+:root{--ink:#302f2e;--esp:#5f483d;--tc:#be6f42;--tcd:#945733;--tcx:#764529;--tc50:#deb7a0;--tc10:#f8f1ec;--por:#f7f3eb;--por50:#fbf9f5;--ala:#ebe0c9;--ala50:#f5f0e4;--sea20:#e9eeed;--sead:#515d5b;--sage:#526753;--sages:#e7ebe7;--s500:#6e6d6d;--s400:#acacab;--amb:#fef3c7;--ambt:#78350f;--line:rgba(95,72,61,.12)}
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,"SF Pro Text",Inter,"Helvetica Neue",Arial,sans-serif;background:#e9e4da;color:var(--ink);padding:40px}
+h1.doc{font-size:28px;font-weight:800;margin-bottom:6px}
+p.doc{color:var(--s500);margin-bottom:28px;max-width:900px;line-height:1.5}
+.grid{display:flex;flex-wrap:wrap;gap:36px}
+figure{width:390px}
+figcaption{margin-top:12px;font-size:14px;line-height:1.45;color:#454443}
+figcaption b{color:var(--tcx)}
+.phone{width:390px;height:800px;background:var(--por);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #242322,0 20px 40px rgba(0,0,0,.25)}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:15px;font-weight:600}
+.scr{padding:8px 18px 120px;height:756px;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;margin:6px 0 16px}
+.title{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.iconbtn{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:var(--por50);border:1px solid var(--line)}
+.card{background:var(--por50);border-radius:14px;padding:16px;border:1px solid var(--line);box-shadow:0 1px 2px rgba(95,72,61,.06)}
+.dark{background:var(--esp);color:var(--por);border:none}
+.lbl{font-size:13px;font-weight:600;color:var(--s500)}
+.dark .lbl{color:var(--tc50)}
+.big{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.sub{font-size:15px;color:var(--s500)}
+.dark .sub{color:var(--tc50)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:12px;font-weight:700;font-size:16px;width:100%}
+.bp{background:var(--tcd);color:var(--por)}
+.bd{background:var(--ink);color:var(--por)}
+.bs{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.bl{background:var(--tc10);color:var(--tcx)}
+.list{background:var(--por50);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:66px;border-top:1px solid var(--line)}
+.row:first-child{border-top:none}
+.thumb{width:40px;height:48px;border-radius:6px;background:linear-gradient(160deg,#fff,#e6e0d6);border:1px solid var(--line);flex:none;position:relative}
+.thumb:after{content:"";position:absolute;left:8px;right:8px;top:10px;height:2px;background:#cfc7b8;box-shadow:0 6px 0 #cfc7b8,0 12px 0 #cfc7b8,0 18px 0 #cfc7b8}
+.grow{flex:1;min-width:0}
+.name{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:14px;color:var(--s500)}
+.amt{font-weight:600;font-variant-numeric:tabular-nums;font-size:16px;text-align:right}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:4px 9px;border-radius:999px;margin-top:4px;white-space:nowrap}
+.c-un{background:var(--ala50);box-shadow:inset 0 0 0 1px var(--ala)}
+.c-sub{background:var(--sea20);color:var(--sead)}
+.c-paid{background:var(--sages);color:var(--sage)}
+.c-warn{background:var(--amb);color:var(--ambt)}
+.h2{font-size:18px;font-weight:700;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+.h2 a{font-size:15px;font-weight:600;color:var(--tcx);text-decoration:underline}
+.nav{position:absolute;left:0;right:0;bottom:0;height:92px;background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:flex;padding:6px 6px 28px}
+.nav div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--s500)}
+.nav .on{color:var(--tcx)}
+.nav .plus{position:relative}
+.nav .plus span{width:60px;height:60px;border-radius:30px;background:var(--tcd);display:grid;place-items:center;margin-top:-30px;box-shadow:0 6px 16px rgba(148,87,51,.45);border:4px solid var(--por)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
+.scrim{position:absolute;inset:0;background:rgba(36,35,34,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--por);border-radius:22px 22px 0 0;padding:10px 18px 34px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--s400);margin:0 auto 14px}
+.sheet h3{font-size:20px;font-weight:800;margin-bottom:4px}
+.opt{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;background:var(--por50);border:1px solid var(--line);margin-top:10px;font-size:17px;font-weight:600}
+.opt i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-style:normal}
+.opt small{display:block;font-size:14px;font-weight:400;color:var(--s500)}
+.alert{border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.4}
+.warn{background:var(--amb);color:var(--ambt)}
+.info{background:var(--sea20);color:var(--sead)}
+.field{min-height:50px;border-radius:10px;border:1px solid var(--ala);background:#fff;padding:13px 12px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.flabel{font-size:14px;font-weight:600;margin:14px 0 6px;display:flex;justify-content:space-between}
+.flabel em{font-style:normal;font-weight:500;color:var(--sage)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{min-height:40px;padding:9px 14px;border-radius:10px;background:var(--ala50);box-shadow:inset 0 0 0 1px var(--ala);font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.pill.on{background:var(--ink);color:var(--por);box-shadow:none}
+.chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--s400);flex:none;display:grid;place-items:center}
+.chk.on{background:var(--tcd);border-color:var(--tcd)}
+.chk.on svg{stroke:#fff;width:16px;height:16px;stroke-width:3}
+.receipt{height:200px;border-radius:14px;background:linear-gradient(170deg,#fff 0%,#f1ece2 100%);border:1px solid var(--line);position:relative;overflow:hidden}
+.receipt .paper{position:absolute;left:110px;right:110px;top:16px;bottom:-10px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:14px 12px;font:11px/1.7 ui-monospace,Menlo,monospace;color:#555}
+.zoom{position:absolute;right:10px;bottom:10px;background:rgba(36,35,34,.7);color:#fff;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:600}
+.badge{display:inline-block;background:var(--tc10);color:var(--tcx);border-radius:6px;padding:2px 7px;font-size:12px;font-weight:700}
+.seg{display:flex;background:var(--ala50);border-radius:10px;padding:3px;box-shadow:inset 0 0 0 1px var(--ala)}
+.seg div{flex:1;text-align:center;padding:8px;font-size:14px;font-weight:600;border-radius:8px;color:var(--s500)}
+.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.handbar{position:absolute;left:12px;right:12px;bottom:102px;background:var(--ink);color:var(--por);border-radius:16px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.handbar .btn{width:auto;padding:0 18px;min-height:44px;font-size:15px}
+.dim{opacity:.4}
+</style></head><body>
+<h1 class="doc">UX revamp: screen mockups</h1>
+<p class="doc">Static mockups for the Receipts &amp; Mileage revamp (R1–R8 in <code>ux-revamp-proposal.md</code>). They keep the Christ Community Church palette. The main changes are sentence-case labels at 12px or larger, one capture button on every screen, status you can see, and handing in whenever you like rather than once a month. Numbers and vendors are sample data.</p>
+<div class="grid">
+
+<!-- 1 HOME -->
+<figure id="s1"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+ <div class="top"><div class="title">Receipts &amp; Mileage</div><div class="iconbtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.3 14H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></div></div>
+ <div class="card dark">
+  <div class="lbl">Ready to hand in</div>
+  <div class="big">$238.23</div>
+  <div class="sub">5 receipts · 2 trips</div>
+  <div class="alert warn" style="margin-top:12px;font-size:14px">⚠ 2 receipts still need an account</div>
+  <div class="btn bp" style="margin-top:12px">Hand in now</div>
+ </div>
+ <div class="h2">Waiting for you</div>
+ <div class="list">
+  <div class="row"><div class="thumb"></div><div class="grow"><div class="name">Costco</div><div class="meta">Dec 10 · needs review</div></div><div class="amt">$86.12</div></div>
+  <div class="row"><div class="thumb" style="opacity:.6"></div><div class="grow"><div class="name">Photo taken offline</div><div class="meta">Uploads when you’re back online</div></div><span class="chip c-un">⏳ Queued</span></div>
+ </div>
+ <div class="h2">Recent <a>View all</a></div>
+ <div class="list">
+  <div class="row"><div class="grow"><div class="name">Starbucks</div><div class="meta">Dec 9 · Youth ministry</div></div><div class="amt">$14.27</div></div>
+  <div class="row"><div class="grow"><div class="name">Home → Church</div><div class="meta">Dec 8 · 12.4 mi</div></div><div class="amt">$8.68</div></div>
+ </div>
+</div>
+<div class="nav"><div class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</div><div><svg viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/></svg>Expenses</div><div class="plus"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div><div><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Spending</div><div><svg viewBox="0 0 24 24"><path d="M5 16l1.5-5h11L19 16"/><rect x="3" y="16" width="18" height="4" rx="1"/><circle cx="7" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>Mileage</div></div>
+</div><figcaption><b>1 · Home (R1, R2, R8).</b> One summary card answers “what do I need to do?” with one button. The two big buttons are gone because capture now lives in the bar. Settings moves to the gear icon, so Spending keeps its tab. A receipt that hasn’t been reviewed and a photo taken offline both show under “Waiting for you”.</figcaption></figure>
+
+<!-- 2 CAPTURE SHEET -->
+<figure id="s2"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+ <div class="top"><div class="title">Expenses</div></div>
+ <div class="list dim"><div class="row"><div class="grow"><div class="name">Starbucks</div><div class="meta">Dec 9</div></div><div class="amt">$14.27</div></div><div class="row"><div class="grow"><div class="name">Hobby Lobby</div><div class="meta">Dec 7</div></div><div class="amt">$42.10</div></div></div>
+</div>
+<div class="scrim"></div>
+<div class="sheet"><div class="grab"></div><h3>Add</h3>
+ <div class="opt"><i style="background:var(--tcd);color:#fff"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i><div>Take a photo of a receipt<small>Opens the camera</small></div></div>
+ <div class="opt"><i style="background:var(--ink);color:#fff"><svg viewBox="0 0 24 24"><path d="M5 16l1.5-5h11L19 16"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg></i><div>Log a trip<small>Repeat last: Home → Church</small></div></div>
+ <div class="opt"><i style="background:var(--ala50);box-shadow:inset 0 0 0 1px var(--ala)"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg></i><div>Choose a file or photo<small>PDF, emailed receipt, or your library</small></div></div>
+ <div class="btn bs" style="margin-top:16px">Cancel</div>
+</div>
+</div><figcaption><b>2 · Capture menu (R1).</b> The + button works from any tab. It opens one short list: camera, trip (with the last route ready to repeat), or a file. Choosing a file opens the picker straight away, with no in-between page.</figcaption></figure>
+
+<!-- 3 EXPENSES -->
+<figure id="s3"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+ <div class="top"><div class="title">Expenses</div><div class="iconbtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div></div>
+ <div class="seg"><div class="on">To hand in · 7</div><div>Handed in</div><div>Paid back</div></div>
+ <div class="list" style="margin-top:14px">
+  <div class="row"><div class="grow"><div class="name">Costco</div><div class="meta">Dec 10</div><span class="chip c-warn">⚠ Needs account</span></div><div class="amt">$86.12<br><span class="chip c-un">Not handed in ▾</span></div></div>
+  <div class="row"><div class="grow"><div class="name">Starbucks</div><div class="meta">Dec 9 · Youth ministry</div></div><div class="amt">$14.27<br><span class="chip c-un">Not handed in ▾</span></div></div>
+  <div class="row"><div class="grow"><div class="name">Hobby Lobby</div><div class="meta">Dec 7 · Children’s</div></div><div class="amt">$42.10<br><span class="chip c-un">Not handed in ▾</span></div></div>
+  <div class="row"><div class="grow"><div class="name">Amazon</div><div class="meta">Dec 5</div><span class="chip c-warn">⚠ Needs account</span></div><div class="amt">$29.99<br><span class="chip c-un">Not handed in ▾</span></div></div>
+  <div class="row"><div class="grow"><div class="name">Kroger <span class="badge">Pay me back</span></div><div class="meta">Dec 3 · Hospitality</div></div><div class="amt">$41.88<br><span class="chip c-un">Not handed in ▾</span></div></div>
+ </div>
+</div>
+<div class="handbar"><div class="grow"><div style="font-weight:700">7 to hand in · $238.23</div><div style="font-size:13px;color:var(--tc50)">2 need an account</div></div><div class="btn bp">Hand in</div></div>
+<div class="nav"><div><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</div><div class="on"><svg viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/></svg>Expenses</div><div class="plus"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div><div><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Spending</div><div><svg viewBox="0 0 24 24"><path d="M5 16l1.5-5h11L19 16"/><rect x="3" y="16" width="18" height="4" rx="1"/><circle cx="7" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>Mileage</div></div>
+</div><figcaption><b>3 · Expenses (R3, R4).</b> Three tabs that follow the receipt’s life: to hand in, handed in, paid back. Each row shows a status you can tap instead of a hidden swipe. A “Hand in” bar stays at the bottom whenever anything is waiting, so people can hand in as often as they like.</figcaption></figure>
+
+<!-- 4 ROW SHEET -->
+<figure id="s4"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+ <div class="top"><div class="title">Expenses</div></div>
+ <div class="list dim"><div class="row"><div class="grow"><div class="name">Costco</div><div class="meta">Dec 10</div></div><div class="amt">$86.12</div></div><div class="row"><div class="grow"><div class="name">Starbucks</div><div class="meta">Dec 9</div></div><div class="amt">$14.27</div></div></div>
+</div>
+<div class="scrim"></div>
+<div class="sheet"><div class="grab"></div><h3>Starbucks · $14.27</h3><div class="sub">Dec 9 · Youth ministry</div>
+ <div class="flabel" style="margin-top:16px">Status</div>
+ <div class="pills"><span class="pill on">Not handed in</span><span class="pill">Handed in</span><span class="pill">Paid back</span></div>
+ <div class="flabel">Paid with</div>
+ <div class="pills"><span class="pill on">Church card</span><span class="pill">My own money</span></div>
+ <div class="btn bs" style="margin-top:18px">Open receipt</div>
+ <div class="btn" style="margin-top:10px;color:#b91c1c;background:#fff;box-shadow:inset 0 0 0 1px #fecaca">Delete</div>
+</div>
+</div><figcaption><b>4 · Row actions (R4).</b> Tapping the status opens one sheet with every action you could swipe for before. The labels are plain words: “Paid with: Church card / My own money” replaces the “reimbursable” toggle. Swiping still works as a shortcut.</figcaption></figure>
+
+<!-- 5 HAND IN -->
+<figure id="s5"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+ <div class="top"><div class="title">Hand in</div><div class="sub" style="font-weight:600;color:var(--tcx)">Cancel</div></div>
+ <div class="alert warn"><b>2 receipts need an account.</b> Pick one below, or leave them unticked to hand in later.</div>
+ <div class="flabel" style="margin-top:18px">Choose what to hand in <em>Select all</em></div>
+ <div class="list">
+  <div class="row"><div class="chk"></div><div class="grow"><div class="name">Costco</div><div class="meta">Dec 10</div><span class="chip c-warn">Choose account ▾</span></div><div class="amt">$86.12</div></div>
+  <div class="row"><div class="chk"></div><div class="grow"><div class="name">Amazon</div><div class="meta">Dec 5</div><span class="chip c-warn">Choose account ▾</span></div><div class="amt">$29.99</div></div>
+  <div class="row"><div class="chk on"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></div><div class="grow"><div class="name">Starbucks</div><div class="meta">Dec 9 · Youth ministry</div></div><div class="amt">$14.27</div></div>
+  <div class="row"><div class="chk on"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></div><div class="grow"><div class="name">Hobby Lobby</div><div class="meta">Dec 7 · Children’s</div></div><div class="amt">$42.10</div></div>
+  <div class="row"><div class="chk on"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></div><div class="grow"><div class="name">Kroger <span class="badge">Pay me back</span></div><div class="meta">Dec 3 · Hospitality</div></div><div class="amt">$41.88</div></div>
+  <div class="row"><div class="chk on"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></div><div class="grow"><div class="name">2 mileage trips</div><div class="meta">Dec 1 – Dec 8 · 34.1 mi</div></div><div class="amt">$23.87</div></div>
+ </div>
+ </div>
+<div style="position:absolute;left:18px;right:18px;bottom:34px"><div class="btn bp">Create PDF · 5 items · $122.12</div><div class="sub" style="text-align:center;margin-top:8px;font-size:13px">Church card $56.37 · Pay me back $65.75<br>They’ll be marked handed in. You can undo this.</div></div>
+</div><figcaption><b>5 · Hand in (R3, for handing in whenever).</b> There’s no monthly wizard. You tick what to hand in now. Receipts with no account start unticked, and you can fix them right in the list. The total is split into church card and pay-me-back under the button.</figcaption></figure>
+
+<!-- 6 REVIEW -->
+<figure id="s6"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+ <div class="top"><div class="title">Check receipt</div><div class="sub" style="font-weight:600;color:var(--tcx)">Later</div></div>
+ <div class="receipt"><div class="paper">COSTCO WHOLESALE<br>#1142 SPRINGFIELD<br>12/10/2026 14:22<br>──────────<br>PAPER TOWELS 19.99<br>WATER 24PK  4.99<br>...<br>TOTAL  86.12</div><span class="zoom">Tap to zoom</span></div>
+ <div class="alert info" style="margin-top:12px;font-size:14px">✓ We read this receipt. Check the four fields below.</div>
+ <div class="flabel">Where</div><div class="field">Costco</div>
+ <div style="display:flex;gap:10px"><div style="flex:1"><div class="flabel">Date</div><div class="field">Dec 10, 2026</div></div><div style="flex:1"><div class="flabel">Total</div><div class="field">$86.12</div></div></div>
+ <div class="flabel">Account <em>Used last time at Costco</em></div><div class="field" style="border-color:var(--tc)">5120 · Hospitality <span>▾</span></div>
+ <div class="flabel" style="color:var(--tcx);margin-top:14px">More details (note, paid with, split) ▾</div>
+</div>
+<div style="position:absolute;left:18px;right:18px;bottom:34px"><div class="btn bp">Save</div></div>
+</div><figcaption><b>6 · Check receipt (R5).</b> The photo stays at the top and only four fields show. The account is filled in from the last time this vendor was used, which is the field that goes wrong most. Everything else sits under “More details”. “Later” keeps it in Waiting for you.</figcaption></figure>
+
+<!-- 7 TRIP -->
+<figure id="s7"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+ <div class="top"><div class="title">Mileage</div></div>
+ <div class="list dim"><div class="row"><div class="grow"><div class="name">Home → Church</div><div class="meta">Dec 8</div></div><div class="amt">12.4 mi</div></div></div>
+</div>
+<div class="scrim"></div>
+<div class="sheet" style="top:64px"><div class="grab"></div><h3>Log a trip</h3>
+ <div class="flabel" style="margin-top:12px">Your usual trips</div>
+ <div class="pills"><span class="pill on">↻ Home → Church · 12.4 mi</span><span class="pill">Church → Hospital · 6.2 mi</span><span class="pill">Church → Costco · 4.8 mi</span></div>
+ <div class="flabel">From</div><div class="field">Home</div>
+ <div class="flabel">To</div><div class="field">Christ Community Church</div>
+ <div style="display:flex;gap:10px"><div style="flex:1"><div class="flabel">Date</div><div class="field">Today</div></div><div style="flex:1"><div class="flabel">Miles</div><div class="field">12.4</div></div></div>
+ <div class="pills" style="margin-top:12px"><span class="pill">One way</span><span class="pill on">Round trip · 24.8 mi</span></div>
+ <div class="flabel">Purpose</div><div class="field" style="color:var(--s500)">Hospital visit, meeting…</div>
+ <div class="btn bd" style="margin-top:18px">Save trip · $17.36</div>
+</div>
+</div><figcaption><b>7 · Log a trip (R6).</b> The routes you drive most are one-tap buttons, built from past trips, and the last one is picked already. A round-trip switch doubles the miles. Saving a trip you repeat takes two taps.</figcaption></figure>
+
+</div></body></html>
