@@ -41,6 +41,10 @@ context:
 
 **Always:** INV-1 — the migration only adds the TD-1 nullable columns. INV-2 — church read by `orgIdOf(userId)`, trips/home by `userId`. INV-3 — an end that is the saved place Home is stored, reported and exported as "Home". INV-4 — new controls ≥44px, text ≥12px. The browser calls only `/api/geo/*`. Money stays integer cents. Existing trips with no coordinates keep working (tapping one as a recent place runs a search, as today).
 
+**Decisions (2026-12-11, owner left both to the builder):**
+- Search shape: one Photon request per search, biased to the centre with `lat`/`lon`, no bounding box, no retry; the server filters to `GEO_COUNTRIES`, sorts nearest first and marks results past 45 mi `far`. This replaces main's box-plus-fallback and retry.
+- Migration on real data: the builder tests migration `0011` against a database built from migrations 0000–0010 with seeded rows; the owner runs the app against a copy of the Railway database before merging.
+
 **Never:** No change to `/api/geo/route`/`routeMiles`/OSRM, or to the mileage report, CSV or email formats. No Mileage-tab layout or trip edit actions (story 3). No writes of the church or home place, no Settings UI (story 2). No second provider, no retry. No `window.prompt`/`alert` in the trip sheet.
 
 ## I/O & Edge-Case Matrix
@@ -124,12 +128,3 @@ context:
 **Manual checks:**
 - Playwright at 390px with `/api/geo/*` stubbed: mockup 05–08 states (suggestions, type-ahead "Pane", search down, route error), and the INV-4 measurement script over every visible control and text node.
 - Live (if the network allows photon.komoot.io): "Pane" with centre Peoria lists Panera Bread first.
-
-## Open Questions
-
-1. **Search request shape.** TD-6/TD-7 were written against the old Nominatim code. Main now has Photon with a ~30-mile box, an unbounded fallback request when the box is empty, and one retry (up to 4 requests, ~16 s worst case). The story says one request per search, no retry, 4 s.
-   - **(a) Follow the story (recommended):** one request biased to the centre, no box, no retry; the server filters to US, sorts and marks `far`. "Farther away" can show real results. Risk: a common word ("Panera") may fill Photon's 15 slots with far or foreign matches, leaving few local ones.
-   - **(b) Keep main's box + fallback, drop only the retry:** better local precision, but two requests on a miss, and "Farther away" only appears when nothing is local.
-2. **Migration test on real data.** The story asks for the new migration to run against a copy of a real database before merge. I have no copy of the live database here.
-   - **(a)** I test against a database built from migrations 0000–0010 with seeded rows, and you run the app against a copy of the Railway database before merging.
-   - **(b)** You put a backup copy somewhere I can read, and I run it here.
