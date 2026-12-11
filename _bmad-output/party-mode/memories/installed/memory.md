@@ -1,1 +1,2 @@
 - (dynamic by bmad-agent-architect) UX revamp session: Winston sore that R8 offline queue shipped without the promised architect pass (proposal said 'hand to Winston first'); Amelia defends one-change build, points out review caught the owner-less queue bug.
+- (outcome) Justin: staff hand in 1-2x/week, not monthly. Room found trips have no status column, so weekly mileage hand-in can't tell which trips were already handed in; D1 (receipts-only hand-in) now contested by Sofia.
