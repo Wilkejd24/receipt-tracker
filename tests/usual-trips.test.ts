@@ -61,6 +61,15 @@ describe("recentPlaces", () => {
     expect(recentPlaces([])).toEqual([]);
   });
 
+  it("lists a day's most recently logged trip first (API order: newest date, then oldest logged first)", () => {
+    const trips: PastTrip[] = [
+      trip("2026-12-11", "Church", "Costco"),
+      trip("2026-12-11", "Costco", "Rescue Mission"),
+      trip("2026-12-10", "Church", "Hospital"),
+    ];
+    expect(recentPlaces(trips).map((p) => p.label)).toEqual(["Rescue Mission", "Costco", "Hospital"]);
+  });
+
   it("finds the last stop today from today's most recently logged trip", () => {
     const trips: PastTrip[] = [
       { ...trip("2026-12-11", "Church", "Costco"), endLat: 40.8, endLon: -89.7 },

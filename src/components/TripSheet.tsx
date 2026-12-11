@@ -117,20 +117,22 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
   const lastStop = lastStopToday(history, today());
   const usual = trip ? [] : usualTrips(history, frequent);
 
-  const requestRoute = useCallback((a: End | null, b: End | null) => {
+  /** `keepMiles` (a swap: the same two ends) keeps the miles when no new road distance arrives; any other end change clears them. */
+  const requestRoute = useCallback((a: End | null, b: End | null, keepMiles = false) => {
     const mine = ++routeSeq.current;
     milesTyped.current = false;
-    if (!a || !b || a.lat === null || a.lon === null || b.lat === null || b.lon === null) { setRoute({ state: "idle" }); return; }
+    const noDistance = () => { if (!keepMiles) setMiles(""); };
+    if (!a || !b || a.lat === null || a.lon === null || b.lat === null || b.lon === null) { setRoute({ state: "idle" }); noDistance(); return; }
     setRoute({ state: "busy" });
     fetch("/api/geo/route", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: { lat: a.lat, lon: a.lon }, to: { lat: b.lat, lon: b.lon } }) })
       .then(async (r) => ({ ok: r.ok, d: await r.json().catch(() => ({})) }))
       .then(({ ok, d }) => {
         if (mine !== routeSeq.current) return;
-        if (!ok || typeof d.miles !== "number") { setRoute({ state: "error" }); setTimeout(() => milesInput.current?.focus(), 0); return; }
+        if (!ok || typeof d.miles !== "number") { setRoute({ state: "error" }); if (!milesTyped.current) noDistance(); setTimeout(() => milesInput.current?.focus(), 0); return; }
         if (!milesTyped.current) setMiles(String(d.miles));
         setRoute({ state: "ok", miles: d.miles });
       })
-      .catch(() => { if (mine === routeSeq.current) { setRoute({ state: "error" }); setTimeout(() => milesInput.current?.focus(), 0); } });
+      .catch(() => { if (mine === routeSeq.current) { setRoute({ state: "error" }); if (!milesTyped.current) noDistance(); setTimeout(() => milesInput.current?.focus(), 0); } });
   }, []);
 
   function setEnd(which: "from" | "to", p: End | null) {
@@ -141,7 +143,7 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
   }
   function swap() {
     setFrom(to); setTo(from); setChosen("");
-    requestRoute(to, from);
+    requestRoute(to, from, true);
   }
   function fill(q: UsualTrip) {
     // A usual trip brings its own miles: no route call, and the ends are set as they were saved.
@@ -158,8 +160,8 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
     const which = searching;
     setSearching(null);
     if (picked && which) setEnd(which, picked);
-    // Back to the route line that opened search, or on to the other end if it is still empty.
-    const next = picked && which === "from" && !to ? toLine : picked && which === "to" && !from ? fromLine : which === "from" ? fromLine : toLine;
+    // Back to the route line that opened search, picked or cancelled.
+    const next = which === "from" ? fromLine : toLine;
     setTimeout(() => next.current?.focus(), 0);
   }
 

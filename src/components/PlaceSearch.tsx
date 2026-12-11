@@ -107,7 +107,7 @@ export default function PlaceSearch({ title, mode, here, saved, recents, centre,
 
   // Type-ahead: 2+ characters and a 250 ms pause. Older responses are discarded; results stay on screen meanwhile.
   useEffect(() => {
-    if (typed.length < 2) { seq.current++; setLoading(false); setSlow(false); return; }
+    if (typed.length < 2) { seq.current++; setLoading(false); setSlow(false); setResults([]); setResultsFor(""); return; }
     const mine = ++seq.current;
     let slowTimer: ReturnType<typeof setTimeout> | undefined;
     const t = setTimeout(async () => {
@@ -158,7 +158,14 @@ export default function PlaceSearch({ title, mode, here, saved, recents, centre,
   };
   const hereRow: Row | null = here.status === "ok"
     ? { id: "here", icon: "here", title: "Here", sub: here.label ? (here.saved ? here.name : here.label) : "Your current location",
-        pick: () => onPick({ label: here.label || "My location", name: here.name || "Here", lat: here.lat, lon: here.lon, kind: here.saved ?? "here" }) }
+        pick: () => {
+          // Setting an address (saved mode): never store the bare word "Church"/"Home", use that place's own address.
+          if (mode === "saved" && here.saved) {
+            const own = saved[here.saved]?.label || here.area || "My location";
+            return onPick({ label: own, name: own.split(",")[0].trim(), lat: here.lat, lon: here.lon, kind: "here" });
+          }
+          onPick({ label: here.label || "My location", name: here.name || "Here", lat: here.lat, lon: here.lon, kind: here.saved ?? "here" });
+        } }
     : null;
 
   const ql = typed.toLowerCase();
@@ -292,6 +299,8 @@ export default function PlaceSearch({ title, mode, here, saved, recents, centre,
             </li>
           ))}
         </ul>
+
+        {typed.length >= 2 && results.length > 0 && <p className="px-1 text-xs text-slate-500">© OpenStreetMap contributors</p>}
 
         {resolving && <p role="status" className="text-sm text-slate-600">Finding that place…</p>}
 

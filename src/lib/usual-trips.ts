@@ -75,8 +75,9 @@ const NOT_RECENT = new Set(["home", "church", "my location"]);
 export function recentPlaces(trips: PastTrip[], limit = 20): RecentPlace[] {
   const out: RecentPlace[] = [];
   const seen = new Set<string>();
-  // newest trip first; within one trip, the end before the start (the last place the person went)
-  const newest = [...trips].sort((a, b) => b.date.localeCompare(a.date));
+  // Newest date first and, within a date, the most recently logged trip first: the API lists a day's trips
+  // oldest first, so reverse before the (stable) date sort. Within one trip, the end before the start.
+  const newest = [...trips].reverse().sort((a, b) => b.date.localeCompare(a.date));
   for (const t of newest) {
     for (const [label, lat, lon] of [[t.endLocation, t.endLat, t.endLon], [t.startLocation, t.startLat, t.startLon]] as const) {
       const l = label?.trim();
