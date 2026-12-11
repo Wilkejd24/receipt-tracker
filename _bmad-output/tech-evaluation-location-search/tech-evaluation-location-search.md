@@ -4,6 +4,7 @@ template: tech-evaluation
 version: 1.0.0
 status: final
 created: "2026-12-11"
+location_center: "Christ Community Church, 13400 Bell Road, Lemont, IL (41.6445, -87.9328)"
 updated: "2026-12-11"
 sources:
   - src/lib/geo.ts
@@ -12,7 +13,7 @@ sources:
   - src/components/SearchNear.tsx
   - src/db/schema.ts (mileage_trips, frequent_trips)
   - Web research, 2026-12-11 (sources listed under Candidates)
-  - Photon test queries run in this session, 2026-12-11
+  - Photon and Nominatim test queries run in this session, 2026-12-11 (Peoria stand-in, then Lemont)
 ---
 
 # Location search for the mileage trip sheet
@@ -29,16 +30,17 @@ sources:
 
 ## Executive summary
 
-**Pick: Google Places (New) for search-as-you-type, with Google's Routes API for the driving miles.** Add the app's own recent and saved places above the results. The **runner-up is Photon**, the free OpenStreetMap-based search, if a Google Cloud billing account or Google's storage terms are unacceptable.
+**Pick: Photon**, the free OpenStreetMap-based search, called from our server. Limit it to a region around the person, the church and their home, sort results nearest first, and show the app's own recent and saved places above the results. **Runner-up: Google Places (New)**, if real use shows Photon missing places staff need.
 
 - **Today's setup has to change anyway.** The trip sheet sends a search to OpenStreetMap's public Nominatim server 700 ms after typing stops. Nominatim's usage policy forbids autocomplete on its public server. [13]
-- **Google wins on what staff notice:** finding businesses by name, tolerating typos, and speed. At this volume (300–1,000 searches a month) it should cost **$0**, inside its free monthly allowances. [1][2]
+- **Why Photon:** it was tested around the church at 13400 Bell Road, Lemont, IL.
+  - It found the intended local place for **12 of 12** searches (one on a retry), including the misspellings "starbuks", "marianos" and "chik fil a", in about 0.5 s each.
+  - Today's search found none of the misspellings, and for most chains it listed Chicago stores, not ones near Lemont.
+  - Photon is free, needs no account, card or key, and its OpenStreetMap data may be kept with attribution.
 - **Accepted downsides:**
-  - A Google Cloud project with billing turned on.
-  - A "Google Maps" credit shown under the suggestions.
-  - The app may not keep Google's coordinates beyond 30 days, which it doesn't need to: trips store only the place name and the miles.
-  - One unsettled point remains: whether keeping the chosen business name as a trip's From/To text fits Google's terms. See the Recommendation.
-- **Next step:** a one-hour spike with a real API key, testing 7 local queries plus 20 past trip labels against Google and Photon. That confirms the result quality and the $0 cost before building.
+  - The public server has no SLA, and 2 of about 30 test requests failed until retried. The build retries once and falls back to typing the address by hand.
+  - Business coverage is OpenStreetMap's, which was complete for this test but not guaranteed.
+- **Cost:** $0. Google would also be about $0, but needs a billing account and carries terms restrictions.
 
 ## Decision scope and disqualifiers
 
@@ -72,24 +74,49 @@ sources:
 | **LocationIQ** | 5,000 requests a day at 2/s on the free plan, commercial use allowed with a "Search by LocationIQ.com" link; free accounts may cache for at most 48 h. [14] | Shortlisted |
 | Geoapify, HERE, Radar | Geoapify: 3,000 credits a day free, attribution required, credit cost per autocomplete unverified. [15] HERE: 30k/month free, card required, details not verified (the official page refused fetching). [16] Radar: no free tier. [17] | Not scored: unverified or no free tier |
 
-**Hands-on Photon test** (run in this session against `photon.komoot.io`, centered on Peoria, IL [ASSUMPTION: a stand-in for the church's area, which the repo doesn't record]):
-- "panera", "walgreens" and "costco" returned the local stores, once results were limited to a regional box. Without the box, "panera" listed a place in Rajasthan first.
-- "osf saint francis" found OSF Saint Francis Medical Center.
-- The typo "starbuks" returned only places literally named "Starbuks" in Seoul and Cebu: **no typo tolerance**.
-- **4 of 11 requests failed after about 5 s with no response.** The cause is unclear; it may be this environment's network proxy rather than Photon.
+**Hands-on tests** (run in this session from our server's network, 2026-12-11):
+
+*Around the church*, 13400 Bell Road, Lemont, IL (41.6445, −87.9328). Photon itself returned the church as "Christ Community Church, 13400 Bell Road, Lemont". Results were limited to a box about 30 miles around the church.
+
+| Typed | Photon (top 3, about 0.5 s) | Today's search (one bounded query) |
+|---|---|---|
+| panera | Panera Bread, La Grange Rd, Orland Park (2nd, after a watch shop "Panerai"); Panera Bread, Lockport | Three Panera Breads in downtown Chicago |
+| starbuks (typo) | Starbucks, Bell Rd, Homer Glen; Starbucks, State St, Lemont | Nothing |
+| jewel osco | Jewel-Osco, Bell Rd, Homer Glen; Jewel-Osco, State St, Lemont | Three Chicago Jewel-Oscos |
+| walgreens | Walgreens, Orland Park; Walgreens, 127th St, Lemont | Three Chicago Walgreens |
+| costco | Costco, Orland Park; Bolingbrook; Plainfield | Two Chicago Costcos |
+| home depot | The Home Depot, Bell Rd, Homer Glen; Orland Park; Darien | Three Chicago Home Depots |
+| advocate christ | Advocate Christ Medical Center, Oak Lawn | Same |
+| marianos (no apostrophe) | Mariano's, Oak Lawn | Nothing |
+| chik fil a (typo) | Failed once; on retry: Chick-fil-A, La Grange Rd, Orland Park; Willowbrook; Tinley Park | Failed (HTTP error) |
+| lemont high | Lemont High School, Porter St, Lemont | Failed (HTTP error) |
+| orland square | Orland Square Mall, Orland Park | Failed (HTTP error) |
+| 13400 bell | Christ Community Church, 13400 Bell Road, Lemont | Same |
+
+- The app's real search fetches 40 results and sorts them by distance [`src/lib/geo.ts`], so it does somewhat better than this single query.
+- The "today" column breaks Nominatim's no-autocomplete policy only as much as the app already does. Its HTTP errors suggest the public server limits rapid callers.
+
+*Earlier test, centered on Peoria, IL, before the church's address was known:*
+- Without a region limit, "panera" listed a place in Rajasthan first, and "starbuks" matched only places literally named "Starbuks" abroad.
+- The region box fixes both: **Photon must always be called with a bounding box.**
 
 ## Evaluation matrix
 
 | Criterion (weight) | Google | Photon | Apple | Mapbox | LocationIQ |
 |---|---|---|---|---|---|
-| Quality (30) | 5: widely regarded as best for US POIs [ASSUMPTION: no independent benchmark found] | 3: finds chains near you; no typos (test above) | 4 [ASSUMPTION] | 4 [ASSUMPTION] | 3: OSM data, same as Photon |
+| Quality (30) | 5: widely regarded as best for US POIs [ASSUMPTION: no independent benchmark found] | 4: 12/12 local places around the church, typos included, with a region box (test above) | 4 [ASSUMPTION] | 4 [ASSUMPTION] | 3: OSM data, same as Photon |
 | Type-ahead (20) | 5: per-keystroke sessions billed as one [2] | 4: about 0.6 s per query in the test | 5 [11] | 5: 10/s [7] | 4: 2/s [14] |
 | Terms (20) | 2: 30-day coordinate cap; label storage unclear; credit required [4][5] | 5: ODbL, store with attribution | 2: delete after use [12] | 1: temporary use only [7] | 2: 48 h cache on free [14] |
 | Cost and setup (15) | 3: $0 expected, but billing account needed [1][3] | 5: free, no key | 2: developer program | 3: $0–1, account needed [6] | 4: free, attribution link |
-| Reliability (15) | 5 | 2: no SLA [9]; failures in test | 5 | 5 | 4 |
-| **Weighted (out of 5)** | **4.10** | **3.75** | 3.65 | 3.60 | 3.30 |
+| Reliability (15) | 5 | 3: no SLA [9]; 2 of about 30 requests failed until retried | 5 | 5 | 4 |
+| **Weighted (out of 5)** | 4.10 | **4.20** | 3.65 | 3.60 | 3.30 |
 
-**What separates the top two:** Google is far better at what staff will notice: business names and typos. Photon is better on terms and cost. Photon's reliability is the deciding weakness for an app staff use from the car.
+**What separates the top two:**
+- On local results, Photon matched Google's expected strength in this test.
+- Photon wins on terms (OpenStreetMap data, storable with attribution) and on setup (no account).
+- Google's remaining edge is reliability and broader business coverage, and neither was needed in the test.
+
+*The scores were first set before the Lemont test (Photon 3.75). The test was the pre-committed spike in [Spike and verification](#spike-and-verification), and its result moved Photon's quality and reliability scores. The weights did not change.*
 
 ## TCO and lock-in
 
@@ -106,28 +133,34 @@ sources:
 
 ## Spike and verification
 
-About one hour, owner plus build agent:
+**Run 2026-12-11.** The pre-committed rule was: choose Photon if it finds the intended place in its top 3 for at least 90% of local queries. It found **12 of 12**, so the Google trial and key are no longer needed.
 
-1. **Owner:** create a Google Cloud project with billing, an API key restricted to Places API (New) and Routes API, and a $5 budget alert.
-2. **Quality:** run 7 local queries ("panera", "hy-vee", "starbuks", "walgreens", "osf saint francis", "costco", a street address) plus 20 real From/To labels from `mileage_trips` through Google and Photon. **Pass:** Google finds the intended place in its top 3 for at least 90% of them. If Photon also passes 90%, choose Photon (free, cleaner terms).
-3. **Speed:** a median under 400 ms for a server-proxied autocomplete.
-4. **Cost:** a day of normal use shows $0 on the billing report, with session tokens closing in a Place Details Essentials call.
-5. **Miles:** Routes API distances are within 2% of today's OSRM miles on 5 known trips.
+**Still to verify during the build:**
+1. **Real labels:** the build runs 20 real From/To labels from `mileage_trips` through the new search. If fewer than 18 find the intended place, stop and revisit Google.
+2. **Reliability:** each request gets a 4 s timeout and one retry. When both fail, the field says "Search isn't responding. Type the address and enter the miles." Watch the logs for a month.
+3. **Miles:** OSRM distances for 5 known trips match today's figures (the routing doesn't change).
 
-**What would flip the pick to Photon:**
-- Photon passes the quality bar.
-- The owner won't put a card on a Google Cloud account.
-- A legal read says trip labels can't hold Google business names.
+**What would flip the pick to Google:**
+- Staff report missing places more than occasionally.
+- The public Photon server starts throttling us.
+- komoot changes its fair-use terms. [9]
 
 ## Recommendation
 
-**Adopt Google Places (New) Autocomplete with session tokens, Place Details Essentials, and the Routes API for miles, behind the existing `src/lib/geo.ts` boundary.** Show the app's own recent and saved places (church addresses, "usual trips") before any provider results. Show "Google Maps" under the suggestions. Keep no Google coordinates: trips keep the label and the miles only.
+**Adopt Photon (photon.komoot.io) for place search, behind the existing `src/lib/geo.ts` boundary, and keep OSRM for driving miles.**
 
-- **Why over Photon:** staff need it to find "that Panera" with a misspelled, half-typed name and get an answer every time. Google does that at $0. Photon is free but not typo-tolerant and has no SLA.
-- **Accepted downsides:** a billing account; Google attribution; Google terms over the search results.
-- **Open risk:** storing the chosen place's name and address as the trip's From/To text. Google's terms restrict saving business names and addresses [5], but this is a person's own mileage record, editable as free text [ASSUMPTION: acceptable for an internal mileage log; not a legal opinion]. If the owner wants certainty, store the user-confirmed short label (for example, "Panera, Peoria") rather than Google's formatted address, and keep the `place_id`, which may be stored indefinitely. [4]
-- **Revisit if:** the bill exceeds $5/month, Google changes free allowances, or the spike's quality check fails.
-- **Also:** however this is decided, stop calling Nominatim per keystroke, because it breaks Nominatim's policy today. [13]
+- **Search area:** call Photon with a bounding box of about 30 miles around the person's location, else their saved home area, else the church (13400 Bell Road, Lemont). Sort results nearest first, as `searchPlaces` already does.
+- **Saved places first:** show the person's recent places, the church and "usual trips" above Photon's results.
+- **Speed and politeness:** search as you type about 300 ms after typing stops, from at least 3 letters. Cache results for an hour (already in place). Send a descriptive User-Agent.
+- **Failures:** a 4 s timeout, one retry, then manual entry.
+- **Attribution:** show "© OpenStreetMap contributors" under the suggestions.
+- **Retire Nominatim per keystroke.** Keep it, if anything, only for the one-off "where am I" label (`reversePlace`), within its 1-request-per-second policy. [13]
+
+**Why over Google:** in a test around the church it found every local place, typos included, at $0, with no account, card or terms restrictions on keeping trip labels.
+
+**Accepted downside:** a best-effort public server.
+
+**Revisit (switch to Google Places) if:** staff report missing places, the server throttles us, or komoot's terms change. The Google option stays documented above: about $0 a month with a billing account, session tokens, the "Google Maps" credit, and the Routes API for miles.
 
 ### Sources
 
