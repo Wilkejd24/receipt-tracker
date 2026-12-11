@@ -2,11 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import PlaceSearch, { PlaceIcon, type Centre, type HereState, type PickedPlace, type SavedPlaceView } from "./PlaceSearch";
 import { formatCents } from "@/lib/money";
-import { lastStopToday, recentPlaces, usualTrips, type UsualTrip } from "@/lib/usual-trips";
+import { lastStopToday, recentPlaces } from "@/lib/usual-trips";
 
 interface Coords { startLat?: number | null; startLon?: number | null; endLat?: number | null; endLon?: number | null }
 export interface Trip extends Coords { id: string; date: string; milesX100: number; roundTrip: boolean; totalMilesX100: number; description: string; startLocation: string | null; endLocation: string | null; rateX10000: number | null }
-export interface Freq extends Coords { id: string; label: string; milesX100: number; roundTrip: boolean; description: string; startLocation: string | null; endLocation: string | null }
 
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const today = () => isoDay(new Date());
@@ -27,7 +26,7 @@ function tripCents(miles: string, roundTrip: boolean, date: string, rates: RateR
 type End = PickedPlace;
 const LOCATE_MS = 5000;
 const saved = (e: End | null) => (e?.kind === "church" || e?.kind === "home" ? e.kind : null);
-/** An end from a stored trip or usual trip: "Home"/"Church" become saved tokens. */
+/** An end from a stored trip: "Home"/"Church" become saved tokens. */
 function endFrom(label: string | null | undefined, lat: number | null | undefined, lon: number | null | undefined): End | null {
   const l = label?.trim();
   if (!l) return null;
@@ -42,12 +41,18 @@ const same = (a: { label: string } | null, b: { label: string } | null) => !!a &
  * a new trip starts with both ends empty, One way and Today. Under an empty end are up to 4 one-tap
  * suggestions (Here, Church, Home, last stop today). Tapping From or To opens place search full screen.
  */
-export default function TripSheet({ trip, frequent, history = [], rates = [], onClose, onSaved }: {
-  trip: Trip | null; frequent: Freq[];
-  /** The last year of trips, as the Mileage API orders them: usual-trip chips, recent places and the last stop today. */
+export default function TripSheet({ trip, history = [], rates = [], onClose, onSaved, onRepeat, onDelete, confirmDelete = false }: {
+  trip: Trip | null;
+  /** The last year of trips, as the Mileage API orders them: recent places and the last stop today. */
   history?: Trip[];
   rates?: RateRange[];
   onClose: () => void; onSaved: () => void;
+  /** Edit mode: save a copy of the stored trip dated today. Resolves to an error message, or null when done. */
+  onRepeat?: () => Promise<string | null>;
+  /** Edit mode: delete the trip. Resolves to an error message, or null when done. */
+  onDelete?: () => Promise<string | null>;
+  /** Open at the "Delete this trip?" step (the row's swipe Delete). */
+  confirmDelete?: boolean;
 }) {
   const [date, setDate] = useState(trip?.date || today());
   const [miles, setMiles] = useState(trip ? num(trip.milesX100) : "");
@@ -62,10 +67,7 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
   const milesTyped = useRef(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [naming, setNaming] = useState(false);
-  const [usualName, setUsualName] = useState("");
-  const [usualMsg, setUsualMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [chosen, setChosen] = useState("");
+  const [confirming, setConfirming] = useState(confirmDelete && !!trip && !!onDelete);
   const [searching, setSearching] = useState<"from" | "to" | null>(null);
   const fromLine = useRef<HTMLButtonElement>(null);
   const toLine = useRef<HTMLButtonElement>(null);
@@ -122,7 +124,6 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
 
   const recents = recentPlaces(history);
   const lastStop = lastStopToday(history, today());
-  const usual = trip ? [] : usualTrips(history, frequent);
 
   /** `keepMiles` (a swap: the same two ends) keeps the miles when no new road distance arrives; any other end change clears them. */
   const requestRoute = useCallback((a: End | null, b: End | null, keepMiles = false) => {
@@ -145,23 +146,11 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
   function setEnd(which: "from" | "to", p: End | null) {
     const a = which === "from" ? p : from, b = which === "to" ? p : to;
     if (which === "from") setFrom(p); else setTo(p);
-    setChosen("");
     requestRoute(a, b);
   }
   function swap() {
-    setFrom(to); setTo(from); setChosen("");
+    setFrom(to); setTo(from);
     requestRoute(to, from, true);
-  }
-  function fill(q: UsualTrip) {
-    // A usual trip brings its own miles: no route call, and the ends are set as they were saved.
-    routeSeq.current++;
-    setChosen(q.key);
-    setFrom(endFrom(q.startLocation, q.startLat, q.startLon));
-    setTo(endFrom(q.endLocation, q.endLat, q.endLon));
-    setMiles(num(q.milesX100)); setRoundTrip(q.roundTrip);
-    if (q.description) setDescription(q.description);
-    setRoute({ state: "idle" });
-    milesTyped.current = false;
   }
   function closeSearch(picked: End | null) {
     const which = searching;
@@ -197,13 +186,13 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
     if (!res || !res.ok) return setErr(d.error ?? "Could not save. Check your connection and try again.");
     onSaved();
   }
-  async function saveUsual() {
-    if (!usualName.trim()) return setUsualMsg({ ok: false, text: "Give the usual trip a name." });
-    const res = await fetch("/api/mileage/frequent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body(), label: usualName }) }).catch(() => null);
-    const d = res ? await res.json().catch(() => ({})) : {};
-    if (!res || !res.ok) return setUsualMsg({ ok: false, text: d.error ?? "Could not save." });
-    setNaming(false); setUsualName("");
-    setUsualMsg({ ok: true, text: "Saved. It will show under Your usual trips next time." });
+  /** Repeat today or Delete: the parent does the request and closes the sheet; a failure shows here and the sheet stays. */
+  async function act(run: (() => Promise<string | null>) | undefined) {
+    if (!run) return;
+    setBusy(true); setErr("");
+    const e = await run().catch(() => "Something went wrong. Check your connection and try again.");
+    setBusy(false);
+    if (e) setErr(e);
   }
 
   const cents = tripCents(miles, roundTrip, date, rates);
@@ -259,20 +248,6 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
         <span />
       </div>
       <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-4">
-        {usual.length > 0 && (
-          <div>
-            <p id="usual" className="label">Your usual trips</p>
-            <div role="group" aria-labelledby="usual" className="flex flex-wrap gap-2">
-              {usual.map((q) => (
-                <button key={q.key} type="button" onClick={() => fill(q)} aria-pressed={chosen === q.key} className={pill(chosen === q.key)}>
-                  {q.last && <span aria-label="Last trip:">↻</span>}
-                  <span>{q.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         <div>
           <p className="label">Route</p>
           <div className="relative rounded-xl bg-white px-3 ring-1 ring-alabaster">
@@ -331,21 +306,26 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
         <button disabled={busy || !hasMiles} onClick={save} className="btn btn-dark btn-lg disabled:bg-slate-500 disabled:text-porcelain">
           {trip ? "Save changes" : "Save trip"}{cents !== null ? ` · ${formatCents(cents)}` : ""}
         </button>
-        {!trip && !naming && (
-          <button type="button" onClick={() => { setNaming(true); setUsualMsg(null); }} className="min-h-[44px] w-full text-center text-sm text-slate-700 underline">Save as a usual trip</button>
-        )}
-        {!trip && naming && (
-          <div className="space-y-2">
-            <label htmlFor="m-usual" className="label">Name this usual trip</label>
-            <div className="flex gap-2">
-              <input id="m-usual" autoFocus className="field !min-h-[44px]" placeholder="Home to church" value={usualName} maxLength={60}
-                onChange={(e) => setUsualName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); saveUsual(); } }} />
-              <button type="button" className="btn btn-secondary btn-sm" onClick={saveUsual}>Save</button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setNaming(false); setUsualMsg(null); }}>Cancel</button>
+        {trip && (onRepeat || onDelete) && (confirming ? (
+          <div role="group" aria-labelledby="m-del-q" className="space-y-2 rounded-xl bg-white p-3 ring-1 ring-inset ring-red-200">
+            <p id="m-del-q" className="text-base font-semibold text-ink">Delete this trip?</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" disabled={busy} onClick={() => act(onDelete)} className="btn min-h-[44px] bg-red-700 text-base text-white hover:bg-red-800">Delete</button>
+              <button type="button" disabled={busy} onClick={() => { setConfirming(false); setErr(""); }} className="btn btn-secondary min-h-[44px] text-base">Keep</button>
             </div>
           </div>
-        )}
-        {usualMsg && <p role={usualMsg.ok ? "status" : "alert"} className={`text-sm ${usualMsg.ok ? "text-sage-deep" : "text-red-700"}`}>{usualMsg.text}</p>}
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            {onRepeat && (
+              <button type="button" disabled={busy} onClick={() => act(onRepeat)} className="btn min-h-[44px] gap-1.5 text-base text-brand hover:bg-terracotta-10">
+                <span aria-hidden>↻</span>Repeat today
+              </button>
+            )}
+            {onDelete && (
+              <button type="button" disabled={busy} onClick={() => { setConfirming(true); setErr(""); }} className="btn btn-danger col-start-2 min-h-[44px] text-base">Delete trip</button>
+            )}
+          </div>
+        ))}
       </div>
 
       {searching && (

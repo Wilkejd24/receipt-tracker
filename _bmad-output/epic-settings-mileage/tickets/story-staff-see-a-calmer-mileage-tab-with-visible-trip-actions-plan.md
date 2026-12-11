@@ -3,14 +3,14 @@ title: 'Staff see a calmer Mileage tab with visible trip actions'
 type: feature
 ticket: '3'
 created: '2026-12-11'
-status: draft
+status: built
 baseline_revision: '67d6c268575e82366685f32086ebe7e14d84c7df'
 route: full
 route_source: auto
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/epic-settings-mileage/tickets/story-staff-see-a-calmer-mileage-tab-with-visible-trip-actions.md
@@ -87,12 +87,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/lib/mileage-view.ts`, `src/lib/mileage.ts`, `src/lib/usual-trips.ts` -- pure row/range/rate helpers; `formatRate` moved and re-exported; `hasTrips`; export `short`/`routeLabel`; remove `usualTrips`/`UsualTrip`/`QuickFill` -- client needs the helpers without the DB; scope decision.
-- [ ] `src/app/api/mileage/route.ts` -- `anyTrips` in GET -- SM-5 no-trips-ever.
-- [ ] `src/components/MileageManager.tsx` -- rate/no-rate line; summary card (period `<select>`: This month, Last month, This year, Last year, All, Custom dates; Make report; total; "miles · trips · range"; existing unrated note); custom-dates bottom sheet; report bottom sheet (PDF, Excel, CSV, Email, `/settings/reports` link); route-first rows with dollars; cold-load skeleton (card + 4 rows); both empty states with Log a trip and the decided first-trip text; stale-response guard on `load`; repeat/remove returning an error string; swipe wiring per SM-6c/d; stop passing `frequent` (keep `history`) -- SM-5, SM-6, scope decision.
-- [ ] `src/components/TripSheet.tsx` -- edit-mode actions and inline delete confirm; remove usual-trip chips and Save as a usual trip -- SM-6, scope decision.
-- [ ] `tests/usual-trips.test.ts` -- drop `usualTrips` tests -- the chips are gone.
-- [ ] `tests/mileage-tab.test.ts` (new) -- matrix rows SM-5a–e via helpers; GET `/api/mileage` `anyTrips`, `rateCheck` null for staff / present for admin, and `frequent` still returned with saved rows intact (mock `@/lib/api` `currentUserId` + `currentUser`, as `tests/trip-places-routes.test.ts` does).
+- [x] `src/lib/mileage-view.ts`, `src/lib/mileage.ts`, `src/lib/usual-trips.ts` -- pure row/range/rate helpers; `formatRate` moved and re-exported; `hasTrips`; export `short`/`routeLabel`; remove `usualTrips`/`UsualTrip`/`QuickFill` -- client needs the helpers without the DB; scope decision.
+- [x] `src/app/api/mileage/route.ts` -- `anyTrips` in GET -- SM-5 no-trips-ever.
+- [x] `src/components/MileageManager.tsx` -- rate/no-rate line; summary card (period `<select>`: This month, Last month, This year, Last year, All, Custom dates; Make report; total; "miles · trips · range"; existing unrated note); custom-dates bottom sheet; report bottom sheet (PDF, Excel, CSV, Email, `/settings/reports` link); route-first rows with dollars; cold-load skeleton (card + 4 rows); both empty states with Log a trip and the decided first-trip text; stale-response guard on `load`; repeat/remove returning an error string; swipe wiring per SM-6c/d; stop passing `frequent` (keep `history`) -- SM-5, SM-6, scope decision.
+- [x] `src/components/TripSheet.tsx` -- edit-mode actions and inline delete confirm; remove usual-trip chips and Save as a usual trip -- SM-6, scope decision.
+- [x] `tests/usual-trips.test.ts` -- drop `usualTrips` tests -- the chips are gone.
+- [x] `tests/mileage-tab.test.ts` (new) -- matrix rows SM-5a–e via helpers; GET `/api/mileage` `anyTrips`, `rateCheck` null for staff / present for admin, and `frequent` still returned with saved rows intact (mock `@/lib/api` `currentUserId` + `currentUser`, as `tests/trip-places-routes.test.ts` does).
 
 **Acceptance Criteria:**
 - SM-5: WHILE the person has trips, the tab shall show no Log a trip button (the + button remains).
@@ -104,6 +104,12 @@ context:
 - INV-4: At 390px no text on the tab, report sheet, custom-dates sheet or trip sheet is under 12px and every control is ≥44px.
 
 ## Implementation Notes
+
+- The summary's range label and the report's export/email range come from the range of the last applied response, not the selected period, so a period still loading never shows a new range beside old totals.
+- Cancelling the Custom dates sheet always leaves the period that was showing (the select is controlled; the draft applies only on Show trips).
+- The bottom sheets are a local `BottomSheet` in `MileageManager.tsx` (StatusSheet pattern; `onClose` held in a ref so re-renders don't steal focus from the date fields).
+- A failed `GET /api/mileage` now shows a `role="alert"` line instead of leaving the skeleton silently.
+- INV-4 check at 390px excludes the `PageTitle` logo link (36px, aria-label "Home"): pre-existing and outside the tab body.
 
 ## Plan Change Log
 
@@ -132,3 +138,12 @@ context:
 **Manual checks:**
 - Playwright at 390px (dev server, `/api/mileage` real or stubbed): the ticket's Verification table — layout, Last month, Make report → PDF, rate check admin vs staff (two sessions), new-user empty state with the decided text, Repeat today, Delete, Delete with a stubbed 500 (error in sheet, trip still listed), and the INV-4 measurement script over the tab, both bottom sheets and the edit sheet.
 - New trip sheet: no usual-trip chips or Save as a usual trip; Church/Home/Here and last-stop-today suggestions, Recent places in place search, distance and Save still work.
+
+## Review Triage Log
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---------|---------|-------|----------|
+| 1 | Period dropdown and custom-range label follow the selected period while the card, rows and report follow the last successful load; on a failed load they disagree | medium | patch | Verified in `MileageManager.tsx` `load` catch: `period` changed first, data only on success. Fixed with `shownPeriod` and a revert on failure. |
+| 2 | Swipe-Repeat error line (`listErr`) lingers after a period change, reload or later success | low | patch | Cleared only when the next swipe Repeat started. Now cleared on every successful load and whenever the sheet opens. |
+| 3 | Acceptance criterion "no Log a trip button while trips exist" contradicts SM-5i | false | rejected | A plan-wording slip, not a code defect. The ticket's Empty period requirement and matrix SM-5i both ask for the button when the period is empty; the code follows them. |
+| 4 | Swipe Repeat today has no in-flight guard, so two quick swipes post two copies | low | defer | Pre-existing; the same unguarded call existed before this change. Logged in `_bmad-output/deferred-work.md`. |
