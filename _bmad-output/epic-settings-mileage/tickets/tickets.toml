@@ -1,0 +1,49 @@
+# Settings and Mileage epic. Table order is build order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Staff log a trip with place search"
+description = "From the + button, a person picks each end of a trip from Here, saved places, recent places or type-ahead Photon search, and the road miles fill in; a trip end picked as Home is stored as \"Home\". It adds the epic's one migration, moves geo.ts to Photon, reads the church and home places, and builds a reusable place search that story 2 uses for addresses."
+verify = "On a 390px phone near Peoria, type 'Pane', pick Panera Bread, pick Here, and save with road miles; then block the map service and save a trip with a typed place and typed miles."
+covers = ["SM-7", "SM-8", "SM-9", "SM-10"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["_bmad-output/ux-settings-mileage/EXPERIENCE.md", "_bmad-output/ux-settings-mileage/ux-epic-settings-mileage.md", "src/lib/geo.ts", "src/lib/mileage.ts", "src/app/api/mileage/route.ts", "src/app/api/mileage/frequent/route.ts", "src/app/api/geo/search/route.ts", "src/app/api/geo/where/route.ts", "src/components/TripSheet.tsx", "src/components/MileageManager.tsx", "src/components/PlaceField.tsx", "src/components/SearchNear.tsx", "src/db/schema.ts", "drizzle/meta/_journal.json", "tests/geo.test.ts", "README.md"]
+references = ["design — _bmad-output/ux-settings-mileage/EXPERIENCE.md#trip-sheet-defaults", "design — _bmad-output/ux-settings-mileage/EXPERIENCE.md#place-search", "design — _bmad-output/ux-settings-mileage/EXPERIENCE.md#chosen-provider-photon", "design — _bmad-output/ux-settings-mileage/EXPERIENCE.md#state-patterns", "design — _bmad-output/ux-settings-mileage/mockups/05.png", "design — _bmad-output/ux-settings-mileage/mockups/06.png", "design — _bmad-output/ux-settings-mileage/mockups/07.png", "design — _bmad-output/ux-settings-mileage/mockups/08.png", "architecture — _bmad-output/ux-settings-mileage/ux-epic-settings-mileage.md#technical-review (TD-1, TD-3, read side of TD-2 and TD-4, TD-5, TD-6, TD-7, TD-8, and its Tests paragraph incl. README PHOTON_URL row)"]
+notes = ["Also replaces the window.prompt/window.alert 'Save this as a quick-fill trip' with an inline name field (EXPERIENCE.md#trip-sheet-defaults)."]
+after = []
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Staff see and change settings in one grouped list"
+description = "Settings becomes one grouped list that shows each value, with one job per sub-page and amber dots where action is needed. Admins set the church address and each person sets a private home address, which then appear as one-tap places on the trip sheet. It owns the writes (church address, picked home place) on top of story 1's place search and columns, plus the App status line naming Photon and OSRM."
+verify = "As an admin, set the church address and see Backup flagged when the last backup is over 30 days old; as staff, set a home address, see no admin group, log a trip to Home, and see 'Home' on the mileage report."
+covers = ["SM-1", "SM-2", "SM-3", "SM-4"]
+invariants = ["INV-2", "INV-4"]
+context = ["_bmad-output/ux-settings-mileage/EXPERIENCE.md", "src/app/(app)/settings/page.tsx", "src/components/ProfileForm.tsx", "src/components/MileageRates.tsx", "src/app/api/settings/route.ts", "src/lib/settings.ts"]
+references = ["design — _bmad-output/ux-settings-mileage/EXPERIENCE.md#information-architecture", "design — _bmad-output/ux-settings-mileage/EXPERIENCE.md#component-patterns", "design — _bmad-output/ux-settings-mileage/EXPERIENCE.md#key-flows", "design — _bmad-output/ux-settings-mileage/mockups/01.png", "design — _bmad-output/ux-settings-mileage/mockups/02.png", "design — _bmad-output/ux-settings-mileage/mockups/03.png", "architecture — _bmad-output/ux-settings-mileage/ux-epic-settings-mileage.md#technical-review (write side of TD-2 and TD-4)"]
+notes = ["Keeps GET /api/settings fields reportEmails and emailAvailable unchanged; story 3 reads them. Builds the Mileage rate page half of Flow 4 (Still correct)."]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Staff see a calmer Mileage tab with visible trip actions"
+description = "The Mileage tab drops its duplicate button, puts the period in one dropdown with the report beside the total, and shows each trip's route and dollars. Tapping a trip opens story 1's trip sheet with Repeat today and Delete; admins see a one-line rate check that opens story 2's Mileage rate page."
+verify = "On the Mileage tab, switch to Last month, make a PDF report, tap a trip and repeat it today, then delete it, without swiping."
+covers = ["SM-5", "SM-6"]
+invariants = ["INV-4"]
+context = ["_bmad-output/ux-settings-mileage/EXPERIENCE.md", "src/components/MileageManager.tsx", "src/components/TripSheet.tsx", "src/app/api/settings/route.ts"]
+references = ["design — _bmad-output/ux-settings-mileage/EXPERIENCE.md#component-patterns", "design — _bmad-output/ux-settings-mileage/EXPERIENCE.md#interaction-primitives", "design — _bmad-output/ux-settings-mileage/EXPERIENCE.md#state-patterns", "design — _bmad-output/ux-settings-mileage/EXPERIENCE.md#key-flows", "design — _bmad-output/ux-settings-mileage/mockups/04.png", "design — _bmad-output/ux-settings-mileage/mockups/09.png"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true
