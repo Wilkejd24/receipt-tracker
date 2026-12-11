@@ -3,7 +3,7 @@ title: 'Staff log a trip with place search'
 type: feature
 ticket: '1'
 created: '2026-12-11'
-status: in-review
+status: built
 baseline_revision: 'afd601c215ba045eca5db95eb2e73d8125722ac8'
 route: full
 route_source: auto
@@ -84,15 +84,15 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/db/schema.ts`, `drizzle/` -- TD-1 columns; generate migration; check the SQL is `ADD COLUMN` only -- INV-1.
-- [ ] `src/lib/geo.ts` -- `searchPlaces`: one Photon `/api` call (`q`, `lat`, `lon`, `limit=15`, `lang=en`, 4 s timeout, no retry), country filter, `away`, nearest first, `far` beyond 45 mi, `name`/`address` split, 2-char minimum; `areasOnly` keeps `osm_tag=place`. `reverseHere(point, saved)` and `reverseArea(point)` via Photon `/reverse` (TD-8 rule, 30 m business limit by haversine). `takeSearch(userId)` 60/min cap. Remove Nominatim -- TD-6–TD-8.
-- [ ] `src/app/api/geo/search/route.ts`, `where/route.ts` -- wire the above; 429 for the cap, existing 502 text for failures -- SM-10.
-- [ ] `src/lib/org.ts`, `src/lib/settings.ts`, `src/app/api/settings/route.ts` -- read side of church and `homePrecision` -- TD-2/TD-4 read.
-- [ ] `src/lib/mileage.ts`, `src/lib/usual-trips.ts` -- coordinates and Home label -- TD-3, TD-5.
-- [ ] `src/components/PlaceSearch.tsx` (new) -- full-screen combobox view: props `title`, `mode: "trip" | "saved"`, `here`, `saved`, `recents`, `centre`, `onPick`, `onClose`; ready list, 250 ms/2-char type-ahead, stale-response discard, kept results, 300 ms progress bar, bold matches, local then "Farther away", Use as typed (trip mode), no-match, search-down, location-off row, centre line with Change (city/ZIP, this trip only), privacy line, polite count, arrow keys/Enter, focus return -- SM-8, SM-9.
-- [ ] `src/components/TripSheet.tsx`, `MileageManager.tsx`; delete `PlaceField.tsx`, `SearchNear.tsx` -- route card with tokens and swap, up to 4 suggestions per empty end (Here ≤5 s, Church, Home if `address`, last stop today; not equal to the other end), usual-trip chips, distance strip, typed-miles guard, Today/Yesterday/Pick a date, Save disabled without miles, inline usual-trip name -- SM-7, SM-9.
-- [ ] `tests/geo.test.ts`, `tests/mileage.test.ts`, `tests/usual-trips.test.ts` -- matrix rows SM-10a–g, INV-2, INV-3 (CSV via `mileage-report`).
-- [ ] `README.md` -- geo row.
+- [x] `src/db/schema.ts`, `drizzle/` -- TD-1 columns; generate migration; check the SQL is `ADD COLUMN` only -- INV-1.
+- [x] `src/lib/geo.ts` -- `searchPlaces`: one Photon `/api` call (`q`, `lat`, `lon`, `limit=15`, `lang=en`, 4 s timeout, no retry), country filter, `away`, nearest first, `far` beyond 45 mi, `name`/`address` split, 2-char minimum; `areasOnly` keeps `osm_tag=place`. `reverseHere(point, saved)` and `reverseArea(point)` via Photon `/reverse` (TD-8 rule, 30 m business limit by haversine). `takeSearch(userId)` 60/min cap. Remove Nominatim -- TD-6–TD-8.
+- [x] `src/app/api/geo/search/route.ts`, `where/route.ts` -- wire the above; 429 for the cap, existing 502 text for failures -- SM-10.
+- [x] `src/lib/org.ts`, `src/lib/settings.ts`, `src/app/api/settings/route.ts` -- read side of church and `homePrecision` -- TD-2/TD-4 read.
+- [x] `src/lib/mileage.ts`, `src/lib/usual-trips.ts` -- coordinates and Home label -- TD-3, TD-5.
+- [x] `src/components/PlaceSearch.tsx` (new) -- full-screen combobox view: props `title`, `mode: "trip" | "saved"`, `here`, `saved`, `recents`, `centre`, `onPick`, `onClose`; ready list, 250 ms/2-char type-ahead, stale-response discard, kept results, 300 ms progress bar, bold matches, local then "Farther away", Use as typed (trip mode), no-match, search-down, location-off row, centre line with Change (city/ZIP, this trip only), privacy line, polite count, arrow keys/Enter, focus return -- SM-8, SM-9.
+- [x] `src/components/TripSheet.tsx`, `MileageManager.tsx`; delete `PlaceField.tsx`, `SearchNear.tsx` -- route card with tokens and swap, up to 4 suggestions per empty end (Here ≤5 s, Church, Home if `address`, last stop today; not equal to the other end), usual-trip chips, distance strip, typed-miles guard, Today/Yesterday/Pick a date, Save disabled without miles, inline usual-trip name -- SM-7, SM-9.
+- [x] `tests/geo.test.ts`, `tests/mileage.test.ts`, `tests/usual-trips.test.ts` -- matrix rows SM-10a–g, INV-2, INV-3 (CSV via `mileage-report`).
+- [x] `README.md` -- geo row.
 
 **Acceptance Criteria:**
 - SM-7: WHEN a new trip sheet opens, From and To are empty, One way and Today are selected, and Save is disabled.
