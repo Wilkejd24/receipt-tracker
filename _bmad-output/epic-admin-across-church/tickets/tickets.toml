@@ -1,0 +1,27 @@
+# Admins see usage and spending across the church. Table order is merge order; the stories can build in parallel.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Admin sees usage by person"
+description = "Settings → Church admin → Usage: one read-only row per person in the admin's organization with receipts and dollars, money waiting to hand in, last hand-in, mileage and last activity for a chosen period. Also records the admin-read exception in AGENTS.md."
+verify = "As an admin at 390px, open Settings → Usage, switch to Last month and check one row against that person's tabs; as staff, no Usage row and /settings/usage redirects; a second organization's people never appear."
+covers = ["AC-1", "AC-4"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Admin sees everyone's spending"
+description = "Spending tab gets a Mine / Everyone switch for admins. getSpending takes a scope (user, org, or org limited to account numbers) so a later Manager role fits without reworking the page; Everyone rows show the person and never link to an owner-only receipt page."
+verify = "As an admin at 390px, Everyone for This year totals every person's Mine; rows show names and other people's rows don't link; as staff, ?who=everyone shows Mine; account-list scope unit-tested with a split receipt."
+covers = ["AC-2", "AC-3"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
