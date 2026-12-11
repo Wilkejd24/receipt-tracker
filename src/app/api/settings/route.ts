@@ -29,7 +29,7 @@ export async function PUT(req: NextRequest) {
   if (homeArea !== undefined) {
     if (!homeArea.trim()) home = { homeLabel: null, homeLat: null, homeLon: null };
     else {
-      const hit = (await searchPlaces(homeArea).catch(() => []))[0];
+      const hit = (await searchPlaces(homeArea, fetch, undefined, { areasOnly: true }).catch(() => []))[0];
       if (!hit) return NextResponse.json({ error: "Couldn't find that place. Try a city and state, or a ZIP code." }, { status: 422 });
       home = { homeLabel: homeArea.trim(), homeLat: hit.lat, homeLon: hit.lon };
     }

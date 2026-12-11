@@ -3,7 +3,7 @@ title: 'Trip-sheet place search moves from Nominatim to Photon'
 type: feature
 ticket: ''
 created: '2026-12-11'
-status: in-review
+status: built
 baseline_revision: '8a156a2c4aff75071f6ea97f6e88ccf866e7336e'
 route: full
 route_source: auto
