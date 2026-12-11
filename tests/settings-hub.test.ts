@@ -25,7 +25,7 @@ const ids = (i: HubInput, g: string) => group(i, g).rows.map((r) => r.id);
 describe("Settings hub model (SM-1, SM-3)", () => {
   it("SM-1: admins get Church admin, Mileage and reports, This phone, Your login, in order", () => {
     expect(hubModel(base).map((g) => g.title)).toEqual(["Church admin", "Mileage and reports", "This phone", "Your login"]);
-    expect(ids(base, "admin")).toEqual(["people", "chart", "rate", "church", "backup", "status"]);
+    expect(ids(base, "admin")).toEqual(["people", "usage", "chart", "rate", "church", "backup", "status"]);
     expect(ids(base, "mileage")).toEqual(["home", "reports"]);
     expect(ids(base, "login")).toEqual(["password", "tour", "signout"]);
     expect(row(base, "admin", "rate")).toMatchObject({ value: "$0.70 a mile", href: "/settings/mileage", attention: false });
@@ -76,7 +76,7 @@ describe("Settings hub model (SM-1, SM-3)", () => {
 
   it("SM-3: rows needing action keep their relative order at the top", () => {
     const many = { ...base, church: null, rateDue: true, problems: ["x"], backup: { lastBackupAt: null, hasData: true } };
-    expect(ids(many, "admin")).toEqual(["rate", "church", "backup", "status", "people", "chart"]);
+    expect(ids(many, "admin")).toEqual(["rate", "church", "backup", "status", "people", "usage", "chart"]);
   });
 
   it("SM-4d/e/f: Home shows Set · private, the city, or Add with a dot", () => {

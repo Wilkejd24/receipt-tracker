@@ -22,7 +22,7 @@ Phone-first web app for ministry receipts and mileage reimbursement, deployed on
 ## Conventions that differ from defaults
 
 - Money is integer cents (`*Cents` columns), never floats — parse and format with `src/lib/money.ts`.
-- Scope every query by owner: expenses/trips by `userId`, accounts by `orgIdOf(userId)`. Only account numbers are shared between people, never receipts.
+- Scope every query by owner: expenses/trips by `userId`, accounts by `orgIdOf(userId)`. Only account numbers are shared between people, never receipts. Exception: admins may read their own organization's totals and lists (Usage page, Spending Everyone) read-only, scoped by `currentUser().orgId`; editing stays owner-only.
 - Every non-public API route calls `currentUserId()`, `currentUser()` or `denyUnlessAdmin()`; a route meant to work signed out must also be added to `PUBLIC` in `src/middleware.ts`.
 - Migrations run automatically on startup against live data — keep schema changes additive.
 
