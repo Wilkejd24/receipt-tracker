@@ -52,3 +52,9 @@ Read: `ux-epic-settings-mileage.md` (Technical review), `src/lib/org.ts`, `src/l
 | 10 | No backfill when home changes | keep |
 | 11 | No church clearing | keep |
 | 12 | Bare street / named place as Home | human decision |
+
+## Owner decisions after the review (2026-12-11)
+
+- **Item 12, decided (b), overriding Winston's lean:** a street with no house number and a named place both count as precision "address". Only a city, ZIP or larger area counts as "area". Rule: house number → address; `osm_key` place/boundary or type city/district/locality/county/state/country (and every `areasOnly` result) → area; everything else → address.
+- App status dot: only receipt reading, storage and low disk; email not set up raises no dot.
+- Empty church address: "Add" with an amber dot, first in Church admin.

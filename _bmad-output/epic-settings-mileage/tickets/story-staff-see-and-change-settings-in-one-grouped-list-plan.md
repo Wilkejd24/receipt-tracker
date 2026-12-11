@@ -43,6 +43,12 @@ context:
 
 **Always:** INV-2: the church is written to the caller's own org, home only to the caller's `settings` row, and no id ever comes from the body or the URL. INV-4: rows and controls are at least 44px (rows 56px), and text is at least 12px. Every amber dot has words next to it. `GET /api/settings` keeps `settings.reportEmails` and `emailAvailable` exactly as they are, and new fields may only be added. `/settings/mileage`, `/settings/accounts` and `/settings/organization` keep their paths, and the Mileage rate page stays at `/settings/mileage` (story 3 links there). Staff who open an admin sub-page are redirected to `/settings`. Money and rates are formatted with the existing helpers.
 
+**Decisions (2026-12-11, owner):**
+- Home precision: a result with a house number, a named place, or a street with no house number is "address" (Home chip offered, trips print "Home"). Only a city, ZIP or larger area (`osm_key` place/boundary, or type city/district/locality/county/state/country, or any `areasOnly` result) is "area". This overrides Winston's lean (review item 12).
+- App status dot: only receipt reading not set up (and not in test mode), storage not persistent, and low disk count as problems. Email not set up shows on the status page but raises no dot.
+- Empty church address: the admin hub shows "Add" with an amber dot, and the row moves to the top of Church admin, like Home.
+- Fixed routes: `/settings/mileage` (rate page, Still correct) and `/settings/reports` (Send reports to). Story 3 links its report sheet's "Send reports to" to `/settings/reports`; story 2 merges before story 3.
+
 **Never:** No migration (INV-1: the TD-1 columns exist, and `db:generate` stays empty). Don't touch `MileageManager.tsx`, `TripSheet.tsx` or `src/app/(app)/mileage/` (story 3, ticket 3). The Mileage-tab rate-check and no-rate lines belong to story 3. Don't change the content of `OrgManager` or `AccountsManager`, or how account suggestions use the role title. The place-search view's behaviour belongs to story 1, and only the additive `precision` passthrough is allowed. No church clearing and no `DELETE` route. No second geocode on save. No `window.prompt` or `window.alert`.
 
 ## I/O & Edge-Case Matrix
@@ -54,13 +60,14 @@ context:
 | SM-4c | Bare word | `label: "home"` on church or home | 422; nothing written | — |
 | SM-4d | Home address | `home:{…, precision:"address"}` | All four home columns set; hub "Set · private"; Home chip offered | — |
 | SM-4e | Home area | ZIP/city result (`precision:"area"`) | Hub shows the label (city); no Home chip; trips not relabelled | — |
+| SM-4i | Church empty | Admin, no church set | Church address row "Add" + amber dot, first in Church admin | — |
 | SM-4f | Home cleared | `home: null` | label, lat, lon, precision all null; hub "Add" + amber dot | — |
 | SM-4g | Home untouched | Body without `home` (Profile save) | Home columns unchanged | — |
-| SM-4h | Precision from Photon | housenumber; named POI; `place`/`boundary`/city/postcode; `areasOnly` | address; address; area; area | — |
+| SM-4h | Precision from Photon | housenumber; named POI; street with no house number; `place`/`boundary`/city/postcode; `areasOnly` | address; address; address; area; area | — |
 | INV-2 | Two homes | Users A and B set different homes | Each GET returns only its own home; church shared within the org only | — |
 | SM-3a | Backup | Admin with data, last backup 41 days ago | Backup row first in Church admin, dot, "41 days ago" | Never backed up → "Never" + dot |
 | SM-3b | Rate due | `rateReminder(...).due` true, admin | Mileage rate row dot + "$0.70 a mile", moved to top; staff row plain | No rates → admin "Not set" + dot |
-| SM-3c | Status | Problems (see Open Questions) or low disk | App status dot + "N problems"; else "All working" | — |
+| SM-3c | Status | Receipt reading not set up (not mock), storage not persistent, or low disk | App status dot + "N problems"; else "All working"; email not set up alone → "All working", no dot | — |
 | SM-2 | Save error | Report email "bad@" | Error in `role="alert"` above Save; fields keep values; stays on page | — |
 
 </frozen-after-approval>
@@ -70,7 +77,7 @@ context:
 - `src/app/(app)/settings/page.tsx` -- rewrite as the hub (server component, `force-dynamic`, no skeleton). Keep `publicOrigin()` and move it to the share page.
 - `src/lib/settings-hub.ts` (new) -- pure `hubModel(input)` → ordered groups and rows `{id, label, value, href|null, attention}`. This holds the ordering, dot and value rules so they can be unit-tested without a browser. Inputs come from `getSettings`, `getChurch(orgIdOf)`, `listMembers(me.orgId)`, `listChartYears`, `listRates` + `rateForDate` + `rateReminder(getRateCheckedAt, …, getCheckMonths)`, `getStatus` + `backupNudge`, `hasShareKey`.
 - `src/components/SettingsRow.tsx` (new) -- row and group card per mockups 01–02: icon tile, label, value, amber dot, chevron only when `href`. Also a `SubPage` wrapper with the "‹ Settings" back link and title.
-- `src/lib/status.ts` -- add `statusProblems(s): string[]` (reuses `diskWarning`) and `backupAgeDays(lastBackupAt, now)`. Leave `backupNudge` as it is.
+- `src/lib/status.ts` -- add `statusProblems(s): string[]`: receipt reading not set up and not mock, storage risk, `diskWarning`; never email and `backupAgeDays(lastBackupAt, now)`. Leave `backupNudge` as it is.
 - `src/components/StatusCard.tsx` -- add the "Maps" row: "Photon (places) and OSRM (driving distance)" (SM-2).
 - New sub-pages under `src/app/(app)/settings/`: `profile` (name, role; `PUT /api/settings` `{displayName, roleTitle}`), `password` (`PasswordCard` body), `reports` (`reportEmails`; the existing 422 message from `parseEmailList`), `share` (`ShareKeyCard`, unchanged), `home`, admin-only `church`, `backup` (`BackupCard`), `status` (`StatusCard`).
 - `src/components/ProfileForm.tsx` -- reduce to name and role. Drop the home area and report email fields, and save then go to the hub. `ReportEmailsForm` follows the same pattern. Save error goes above Save.
@@ -94,7 +101,7 @@ context:
 - [ ] `src/lib/status.ts`, `src/lib/settings-hub.ts`, `src/components/SettingsRow.tsx`, `src/app/(app)/settings/page.tsx` -- hub with groups, values, dots and needs-action order -- SM-1, SM-3.
 - [ ] Sub-pages `profile`, `password`, `reports`, `share`, `home`, `church`, `backup`, `status`, plus `ProfileForm`, `SavedPlacePage`, `useHere`, `StatusCard` -- SM-2, SM-4.
 - [ ] `src/components/MileageRates.tsx`, `src/app/(app)/settings/mileage/page.tsx` -- mockup 03 -- SM-3.
-- [ ] `tests/settings-places-routes.test.ts` (new), `tests/settings-hub.test.ts` (new), `tests/geo.test.ts` (extend) -- every matrix row: SM-4a–h, INV-2, SM-3a–c via `hubModel`, and the `photonPrecision` fixtures.
+- [ ] `tests/settings-places-routes.test.ts` (new), `tests/settings-hub.test.ts` (new), `tests/geo.test.ts` (extend) -- every matrix row: SM-4a–h, INV-2, SM-3a–c via `hubModel`, and the `photonPrecision` fixtures (house number, named POI and bare street → address; city, ZIP, `areasOnly` → area), and `statusProblems` (email not set up alone → none).
 
 **Acceptance Criteria:**
 - SM-1: WHEN an admin opens `/settings`, the system shall show the identity card, then Church admin, Mileage and reports, This phone, and Your login, in that order. Staff see the same without Church admin, and their Mileage rate row has no chevron.
@@ -112,22 +119,17 @@ context:
 ## Design Notes
 
 - **Winston's review** (full record in the `-winston-review.md` file next to this plan). Org for the church write comes from `currentUser().orgId`, not `orgIdOf`, because `orgIdOf` falls back to the default org. One shared place schema for both routes. The server refuses a bare "Church"/"Home" label. `home` has three states: absent means untouched, null clears all four columns together, and an object sets all four. A partial write is never allowed, because the search-centre fallback needs both coordinates. Precision is decided once, in `geo.ts`, from Photon `housenumber`/`osm_key`/`type`. The client echoes it and the server takes the enum without a second geocode, because a wrong value only affects the owner's own data. No backfill when home changes: past "Home" trips stay "Home", and new trips follow the new precision (INV-3 rule in `mileage.ts` unchanged). No migration.
-- **Precision rule** (pending OQ 1 for bare streets):
+- **Precision rule** (owner decision, overrides Winston's lean):
   ```ts
   if (p.housenumber) return "address";
   if (["place","boundary"].includes(p.osm_key ?? "") || AREA_TYPES.has(p.type ?? "")) return "area";
-  return p.name && p.osm_key !== "highway" ? "address" : /* bare street: OQ 1 */ "area";
+  return "address"; // named place, or a street with no house number
   ```
-- **Hub values.** Church row: the label's first segment. Home: "Set · private", the label (area), or "Add" + dot. Reports: the address list, truncated, or "Not set". Share menu: "On"/"Off". People: "N people · M invites". Chart: "{newest year} · {active}". Backup: "N days ago" (amber when nudged; "Never" + dot). Rate: "$0.70 a mile". Status: "All working" or "N problems". Church admin base order is People, Chart, Mileage rate, Church address, Backup, App status. Rows needing action move to the top, keeping their relative order. Only admins see the rate dot (State Patterns: staff see nothing).
+- **Hub values.** Church row: the label's first segment. Home: "Set · private", the label (area), or "Add" + dot. Reports: the address list, truncated, or "Not set". Share menu: "On"/"Off". People: "N people · M invites". Chart: "{newest year} · {active}". Backup: "N days ago" (amber when nudged; "Never" + dot). Rate: "$0.70 a mile". Status: "All working" or "N problems". Empty church: "Add" + dot (admin). Church admin base order is People, Chart, Mileage rate, Church address, Backup, App status. Rows needing action move to the top, keeping their relative order. Only admins see the rate dot (State Patterns: staff see nothing).
 - **Duplication.** `useHere` copies TripSheet's ~15 lines instead of extracting from TripSheet, which story 3 is editing in parallel. Consolidate in a follow-up once both have merged.
 - **Take the tour** sits under Your login (EXPERIENCE.md IA wins over mockup 02, which shows it under This phone).
-- **Route record for story 3:** the Mileage rate page with Still correct is `/settings/mileage`. Other new routes: `/settings/{profile,password,reports,share,home,church,backup,status}`.
+- **Route record for story 3:** the Mileage rate page with Still correct is `/settings/mileage`. Send reports to is `/settings/reports` (story 3's report sheet links there; fixed). Other new routes: `/settings/{profile,password,share,home,church,backup,status}`.
 
-## Open Questions
-
-1. **A bare street or named place picked as Home** (Winston 12). (a) A street with no house number counts as "area": no Home chip, no "Home" relabelling, and the hub shows the street. A named POI with a street (such as an apartment complex) counts as "address". This is Winston's lean. (b) Both count as "address": the Home chip may sit a few hundred metres off, and trips to it print "Home". (c) Both count as "area".
-2. **What counts as an App status "problem"?** (a) Every row `StatusCard` marks red: receipt reading not set up, email not set up, storage not persistent, plus low disk. A server with no email set up would show a permanent dot. (b) Only receipt reading, storage and low disk. Missing email is shown on the status page but doesn't raise a dot.
-3. **Empty church address.** (a) "Add" with an amber dot, moved to the top of Church admin, mirroring the Home rule. (b) Plain "Add" with no dot, since the spec only names Home.
 
 ## Verification
 
