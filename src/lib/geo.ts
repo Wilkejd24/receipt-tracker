@@ -20,6 +20,8 @@ export interface Place {
   away?: number;
   /** More than FAR_MILES from the search centre: listed under "Farther away". */
   far?: boolean;
+  /** "address" for a house number, a named place or a street; "area" for a city, ZIP or larger (TD-4). */
+  precision?: "address" | "area";
 }
 export interface Near { lat: number; lon: number }
 type Fetch = typeof fetch;
@@ -89,6 +91,18 @@ export function photonParts(p: PhotonProps): { name: string; address: string } {
   const st = stateShort(p);
   if (rest.length === 0 && st && st.toLowerCase() !== name.toLowerCase()) rest.push(st);
   return { name, address: rest.join(", ") };
+}
+
+const AREA_TYPES = new Set(["city", "district", "locality", "county", "state", "country", "postcode"]);
+/**
+ * How precise a Photon place is when saved as Home (owner decision, 2026-12-11): a house number, a named
+ * place or a street with no house number is an "address"; a city, ZIP or larger area (`osm_key` place or
+ * boundary, or an area `type`) is an "area". Only an "address" home becomes the saved place Home.
+ */
+export function photonPrecision(p: PhotonProps): "address" | "area" {
+  if (p.housenumber) return "address";
+  if (["place", "boundary"].includes(p.osm_key ?? "") || AREA_TYPES.has(p.type ?? "")) return "area";
+  return "address"; // named place, or a street with no house number
 }
 
 /** Straight-line miles between two points. */
@@ -176,7 +190,7 @@ export async function searchPlaces(query: string, f: Fetch = fetch, near?: Near,
     found = points(await photonGet(url, f)).flatMap(({ lat, lon, props }) => {
       if (allowed.length > 0 && !allowed.includes((props.countrycode ?? "").toUpperCase())) return [];
       const label = photonLabel(props);
-      return label ? [{ label, ...photonParts(props), lat, lon }] : [];
+      return label ? [{ label, ...photonParts(props), lat, lon, precision: areasOnly ? "area" as const : photonPrecision(props) }] : [];
     });
     remember(cache, key, found);
   }
