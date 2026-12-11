@@ -1,0 +1,1 @@
+- (dynamic by bmad-agent-architect) UX revamp session: Winston sore that R8 offline queue shipped without the promised architect pass (proposal said 'hand to Winston first'); Amelia defends one-change build, points out review caught the owner-less queue bug.
