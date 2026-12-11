@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings and Mileage mockups — Receipts &amp; Mileage</title>
+<style>
+:root{--ink:#302f2e;--esp:#5f483d;--tc:#be6f42;--tcd:#945733;--tcx:#764529;--tc50:#deb7a0;--tc10:#f8f1ec;--por:#f7f3eb;--por50:#fbf9f5;--ala:#ebe0c9;--ala50:#f5f0e4;--sea20:#e9eeed;--sead:#515d5b;--sage:#526753;--sages:#e7ebe7;--s500:#6e6d6d;--s400:#acacab;--amb:#fef3c7;--ambt:#78350f;--line:rgba(95,72,61,.12)}
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,"SF Pro Text",Inter,"Helvetica Neue",Arial,sans-serif;background:#e9e4da;color:var(--ink);padding:40px}
+h1.doc{font-size:28px;font-weight:800;margin-bottom:6px}
+p.doc{color:var(--s500);margin-bottom:28px;max-width:900px;line-height:1.5}
+.grid{display:flex;flex-wrap:wrap;gap:36px}
+figure{width:390px}
+figcaption{margin-top:12px;font-size:14px;line-height:1.45;color:#454443}
+figcaption b{color:var(--tcx)}
+.phone{width:390px;height:800px;background:var(--por);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #242322,0 20px 40px rgba(0,0,0,.25)}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:15px;font-weight:600}
+.scr{padding:8px 18px 120px;height:756px;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;margin:6px 0 16px}
+.title{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.iconbtn{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:var(--por50);border:1px solid var(--line)}
+.card{background:var(--por50);border-radius:14px;padding:16px;border:1px solid var(--line);box-shadow:0 1px 2px rgba(95,72,61,.06)}
+.dark{background:var(--esp);color:var(--por);border:none}
+.lbl{font-size:13px;font-weight:600;color:var(--s500)}
+.dark .lbl{color:var(--tc50)}
+.big{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.sub{font-size:15px;color:var(--s500)}
+.dark .sub{color:var(--tc50)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:12px;font-weight:700;font-size:16px;width:100%}
+.bp{background:var(--tcd);color:var(--por)}
+.bd{background:var(--ink);color:var(--por)}
+.bs{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.bl{background:var(--tc10);color:var(--tcx)}
+.list{background:var(--por50);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:66px;border-top:1px solid var(--line)}
+.row:first-child{border-top:none}
+.thumb{width:40px;height:48px;border-radius:6px;background:linear-gradient(160deg,#fff,#e6e0d6);border:1px solid var(--line);flex:none;position:relative}
+.thumb:after{content:"";position:absolute;left:8px;right:8px;top:10px;height:2px;background:#cfc7b8;box-shadow:0 6px 0 #cfc7b8,0 12px 0 #cfc7b8,0 18px 0 #cfc7b8}
+.grow{flex:1;min-width:0}
+.name{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:14px;color:var(--s500)}
+.amt{font-weight:600;font-variant-numeric:tabular-nums;font-size:16px;text-align:right}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:4px 9px;border-radius:999px;margin-top:4px;white-space:nowrap}
+.c-un{background:var(--ala50);box-shadow:inset 0 0 0 1px var(--ala)}
+.c-sub{background:var(--sea20);color:var(--sead)}
+.c-paid{background:var(--sages);color:var(--sage)}
+.c-warn{background:var(--amb);color:var(--ambt)}
+.h2{font-size:18px;font-weight:700;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+.h2 a{font-size:15px;font-weight:600;color:var(--tcx);text-decoration:underline}
+.nav{position:absolute;left:0;right:0;bottom:0;height:92px;background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:flex;padding:6px 6px 28px}
+.nav div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--s500)}
+.nav .on{color:var(--tcx)}
+.nav .plus{position:relative}
+.nav .plus span{width:60px;height:60px;border-radius:30px;background:var(--tcd);display:grid;place-items:center;margin-top:-30px;box-shadow:0 6px 16px rgba(148,87,51,.45);border:4px solid var(--por)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
+.scrim{position:absolute;inset:0;background:rgba(36,35,34,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--por);border-radius:22px 22px 0 0;padding:10px 18px 34px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--s400);margin:0 auto 14px}
+.sheet h3{font-size:20px;font-weight:800;margin-bottom:4px}
+.opt{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;background:var(--por50);border:1px solid var(--line);margin-top:10px;font-size:17px;font-weight:600}
+.opt i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-style:normal}
+.opt small{display:block;font-size:14px;font-weight:400;color:var(--s500)}
+.alert{border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.4}
+.warn{background:var(--amb);color:var(--ambt)}
+.info{background:var(--sea20);color:var(--sead)}
+.field{min-height:50px;border-radius:10px;border:1px solid var(--ala);background:#fff;padding:13px 12px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.flabel{font-size:14px;font-weight:600;margin:14px 0 6px;display:flex;justify-content:space-between}
+.flabel em{font-style:normal;font-weight:500;color:var(--sage)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{min-height:40px;padding:9px 14px;border-radius:10px;background:var(--ala50);box-shadow:inset 0 0 0 1px var(--ala);font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.pill.on{background:var(--ink);color:var(--por);box-shadow:none}
+.chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--s400);flex:none;display:grid;place-items:center}
+.chk.on{background:var(--tcd);border-color:var(--tcd)}
+.chk.on svg{stroke:#fff;width:16px;height:16px;stroke-width:3}
+.receipt{height:200px;border-radius:14px;background:linear-gradient(170deg,#fff 0%,#f1ece2 100%);border:1px solid var(--line);position:relative;overflow:hidden}
+.receipt .paper{position:absolute;left:110px;right:110px;top:16px;bottom:-10px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:14px 12px;font:11px/1.7 ui-monospace,Menlo,monospace;color:#555}
+.zoom{position:absolute;right:10px;bottom:10px;background:rgba(36,35,34,.7);color:#fff;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:600}
+.badge{display:inline-block;background:var(--tc10);color:var(--tcx);border-radius:6px;padding:2px 7px;font-size:12px;font-weight:700}
+.seg{display:flex;background:var(--ala50);border-radius:10px;padding:3px;box-shadow:inset 0 0 0 1px var(--ala)}
+.seg div{flex:1;text-align:center;padding:8px;font-size:14px;font-weight:600;border-radius:8px;color:var(--s500)}
+.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.handbar{position:absolute;left:12px;right:12px;bottom:102px;background:var(--ink);color:var(--por);border-radius:16px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.handbar .btn{width:auto;padding:0 18px;min-height:44px;font-size:15px}
+.dim{opacity:.4}
+
+.back{font-size:16px;font-weight:600;color:var(--tcx);min-height:44px;display:flex;align-items:center}
+.glabel{font-size:13px;font-weight:600;color:var(--s500);margin:18px 4px 6px}
+.srow{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:54px;border-top:1px solid var(--line);font-size:16px}
+.srow:first-child{border-top:none}
+.srow .k{flex:1;font-weight:500;white-space:nowrap}
+.srow .v{color:var(--s500);font-size:15px;max-width:52%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.srow .chev{color:var(--s400);font-size:20px;line-height:1}
+.srow .ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none}
+.srow .ico svg{width:18px;height:18px;stroke:#fff}
+.att{color:var(--ambt)!important;font-weight:600}
+.adot{width:8px;height:8px;border-radius:4px;background:#d97706;display:inline-block;margin-right:6px;vertical-align:middle}
+.who{display:flex;gap:14px;align-items:center}
+.av{width:52px;height:52px;border-radius:26px;background:var(--tc10);color:var(--tcx);display:grid;place-items:center;font-weight:800;font-size:19px}
+.route{background:#fff;border:1px solid var(--ala);border-radius:14px;position:relative}
+.rp{display:flex;align-items:center;gap:12px;padding:10px 54px 10px 14px;min-height:60px}
+.rp+.rp{border-top:1px solid var(--line);margin-left:40px;padding-left:0}
+.rp .pin{width:14px;flex:none;display:grid;place-items:center}
+.rp+.rp .pin{margin-left:-26px}
+.rp small{display:block;font-size:13px;color:var(--s500);font-weight:500}
+.rp .t{font-size:17px;font-weight:600}
+.rp .ph{font-size:17px;color:var(--s400)}
+.swap{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:20px;background:var(--ala50);box-shadow:inset 0 0 0 1px var(--ala);display:grid;place-items:center}
+.swap svg{width:18px;height:18px}
+.line{position:absolute;left:20px;top:36px;bottom:36px;border-left:2px dotted var(--s400)}
+.tok{display:inline-flex;align-items:center;gap:6px;background:var(--tc10);color:var(--tcx);border-radius:8px;padding:3px 8px;font-size:15px;font-weight:700}
+.dist{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;background:var(--sages);color:var(--sage);margin-top:10px;font-size:15px}
+.dist b{font-size:17px}
+.sbar{display:flex;gap:10px;align-items:center;margin:4px 0 6px}
+.sfield{flex:1;min-height:48px;border-radius:12px;background:#fff;border:2px solid var(--tc);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:17px}
+.sfield svg{width:20px;height:20px;color:var(--s500)}
+.caret{display:inline-block;width:2px;height:22px;background:var(--tc);margin-left:-6px}
+.prog{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--tc) 0 35%,var(--ala) 35%);margin:0 2px 8px}
+.res{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:62px;border-top:1px solid var(--line)}
+.res:first-child{border-top:none}
+.res .ri{width:34px;height:34px;border-radius:17px;display:grid;place-items:center;flex:none;background:var(--ala50)}
+.res .ri svg{width:18px;height:18px}
+.res .n{font-size:16px;font-weight:500}
+.res .n b{font-weight:800}
+.res .a{font-size:14px;color:var(--s500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .d{font-size:14px;color:var(--s500);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sec{font-size:13px;font-weight:600;color:var(--s500);margin:14px 4px 6px}
+.foot{font-size:13px;color:var(--s500);text-align:center;margin-top:12px;line-height:1.45}
+.foot a{color:var(--tcx);font-weight:600;text-decoration:underline}
+.kbd{position:absolute;left:0;right:0;bottom:0;height:250px;background:#d1d3d9;display:flex;flex-direction:column;gap:9px;padding:10px 4px}
+.kbd div{display:flex;gap:6px;justify-content:center}
+.kbd span{width:33px;height:42px;background:#fff;border-radius:5px;box-shadow:0 1px 0 #898a8d}
+.datebox{width:52px;flex:none;border-radius:12px;background:#f3e6dc;text-align:center;padding:5px 0;line-height:1.1}
+.datebox small{display:block;font-size:12px;font-weight:600;color:var(--s500)}
+.datebox b{font-size:22px;font-weight:800}
+.ghost{color:var(--tcx);font-weight:600;font-size:15px;text-decoration:underline}
+</style></head><body>
+<h1 class="doc">Settings and Mileage: screen mockups</h1>
+<p class="doc">Static mockups for <code>ux-epic-settings-mileage.md</code>, using the same palette and parts as the revamp mockups. Settings becomes one grouped list that shows current values. Mileage drops its duplicate button. The trip sheet treats “Here” as where the drive ended, and searches for places the way a maps app does. They are drawn without any particular search provider in mind. Names, places and numbers are sample data.</p>
+<div class="grid"><figure id="s1"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+<div class="back">‹ Home</div><div class="title" style="margin-bottom:12px">Settings</div>
+<div class="card who"><div class="av">MR</div><div class="grow"><div class="name">Maria Reyes</div><div class="meta">Pastor for Discipleship · Admin</div></div><span class="chev" style="color:var(--s400);font-size:20px">›</span></div>
+<div class="glabel">Church admin</div><div class="list">
+<div class="srow"><span class="ico" style="background:var(--tcd)"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></span><span class="k">Backup</span><span class="v att"><span class=adot></span>41 days ago</span><span class="chev">›</span></div>
+<div class="srow"><span class="ico" style="background:var(--esp)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1-3.5 3.5-5 7-5s6 1.5 7 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 1.5 5 4"/></svg></span><span class="k">People &amp; invites</span><span class="v">9 people · 1 invite</span><span class="chev">›</span></div>
+<div class="srow"><span class="ico" style="background:var(--esp)"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="k">Chart of accounts</span><span class="v">2026 · 214</span><span class="chev">›</span></div>
+<div class="srow"><span class="ico" style="background:var(--esp)"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="k">Mileage rate</span><span class="v">$0.70 a mile</span><span class="chev">›</span></div>
+<div class="srow"><span class="ico" style="background:var(--esp)"><svg viewBox="0 0 24 24"><path d="M12 2v5M10 4h4M5 21V11l7-4 7 4v10z"/><path d="M10 21v-5h4v5"/></svg></span><span class="k">Church address</span><span class="v">1200 W Main St</span><span class="chev">›</span></div>
+<div class="srow"><span class="ico" style="background:var(--sead)"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="k">App status</span><span class="v">All working</span><span class="chev">›</span></div>
+</div>
+<div class="glabel">Mileage and reports</div><div class="list">
+<div class="srow"><span class="ico" style="background:var(--sage)"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="k">Home address</span><span class="v">Set · private</span><span class="chev">›</span></div>
+<div class="srow"><span class="ico" style="background:var(--sage)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><span class="k">Send reports to</span><span class="v">finance@cccpeoria.org</span><span class="chev">›</span></div>
+</div>
+<div class="glabel">This phone</div><div class="list">
+<div class="srow"><span class="ico" style="background:var(--sead)"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg></span><span class="k">Send from the Share menu</span><span class="v">Set up</span><span class="chev">›</span></div>
+</div>
+</div></div><figcaption><b>1 · Settings, admin.</b> One list grouped by job, with each setting’s current value on the right, so you can check things without opening them. Things that need you get an amber dot and plain words (“41 days ago”), and the admin warnings come first. The password form, Share Sheet steps and status panel each move to their own page.</figcaption></figure><figure id="s2"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+<div class="back">‹ Home</div><div class="title" style="margin-bottom:12px">Settings</div>
+<div class="card who"><div class="av">DK</div><div class="grow"><div class="name">David Kim</div><div class="meta">Youth Pastor · d.kim@cccpeoria.org</div></div><span class="chev" style="color:var(--s400);font-size:20px">›</span></div>
+<div class="glabel">Mileage and reports</div><div class="list">
+<div class="srow"><span class="ico" style="background:var(--sage)"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="k">Home address</span><span class="v att"><span class=adot></span>Add</span><span class="chev">›</span></div>
+<div class="srow"><span class="ico" style="background:var(--sage)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><span class="k">Send reports to</span><span class="v">finance@cccpeoria.org</span><span class="chev">›</span></div>
+<div class="srow"><span class="ico" style="background:var(--esp)"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="k">Mileage rate</span><span class="v">$0.70 a mile</span></div>
+</div>
+<div class="glabel">This phone</div><div class="list">
+<div class="srow"><span class="ico" style="background:var(--sead)"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg></span><span class="k">Send from the Share menu</span><span class="v">On</span><span class="chev">›</span></div>
+<div class="srow"><span class="ico" style="background:var(--sead)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></span><span class="k">Take the tour</span><span class="chev">›</span></div>
+</div>
+<div class="glabel">Your login</div><div class="list">
+<div class="srow"><span class="ico" style="background:var(--ink)"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg></span><span class="k">Change password</span><span class="chev">›</span></div>
+<div class="srow"><span class="k" style="color:var(--tcx)">Sign out</span></div>
+</div>
+</div></div><figcaption><b>2 · Settings, staff.</b> Same list without the admin group. The mileage rate is shown as one line under Mileage and reports, because staff can’t change it, so it doesn’t need its own page. Home address is labelled “private”: reports print “Home”, never the street. Sign out and the tour sit at the bottom.</figcaption></figure><figure id="s3"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+<div class="back">‹ Settings</div><div class="title" style="margin-bottom:12px">Mileage rate</div>
+<div class="card dark"><div class="lbl">Rate now</div><div class="big">$0.70 <span style="font-size:18px;font-weight:600">a mile</span></div><div class="sub">Since Jan 1, 2026 · each trip uses the rate on its date</div></div>
+<div class="card" style="margin-top:12px"><div style="font-weight:700;font-size:16px">Checked with the IRS Dec 2</div><div class="meta" style="margin-top:2px">The IRS sets next year’s rate in December.</div>
+<div style="display:flex;gap:10px;margin-top:12px"><div class="btn bs" style="min-height:44px;font-size:15px">See IRS rate ↗</div><div class="btn bd" style="min-height:44px;font-size:15px">Still correct</div></div>
+<div class="srow" style="padding:0;margin-top:10px;border-top:1px solid var(--line)"><span class="k">Remind me every</span><span class="v">3 months</span><span class="chev">›</span></div></div>
+<div class="glabel">Earlier rates</div><div class="list">
+<div class="srow"><span class="k">$0.67 a mile</span><span class="v">Jan 1 – Dec 31, 2024</span></div>
+<div class="srow"><span class="k">$0.655 a mile</span><span class="v">2023</span></div>
+</div>
+<div class="btn bl" style="margin-top:14px">+ Add a new rate</div>
+</div></div><figcaption><b>3 · Mileage rate, admin.</b> The rate in use is the big number. The IRS check is one card with two buttons, so confirming takes one tap, and the reminder setting lives under it. Older rates are a short history, and “Add a new rate” opens a sheet, so the form isn’t always on screen.</figcaption></figure><figure id="s4"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+<div class="top"><div class="title">Mileage</div></div>
+<div class="alert warn" style="display:flex;justify-content:space-between;align-items:center;font-size:15px"><span>Is $0.70 still the IRS rate?</span><b style="text-decoration:underline">Check</b></div>
+<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between"><span class="pill" style="min-height:36px;padding:6px 12px">This month ▾</span><span class="ghost" style="align-self:center">Make report</span></div>
+<div class="big" style="margin-top:10px">$86.10</div><div class="sub">123.0 miles · 9 trips · Dec 1 – 11</div></div>
+<div class="h2">Trips</div><div class="list">
+<div class="row"><div class="datebox"><small>DEC</small><b>11</b></div><div class="grow"><div class="name">Church → St. Mary’s Hospital</div><div class="meta">Hospital visit · round trip</div></div><div class="amt">12.4 mi<div class="meta">$8.68</div></div></div>
+<div class="row"><div class="datebox"><small>DEC</small><b>9</b></div><div class="grow"><div class="name">Home → Church</div><div class="meta">Office hours</div></div><div class="amt">6.1 mi<div class="meta">$4.27</div></div></div>
+<div class="row"><div class="datebox"><small>DEC</small><b>8</b></div><div class="grow"><div class="name">Church → Costco</div><div class="meta">Youth supplies · round trip</div></div><div class="amt">9.6 mi<div class="meta">$6.72</div></div></div>
+<div class="row"><div class="datebox"><small>DEC</small><b>5</b></div><div class="grow"><div class="name">Church → Peoria Rescue Mission</div><div class="meta">Serve night</div></div><div class="amt">15.0 mi<div class="meta">$10.50</div></div></div>
+</div>
+</div><div class="nav"><div><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</div><div><svg viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/></svg>Expenses</div><div class="plus"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div><div><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Spending</div><div class="on"><svg viewBox="0 0 24 24"><path d="M5 16l1.5-5h11L19 16"/><rect x="3" y="16" width="18" height="4" rx="1"/><circle cx="7" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>Mileage</div></div></div><figcaption><b>4 · Mileage tab.</b> The big “Log a trip” button is gone, because the + button already does that. The period is one dropdown in the summary card, and “Make report” sits beside the total it reports on. Each row leads with the route and shows its dollars. The IRS reminder is one amber line, and only admins see it.</figcaption></figure><figure id="s5"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+<div class="top"><span class="ghost" style="text-decoration:none">Cancel</span><div style="font-weight:800;font-size:18px">Log a trip</div><span style="width:50px"></span></div>
+<div class="flabel" style="margin-top:0">Your usual trips</div>
+<div class="pills"><span class="pill">↻ Church → Hospital</span><span class="pill">Home → Church</span><span class="pill">Church → Costco</span></div>
+<div class="flabel">Route</div>
+<div class="route"><div class="line"></div>
+<div class="rp"><span class="pin" style="color:var(--s500)">●</span><div><small>From</small><div class="t"><span class="tok"><svg style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M12 2v5M10 4h4M5 21V11l7-4 7 4v10z"/><path d="M10 21v-5h4v5"/></svg> Church</span></div></div></div>
+<div class="rp"><span class="pin" style="color:var(--tcd)">●</span><div><small>To</small><div class="t"><span class="tok"><svg style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z" transform="rotate(45 12 12)"/></svg> Here</span> <span style="font-size:14px;color:var(--s500);font-weight:500">St. Mary’s Hospital</span></div></div></div>
+<div class="swap"><svg viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></div></div>
+<div class="dist"><span><b>6.2 mi</b> by road, one way</span><span style="font-weight:600;text-decoration:underline">Edit</span></div>
+<div class="pills" style="margin-top:12px"><span class="pill">One way</span><span class="pill on">Round trip · 12.4 mi</span></div>
+<div style="display:flex;gap:10px"><div style="flex:1"><div class="flabel">Date</div><div class="field">Today</div></div><div style="flex:1.4"><div class="flabel">What was it for?</div><div class="field" style="color:var(--s500)">Hospital visit…</div></div></div>
+<div class="btn bd" style="margin-top:16px">Save trip · $8.68</div>
+</div></div><figcaption><b>5 · Log a trip, right after the drive.</b> The phone’s location fills <b>To</b> as “Here”, because staff log the trip once they arrive. From suggests Church, which is the most common start. As soon as both ends are set, the road distance fills in the miles, and the miles stay editable. Usual-trip chips stay at the top for one-tap repeats.</figcaption></figure><figure id="s6"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+<div class="sbar"><div class="sfield"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="color:var(--s400)">From: search a place or address</span></div><span class="ghost" style="text-decoration:none">Cancel</span></div>
+<div class="list" style="margin-top:8px">
+<div class="res"><span class="ri" style="background:var(--tc10);color:var(--tcx)"><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z" transform="rotate(45 12 12)"/></svg></span><div class="grow"><div class="n">Here</div><div class="a">St. Mary’s Hospital, 530 NE Glen Oak Ave</div></div><span class="d"></span></div>
+<div class="res"><span class="ri" style="background:var(--tc10);color:var(--tcx)"><svg viewBox="0 0 24 24"><path d="M12 2v5M10 4h4M5 21V11l7-4 7 4v10z"/><path d="M10 21v-5h4v5"/></svg></span><div class="grow"><div class="n">Church</div><div class="a">1200 W Main St, Peoria</div></div><span class="d">6.2 mi</span></div>
+<div class="res"><span class="ri" style="background:var(--tc10);color:var(--tcx)"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><div class="grow"><div class="n">Home</div><div class="a">Saved · private</div></div><span class="d">4.8 mi</span></div>
+</div>
+<div class="sec">Recent</div><div class="list">
+<div class="res"><span class="ri" style="background:var(--ala50);color:var(--ink)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div class="grow"><div class="n">Costco</div><div class="a">7501 N Grand Prairie Dr, Peoria</div></div><span class="d">8.9 mi</span></div>
+<div class="res"><span class="ri" style="background:var(--ala50);color:var(--ink)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div class="grow"><div class="n">Peoria Rescue Mission</div><div class="a">601 SW Adams St, Peoria</div></div><span class="d">2.4 mi</span></div>
+</div>
+</div><div class="kbd"><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span style="width:90px"></span><span style="width:180px"></span><span style="width:90px"></span></div></div></div><figcaption><b>6 · Choose a place, before typing.</b> Tapping From or To opens a full-screen search, so the keyboard never covers the results. Before you type, the answers you usually want are already there: Here, your saved places, then places from recent trips. Each is one tap and needs no lookup.</figcaption></figure><figure id="s7"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+<div class="sbar"><div class="sfield"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Pan</span><span class="caret"></span></div><span class="ghost" style="text-decoration:none">Cancel</span></div>
+<div class="prog"></div>
+<div class="list">
+<div class="res"><span class="ri" style="background:var(--ala50);color:var(--ink)"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><div class="grow"><div class="n"><b>Pan</b>era Bread</div><div class="a">4125 N Sterling Ave, Peoria</div></div><span class="d">1.2 mi</span></div>
+<div class="res"><span class="ri" style="background:var(--ala50);color:var(--ink)"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><div class="grow"><div class="n"><b>Pan</b>era Bread</div><div class="a">5001 N Big Hollow Rd, Peoria</div></div><span class="d">5.8 mi</span></div>
+<div class="res"><span class="ri" style="background:var(--ala50);color:var(--ink)"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><div class="grow"><div class="n"><b>Pan</b> Asian Market</div><div class="a">2601 W Farmington Rd, Peoria</div></div><span class="d">3.0 mi</span></div>
+<div class="res"><span class="ri" style="background:var(--ala50);color:var(--ink)"><svg viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg></span><div class="grow"><div class="n">Use “Pan” as typed</div><div class="a">Then enter the miles yourself</div></div><span class="d"></span></div>
+</div>
+<div class="foot">Searching near Peoria, IL · <a>Change</a></div>
+</div><div class="kbd"><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span style="width:90px"></span><span style="width:180px"></span><span style="width:90px"></span></div></div></div><figcaption><b>7 · Choose a place, while typing.</b> Results start after two letters and update as you type. The last results stay on screen while new ones load, with a thin bar instead of “…”. Each result has the name in bold, the address under it, and the distance on the right. Saved and recent places that match come first. The search area is one quiet line at the bottom.</figcaption></figure><figure id="s8"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+<div class="sbar"><div class="sfield"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Pnaera Peoria</span></div><span class="ghost" style="text-decoration:none">Cancel</span></div>
+<div class="card" style="text-align:center;padding:18px"><div style="font-weight:700;font-size:16px">No places match “Pnaera Peoria”</div><div class="meta" style="margin-top:4px">Check the spelling, or try the street address.</div></div>
+<div class="list" style="margin-top:10px"><div class="res"><span class="ri" style="background:var(--ala50);color:var(--ink)"><svg viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg></span><div class="grow"><div class="n">Use “Pnaera Peoria” as typed</div><div class="a">Then enter the miles yourself</div></div><span class="d"></span></div></div>
+<div class="sec" style="margin-top:22px">Offline or search is down</div>
+<div class="alert info" style="font-size:15px">Search isn’t working right now. Your saved and recent places still work, or type the place and the miles.</div>
+<div class="sec" style="margin-top:22px">Location is off</div>
+<div class="list"><div class="res"><span class="ri" style="background:var(--ala50);color:var(--s500)"><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z" transform="rotate(45 12 12)"/></svg></span><div class="grow"><div class="n">Here isn’t available</div><div class="a">Location is off for this app · <u>How to turn it on</u></div></div><span class="d"></span></div></div>
+<div class="foot">Searching near your home area, Peoria, IL · <a>Change</a></div>
+</div></div><figcaption><b>8 · Choose a place, when search can’t help.</b> Every failure still lets you finish. With no match you get a hint and “Use as typed”. When the search service is down or the phone is offline, saved and recent places still work, because their coordinates are stored. With location off there’s one line and a link, not a set of instructions.</figcaption></figure><figure id="s9"><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scr">
+<div class="top"><div class="title">Mileage</div></div>
+<div class="list dim"><div class="row"><div class="datebox"><small>DEC</small><b>11</b></div><div class="grow"><div class="name">Church → St. Mary’s Hospital</div><div class="meta">Hospital visit</div></div><div class="amt">12.4 mi<div class="meta">$8.68</div></div></div></div>
+</div><div class="scrim"></div><div class="sheet" style="top:120px"><div class="grab"></div><h3>Church → St. Mary’s Hospital</h3><div class="sub">Dec 11 · Hospital visit · round trip</div>
+<div class="route" style="margin-top:14px"><div class="line"></div>
+<div class="rp"><span class="pin" style="color:var(--s500)">●</span><div><small>From</small><div class="t">Church</div></div></div>
+<div class="rp"><span class="pin" style="color:var(--tcd)">●</span><div><small>To</small><div class="t">St. Mary’s Hospital</div></div></div><div class="swap"><svg viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></div></div>
+<div class="dist"><span><b>12.4 mi</b> round trip</span><span style="font-weight:700">$8.68</span></div>
+<div class="btn bd" style="margin-top:16px">Save changes</div>
+<div style="display:flex;gap:10px;margin-top:10px"><div class="btn bl" style="flex:1">↻ Repeat today</div><div class="btn" style="flex:1;color:#b91c1c;background:#fff;box-shadow:inset 0 0 0 1px #fecaca">Delete trip</div></div>
+</div></div><figcaption><b>9 · Tap a trip.</b> Tapping a row opens the same sheet with the trip filled in. “Repeat today” and “Delete trip” are buttons in the sheet, so nothing depends on swiping, and the delete link no longer floats over the sheet. Swiping still works as a shortcut.</figcaption></figure></div></body></html>
