@@ -1,6 +1,6 @@
-import { asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { accounts, expenseAllocations, expenseFiles, expenses } from "@/db/schema";
+import { accounts, expenseAllocations, expenseFiles, expenses, users } from "@/db/schema";
 import { buildWhere, type ExpenseFilter, type SortKey } from "./filters";
 
 export interface AllocationView {
@@ -13,6 +13,8 @@ export interface AllocationView {
 export type ExpenseRow = typeof expenses.$inferSelect;
 export interface ExpenseView extends ExpenseRow {
   allocations: AllocationView[];
+  /** Display name of the owner; set only by `queryOrgExpenses`. */
+  ownerName?: string;
   files: { id: string; kind: "image" | "pdf"; processedPath: string | null; originalPath: string; pageCount: number | null }[];
 }
 
@@ -34,8 +36,32 @@ export function sortExpenses(list: ExpenseView[], sort: SortKey): ExpenseView[] 
 
 /** Runs a filter and returns expenses with their (resolved) account allocations and files. */
 export function queryExpenses(userId: string, f: ExpenseFilter, sort: SortKey = "date_desc", opts: { withFiles?: boolean } = {}): ExpenseView[] {
+  const rows = getDb().select().from(expenses).where(buildWhere(userId, f)).orderBy(desc(expenses.date), desc(expenses.createdAt)).all();
+  return hydrate(rows, sort, opts);
+}
+
+/**
+ * Saved (non-draft) expenses of everyone in one organization, for admin read-only views. Filters by the owner's
+ * `users.orgId`, so pass the signed-in admin's `currentUser().orgId`. Only a date range is supported; each view
+ * carries `ownerName`.
+ */
+export function queryOrgExpenses(orgId: string, f: { from?: string; to?: string } = {}, sort: SortKey = "date_desc"): ExpenseView[] {
+  const c = [eq(users.orgId, orgId), eq(expenses.isDraft, false)];
+  if (f.from) c.push(gte(expenses.date, f.from));
+  if (f.to) c.push(lte(expenses.date, f.to));
+  const rows = getDb()
+    .select({ e: expenses, name: users.name, email: users.email })
+    .from(expenses)
+    .innerJoin(users, eq(users.id, expenses.userId))
+    .where(and(...c))
+    .orderBy(desc(expenses.date), desc(expenses.createdAt))
+    .all();
+  const owner = new Map(rows.map((r) => [r.e.id, r.name.trim() || r.email || "Unknown"]));
+  return hydrate(rows.map((r) => r.e), sort, {}).map((v) => ({ ...v, ownerName: owner.get(v.id) }));
+}
+
+function hydrate(rows: ExpenseRow[], sort: SortKey, opts: { withFiles?: boolean }): ExpenseView[] {
   const db = getDb();
-  const rows = db.select().from(expenses).where(buildWhere(userId, f)).orderBy(desc(expenses.date), desc(expenses.createdAt)).all();
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
 
