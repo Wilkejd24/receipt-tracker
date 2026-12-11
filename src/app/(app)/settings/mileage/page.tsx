@@ -1,17 +1,16 @@
-import PageTitle from "@/components/PageTitle";
-import Link from "next/link";
 import MileageRates from "@/components/MileageRates";
+import { SubPage } from "@/components/SettingsRow";
 import { currentUser } from "@/lib/api";
+import { todayIso } from "@/lib/mileage";
 
 export const dynamic = "force-dynamic";
 
+/** The Mileage rate page (mockup 03). Fixed route: the Mileage tab's rate check links here. */
 export default async function Page() {
   const admin = (await currentUser())?.role === "admin";
   return (
-    <main className="space-y-4">
-      <Link href={admin ? "/settings" : "/mileage"} className="inline-flex min-h-[44px] items-center text-sm font-medium text-brand">← {admin ? "Settings" : "Mileage"}</Link>
-      <PageTitle>Mileage rate</PageTitle>
-      <MileageRates readOnly={!admin} />
-    </main>
+    <SubPage title="Mileage rate" back={admin ? { href: "/settings", label: "Settings" } : { href: "/mileage", label: "Mileage" }}>
+      <MileageRates readOnly={!admin} today={todayIso()} />
+    </SubPage>
   );
 }

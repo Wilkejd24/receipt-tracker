@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { SEARCH_CAP, haversineMiles, milesFromMeters, photonLabel, photonParts, reverseArea, reverseHere, routeMiles, searchPlaces, takeSearch, type PhotonProps } from "@/lib/geo";
+import { SEARCH_CAP, haversineMiles, milesFromMeters, photonLabel, photonParts, photonPrecision, reverseArea, reverseHere, routeMiles, searchPlaces, takeSearch, type PhotonProps } from "@/lib/geo";
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
 const feature = (properties: PhotonProps, lon: number, lat: number) => ({ type: "Feature", properties: { countrycode: "US", ...properties }, geometry: { type: "Point", coordinates: [lon, lat] } });
@@ -113,6 +113,31 @@ describe("geo", () => {
     expect(urls).toHaveLength(1);
     expect(urls[0]).toContain("osm_tag=place");
     expect(r[0].label).toBe("Peoria, IL");
+  });
+
+  it("decides precision for a saved Home from Photon's house number, osm_key and type (SM-4h)", () => {
+    expect(photonPrecision({ housenumber: "12", street: "Elm Street", city: "Peoria", osm_key: "building", type: "house" })).toBe("address");
+    expect(photonPrecision({ name: "Riverside Apartments", street: "Main Street", city: "Peoria", osm_key: "building", type: "house" })).toBe("address");
+    expect(photonPrecision({ name: "St. Mary’s Hospital", city: "Peoria", osm_key: "amenity", type: "house" })).toBe("address");
+    expect(photonPrecision({ name: "Elm Street", city: "Peoria", osm_key: "highway", type: "street" })).toBe("address");
+    expect(photonPrecision({ name: "Peoria", state: "Illinois", osm_key: "place", type: "city" })).toBe("area");
+    expect(photonPrecision({ name: "61614", osm_key: "place", type: "other" })).toBe("area");
+    expect(photonPrecision({ name: "61614", osm_key: "boundary", type: "other" })).toBe("area");
+    expect(photonPrecision({ name: "Peoria County", osm_key: "boundary", type: "county" })).toBe("area");
+    expect(photonPrecision({ name: "Illinois", osm_key: "place", type: "state" })).toBe("area");
+    expect(photonPrecision({ name: "West Bluff", osm_key: "landuse", type: "district" })).toBe("area");
+  });
+
+  it("puts the precision on each result, and every areasOnly result is an area (SM-4h)", async () => {
+    const f = (() => json(fc([
+      feature({ housenumber: "12", street: "Elm Street", city: "Peoria", state: "Illinois", osm_key: "building", type: "house" }, -89.6, 40.75),
+      feature({ name: "Peoria", state: "Illinois", osm_key: "place", type: "city" }, -89.589, 40.694),
+      feature({ name: "Elm Street", city: "Peoria", state: "Illinois", osm_key: "highway", type: "street" }, -89.61, 40.76),
+    ]))) as unknown as typeof fetch;
+    const r = await searchPlaces("precision elm", f, { lat: 40.75, lon: -89.6 });
+    expect(Object.fromEntries(r.map((p) => [p.label, p.precision]))).toEqual({ "12 Elm Street, Peoria, IL": "address", "Peoria, IL": "area", "Elm Street, Peoria, IL": "address" });
+    const areas = await searchPlaces("precision elm", f, { lat: 40.75, lon: -89.6 }, { areasOnly: true });
+    expect(areas.every((p) => p.precision === "area")).toBe(true);
   });
 
   it("fails at once on an error reply, with no retry (TD-7)", async () => {

@@ -2,7 +2,7 @@ import { count, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { expenseFiles, expenses, mileageTrips } from "@/db/schema";
 import { dataSizeBytes, getLastBackup } from "./backup";
-import { diskSpace, resolveDataDir, storageStatus, type DiskSpace } from "./storage";
+import { diskSpace, diskWarning, resolveDataDir, storageStatus, type DiskSpace } from "./storage";
 
 export const DEFAULT_MODEL = "claude-sonnet-5-5";
 
@@ -49,4 +49,23 @@ export function backupNudge(lastBackupAt: string | null, hasData: boolean, now =
   if (!lastBackupAt) return "You haven't downloaded a backup yet.";
   const days = Math.floor((now.getTime() - Date.parse(lastBackupAt)) / 86_400_000);
   return days >= 30 ? `Your last backup was ${days} days ago.` : null;
+}
+
+/** Whole days since the last backup, or null when there has never been one. */
+export function backupAgeDays(lastBackupAt: string | null, now = new Date()): number | null {
+  if (!lastBackupAt) return null;
+  return Math.max(0, Math.floor((now.getTime() - Date.parse(lastBackupAt)) / 86_400_000));
+}
+
+/**
+ * Problems that put an amber dot on the hub's App status row (owner decision, 2026-12-11): receipt reading
+ * not set up (and not in test mode), storage not kept between updates, and low disk. Email not set up is
+ * shown on the status page but is not a problem here, and the backup has its own row.
+ */
+export function statusProblems(s: AppStatus): string[] {
+  const out: string[] = [];
+  if (!s.claude.configured && !s.claude.mock) out.push("Receipt reading isn’t set up");
+  if (s.storage.risk) out.push("Data isn’t saved between updates");
+  if (diskWarning(s.disk)) out.push("The data disk is almost full");
+  return out;
 }

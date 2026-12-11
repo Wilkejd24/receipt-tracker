@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { DEFAULT_ORG_ID, organizations, users } from "@/db/schema";
+import { round5 } from "./places";
 
 /** The organization a user belongs to. Charts of accounts and mileage rates are scoped to it. */
 export function orgIdOf(userId: string): string {
@@ -23,4 +24,11 @@ export function getChurch(orgId: string): ChurchPlace | null {
   const r = getDb().select({ label: organizations.churchLabel, lat: organizations.churchLat, lon: organizations.churchLon })
     .from(organizations).where(eq(organizations.id, orgId)).get();
   return r && r.label && r.lat !== null && r.lon !== null ? { label: r.label, lat: r.lat, lon: r.lon } : null;
+}
+
+/** Sets the organization's saved place "Church" (admins only, checked by the route). Coordinates are rounded to 5 decimals. */
+export function setChurch(orgId: string, place: { label: string; lat: number; lon: number }): ChurchPlace {
+  const church = { label: place.label.trim().slice(0, 200), lat: round5(place.lat), lon: round5(place.lon) };
+  getDb().update(organizations).set({ churchLabel: church.label, churchLat: church.lat, churchLon: church.lon }).where(eq(organizations.id, orgId)).run();
+  return church;
 }
