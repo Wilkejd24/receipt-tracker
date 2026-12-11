@@ -45,14 +45,15 @@
 
 ## 5b. QuickBooks
 
-Known: the church uses QuickBooks Online.
+Known: the church uses QuickBooks Online. Only the finance team, the accountant and the office manager have logins; staff don't.
 
 18a. Is the church card connected to QuickBooks Online? If not, has anyone tried, and what happened?
 18b. How do the card charges get into QuickBooks: an automatic bank feed, a file you download from the bank's website and import, or typing them in by hand?
 18c. Do you attach receipts in QuickBooks? If so, how: photo from a phone, forwarding an email, scanning?
 18d. Does QuickBooks ever match a receipt to a charge for you, or is all the matching done by you?
 18e. Who chooses the account (class, category) for each charge in QuickBooks, and when?
-18f. Who has a QuickBooks login besides you? Have staff ever been given one just to send in receipts?
+18f. When a staff member hands in receipts through our app, what do you do with them next? Walk me through getting one into QuickBooks, step by step. Do you type anything in again?
+18g. What does the accountant do with this, and what do they ask you for?
 
 ## 6. The worst part
 
