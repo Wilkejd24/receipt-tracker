@@ -15,3 +15,7 @@
 - source_plan: `_bmad-output/initiative-review-fixes/tickets/story-6-staff-see-a-tidier-clearer-app-plan.md`
   summary: The admin-only gate for the Home setup checklist is an inline role check with no test.
   evidence: `src/app/(app)/page.tsx` checks `me.role === "admin"`; the repo has no component test harness, so the non-admin case is unverified by tests.
+
+- source_plan: `_bmad-output/plan-photon-place-search.md`
+  summary: Place-search cache entries carry the first searcher's `away` miles and nearest-first order to anyone else in the same 0.1° (~7 mi) cell for an hour.
+  evidence: `searchPlaces` keys the cache on `near` rounded to 0.1° but stores results already annotated with `away` from the exact point; pre-existing (the Nominatim version did the same). Fix: cache raw places and compute `away`/sort per request.

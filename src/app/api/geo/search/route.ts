@@ -5,7 +5,7 @@ import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
-/** ?q=…&near=lat,lon (optional, biases results to where the person is) -> up to 5 matching places with coordinates. */
+/** ?q=…&near=lat,lon (optional, biases results to where the person is)&areas=1 (optional, towns/cities only) -> up to 6 matching places with coordinates. */
 export async function GET(req: NextRequest) {
   const userId = await currentUserId();
   try {
@@ -16,8 +16,8 @@ export async function GET(req: NextRequest) {
       const s = getSettings(userId);
       if (s.homeLat !== null && s.homeLon !== null) { near = { lat: s.homeLat, lon: s.homeLon }; source = "home"; }
     }
-    return NextResponse.json({ places: await searchPlaces(req.nextUrl.searchParams.get("q") ?? "", fetch, near), source });
+    return NextResponse.json({ places: await searchPlaces(req.nextUrl.searchParams.get("q") ?? "", fetch, near, { areasOnly: req.nextUrl.searchParams.get("areas") === "1" }), source });
   } catch {
-    return NextResponse.json({ error: "Address search isn't available right now. Enter the miles by hand.", places: [] }, { status: 502 });
+    return NextResponse.json({ error: "Search isn't responding. Type the address and enter the miles.", places: [] }, { status: 502 });
   }
 }

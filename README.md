@@ -70,7 +70,7 @@ page. API responses, pages and exports are never cached on the phone.
 | `COOKIE_SECURE` | Defaults to on in production (Secure cookie). Set `false` for plain-HTTP Docker Compose. |
 | `DATA_DIR` | Data folder (`/data` in Docker). On Railway the attached volume's path is used automatically. |
 | `ANTHROPIC_API_KEY` | Lets Claude read receipts and suggest accounts. |
-| `NOMINATIM_URL`, `OSRM_URL`, `GEO_COUNTRIES` | Optional. Mileage address search and routing use OpenStreetMap's free public services by default. Point these at your own servers if you want, and set `GEO_COUNTRIES` (default `us`) to limit address search. |
+| `PHOTON_URL`, `NOMINATIM_URL`, `OSRM_URL`, `GEO_COUNTRIES`, `GEO_DEFAULT_NEAR` | Optional. Mileage uses free OpenStreetMap-based public services by default: `PHOTON_URL` (default `https://photon.komoot.io`) for place search as you type, `NOMINATIM_URL` only to name the place a search is centered on ("search near"), and `OSRM_URL` for driving miles. Point any of them at your own servers. `GEO_COUNTRIES` (comma list, default `us`) limits search results; `GEO_DEFAULT_NEAR` (`lat,lon`, default the church at 41.6445,-87.9328) is where searches center when no location or home area is known. |
 | `ANTHROPIC_MODEL` | Optional. Defaults to `claude-sonnet-5-5`. |
 | `EXTRACT_MOCK` | `1` = fake extraction for testing (no API calls). |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Turns on the **Email PDF** buttons for expense and mileage reports, sent through [Resend](https://resend.com). `EMAIL_FROM` must be on a domain you verified with Resend, e.g. `Receipts <receipts@yourchurch.org>`. Each person sets where their reports go under Settings → About you → "Email reports to", and gets a copy. |

@@ -74,7 +74,7 @@ export default function SearchNear({ onChange, noteSlot }: { onChange: (near: st
   async function setCity() {
     if (!text.trim()) return;
     setBusy(true); setErr("");
-    const d = await fetch(`/api/geo/search?q=${encodeURIComponent(text)}`).then((r) => r.json()).catch(() => ({ places: [] }));
+    const d = await fetch(`/api/geo/search?q=${encodeURIComponent(text)}&areas=1`).then((r) => r.json()).catch(() => ({ places: [] }));
     setBusy(false);
     const hit = d.places?.[0];
     if (!hit) return setErr("Couldn't find that. Try a city and state, or a ZIP code.");
@@ -107,7 +107,7 @@ export default function SearchNear({ onChange, noteSlot }: { onChange: (near: st
   return (
     <div className="text-sm">
       {source === "" ? <p className="text-slate-500" role="status">Finding your location…</p>
-        : source === "none" ? <p className="text-slate-600" role="status">Searching the whole country. Set a city below so nearby places come first.</p>
+        : source === "none" ? <p className="text-slate-600" role="status">Searching around the church area first. Set a city below so places near you come first.</p>
         : <p className="text-slate-600" role="status">Searching near <b>{where}</b>.</p>}
       {noteSlot ? (note ? createPortal(note, noteSlot) : null) : note}
       {!editing ? (

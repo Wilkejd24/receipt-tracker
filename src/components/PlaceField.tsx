@@ -5,7 +5,9 @@ export interface Place { label: string; lat: number; lon: number; away?: number 
 
 /**
  * Address box with suggestions as you type. Picking a suggestion gives the parent coordinates.
- * With nothing typed it offers places from recent trips (and "My location" if allowed).
+ * With nothing typed it offers places from recent trips (and "My location" if allowed); while typing,
+ * recent places that match come first, above the search results. Search runs on our server (Photon,
+ * OpenStreetMap data), so the results carry the OpenStreetMap credit.
  */
 export default function PlaceField({ id, label, value, place, recents, near, allowMyLocation, onText, onPick }: {
   id: string; label: string; value: string; place: Place | null; recents: string[]; /** "lat,lon" that searches favor, or "" */ near: string; allowMyLocation?: boolean;
@@ -17,9 +19,9 @@ export default function PlaceField({ id, label, value, place, recents, near, all
   const [note, setNote] = useState("");
   const seq = useRef(0);
 
-  // Search 700 ms after typing stops (the free map service asks for gentle use).
+  // Search 300 ms after typing stops, from 3 letters (our server caches and retries).
   useEffect(() => {
-    if (place || value.trim().length < 4) { setResults([]); return; }
+    if (place || value.trim().length < 3) { setResults([]); return; }
     const mine = ++seq.current;
     const t = setTimeout(async () => {
       setBusy(true); setNote("");
@@ -28,14 +30,14 @@ export default function PlaceField({ id, label, value, place, recents, near, all
         const d = await r.json();
         if (mine !== seq.current) return;
         setResults(d.places ?? []);
-        if (!r.ok) setNote(d.error ?? "Address search isn't available right now.");
+        if (!r.ok) setNote(d.error ?? "Search isn't responding. Type the address and enter the miles.");
         else if ((d.places ?? []).length === 0) setNote("No matches. Try adding the city.");
       } catch {
-        if (mine === seq.current) setNote("Address search isn't available right now.");
+        if (mine === seq.current) setNote("Search isn't responding. Type the address and enter the miles.");
       } finally {
         if (mine === seq.current) setBusy(false);
       }
-    }, 700);
+    }, 300);
     return () => clearTimeout(t);
   }, [value, place, near]);
 
@@ -59,7 +61,9 @@ export default function PlaceField({ id, label, value, place, recents, near, all
     );
   }
 
-  const showRecents = focus && !place && value.trim() === "" && (recents.length > 0 || allowMyLocation);
+  const typed = value.trim().toLowerCase();
+  const showRecents = focus && !place && typed === "" && (recents.length > 0 || allowMyLocation);
+  const matches = focus && !place && typed !== "" ? recents.filter((r) => r.toLowerCase().includes(typed)).slice(0, 3) : [];
   const showResults = !place && results.length > 0;
   return (
     <div className="relative">
@@ -70,18 +74,24 @@ export default function PlaceField({ id, label, value, place, recents, near, all
         {place && <span aria-label="Found" className="absolute right-3 top-1/2 -translate-y-1/2 text-brand">✓</span>}
         {busy && !place && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500" role="status">…</span>}
       </div>
-      {(showRecents || showResults) && (
-        <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl bg-white shadow-lg ring-1 ring-slate-200" role="listbox">
+      {(showRecents || matches.length > 0 || showResults) && (
+        <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-slate-200">
+        <ul className="max-h-64 overflow-y-auto" role="listbox">
           {showRecents && allowMyLocation && (
             <li><button type="button" className="min-h-[48px] w-full px-4 py-2 text-left font-medium text-brand hover:bg-slate-50" onMouseDown={(e) => e.preventDefault()} onClick={myLocation}>Use my current location</button></li>
           )}
           {showRecents && recents.map((r) => (
             <li key={r}><button type="button" className="min-h-[48px] w-full truncate px-4 py-2 text-left hover:bg-slate-50" onMouseDown={(e) => e.preventDefault()} onClick={() => pickRecent(r)}>{r}</button></li>
           ))}
+          {matches.map((r) => (
+            <li key={`recent-${r}`}><button type="button" role="option" aria-selected={false} className="min-h-[48px] w-full truncate px-4 py-2 text-left hover:bg-slate-50" onMouseDown={(e) => e.preventDefault()} onClick={() => pickRecent(r)}><span className="mr-2 text-xs text-slate-500">Recent</span>{r}</button></li>
+          ))}
           {showResults && results.map((r, i) => (
             <li key={`${r.lat},${r.lon},${i}`}><button type="button" role="option" aria-selected={false} className="min-h-[48px] w-full px-4 py-2 text-left text-sm hover:bg-slate-50" onMouseDown={(e) => e.preventDefault()} onClick={() => { setResults([]); onPick(r); }}>{r.label}{r.away !== undefined && <span className="ml-2 whitespace-nowrap text-xs text-slate-500">{r.away < 1 ? "<1" : r.away} mi away</span>}</button></li>
           ))}
         </ul>
+        {showResults && <p className="border-t border-slate-100 px-4 py-1 text-[11px] text-slate-500">© OpenStreetMap contributors</p>}
+        </div>
       )}
       {note && <p className="hint" role="status">{note}</p>}
     </div>
