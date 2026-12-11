@@ -115,6 +115,18 @@ context:
 
 ## Review Triage Log
 
+**Pass 1 (quick lens), 2026-12-11.** Verdicts: high 0, medium 3, low 3, false 1, maybe-false 0. All real findings routed to patch; none to intent_gap, bad_plan or defer.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---------|---------|-------|-------------------|
+| 1 | `TripSheet.closeSearch` focuses the other empty line after a pick | medium | patch | SM-8 and the frozen AC say focus returns to the opener; code at TripSheet.tsx:162 sends it to the other end. Fix: always focus the opener. |
+| 2 | Old road miles stay when an end changes to a coordinate-less place or the route fails | medium | patch | `requestRoute` idle/error branches leave `miles`; Save stays enabled with miles for a different trip. Fix: clear miles on end change without a new distance; keep on swap and chip. |
+| 3 | `recentPlaces` walks same-day trips oldest first | low | patch | `queryTrips` orders desc(date), asc(createdAt); stable date sort keeps that. Chained trips in one day (Flow 3) are common. Fix: newest logged first within a date. |
+| 4 | Place search mixes distances from two points | false | reject | EXPERIENCE.md defines both: results show "distance from the search centre", recent places "their distance from the person". With no known person, no distance is correct. |
+| 5 | Saved mode Here near a saved place returns the word "Church"/"Home" | medium | patch | `hereRow.pick` uses `here.label`, which `reverseHere` sets to the saved word; story 2 would store it as an address. Fix: in saved mode use the saved place's address label, kind "here". |
+| 6 | 1-character query shows the previous query's results | low | patch | `typed.length < 2` branch never clears `results`; reproduced by reading the section builder. Fix: clear results and resultsFor. |
+| 7 | "© OpenStreetMap contributors" credit dropped (orchestrator) | low | patch | Present on main (PR #15) and required by the OSM data licence; absent from PlaceSearch.tsx. Fix: restore at ≥12px. |
+
 ## Design Notes
 
 - **Stored label vs shown name.** A picked search result stores the full `label` ("Panera Bread, 4125 N Sterling Ave, Peoria, IL") so the report keeps the address without a new column; the UI token shows `name`. Saved places store "Church" / "Home". Here stores its resolved label (which is "Church"/"Home" when within 0.1 mi, so INV-3 holds for Here at home).
