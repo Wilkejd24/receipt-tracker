@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser, currentUserId } from "@/lib/api";
-import { IRS_RATES_URL, createTrip, getCheckMonths, getRateCheckedAt, hasTrips, listFrequent, listRates, queryTrips, rateReminder, summarizeTrips, todayIso } from "@/lib/mileage";
+import { IRS_RATES_URL, createTrip, getCheckMonths, getRateCheckedAt, hasTrips, listFrequent, listRates, queryTrips, rateForDate, rateReminder, summarizeTrips, todayIso } from "@/lib/mileage";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     anyTrips: trips.length > 0 || hasTrips(userId),
     isAdmin,
     // only admins can change the rate, so only they get the "check the IRS rate" reminder
-    rateCheck: !isAdmin ? null : { checkedAt, irsUrl: IRS_RATES_URL, ...rateReminder(checkedAt, rates.length > 0, todayIso(), getCheckMonths(userId)), current: rates.find((r) => r.effectiveTo === null)?.rateX10000 ?? null },
+    rateCheck: !isAdmin ? null : { checkedAt, irsUrl: IRS_RATES_URL, ...rateReminder(checkedAt, rates.length > 0, todayIso(), getCheckMonths(userId)), current: rateForDate(rates, todayIso())?.rateX10000 ?? null },
   });
 }
 

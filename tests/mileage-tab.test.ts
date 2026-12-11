@@ -104,6 +104,21 @@ describe("GET /api/mileage", () => {
     expect(s.rates).toEqual([expect.objectContaining({ rateX10000: 7000 })]);
   });
 
+  it("reports the rate covering today, not a future-dated open-ended one", async () => {
+    const { getDb } = await import("@/db");
+    const { mileageRates } = await import("@/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const db = getDb();
+    db.insert(mileageRates).values({ id: "r-future", userId: "admin", orgId: "default-org", effectiveFrom: "2099-01-01", effectiveTo: null, rateX10000: 7250 }).run();
+    try {
+      const a = await get("admin");
+      expect(a.rates.map((r: { rateX10000: number }) => r.rateX10000)).toContain(7250);
+      expect(a.rateCheck.current).toBe(7000);
+    } finally {
+      db.delete(mileageRates).where(eq(mileageRates.id, "r-future")).run();
+    }
+  });
+
   it("still returns saved usual trips, untouched (scope decision)", async () => {
     const s = await get("staff");
     expect(s.frequent).toEqual([expect.objectContaining({ id: "f1", label: "Home to church", milesX100: 500 })]);

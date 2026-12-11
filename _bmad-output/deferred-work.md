@@ -23,7 +23,3 @@
 - source_plan: `_bmad-output/epic-settings-mileage/tickets/story-staff-see-a-calmer-mileage-tab-with-visible-trip-actions-plan.md`
   summary: Swipe "Repeat today" on a Mileage row has no in-flight guard, so two quick swipes (or a swipe during a sheet Repeat) save two copies dated today.
   evidence: `MileageManager.tsx` calls `repeat(t)` from the swipe action with no busy flag; the trip sheet's Repeat today is guarded by `busy`. Pre-existing behaviour, left as is by story 3.
-
-- source_plan: `_bmad-output/epic-settings-mileage/tickets/story-staff-see-and-change-settings-in-one-grouped-list-plan.md`
-  summary: `GET /api/mileage` reports `rateCheck.current` as the first rate with no end date, so a future-dated open-ended rate (for example one starting next month) is shown as the "rate on file".
-  evidence: Found while checking story 2 at 390px: with a rate starting tomorrow, `rateCheck.current` returned the future rate. It feeds the Mileage tab's "Is $X still the IRS rate?" line (story 3) and the old "Rate on file" text. Pre-existing in `src/app/api/mileage/route.ts`; fix is to pick the rate covering today with `rateForDate`.
