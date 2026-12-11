@@ -1,6 +1,6 @@
 ---
 name: Receipts & Mileage — Settings and Mileage
-status: draft
+status: final
 updated: "2026-12-11"
 sources:
   - "ux-epic-settings-mileage.md"
@@ -66,16 +66,18 @@ Existing routes `/settings/mileage`, `/settings/accounts` and `/settings/organiz
 
 ## Trip sheet defaults
 
-Staff log a trip right after the drive, so the phone's location is usually where the trip **ended** (mockup 5).
+Staff log some trips on the spot and some hours later, so the trip sheet does not guess a place (mockup 5).
 
-- **From** is the first of: where the person's last trip today ended, then Church, then Home, then empty.
-- WHEN a new trip sheet opens and the location arrives within 5 s, the app shall put Here in To.
-- IF Here is within 0.2 mi of the From place, THEN the app shall leave To empty, select Round trip, and focus To. (The person is back where they started.)
+- A new trip sheet opens with From and To empty, One way selected, and the date set to Today.
+- Under each empty end, the sheet shows up to 4 one-tap suggestions in this order: Here, Church, Home, and the person's last stop today.
+- The Here suggestion always names the place ("Here · St. Mary’s Hospital"), so a wrong location is visible before the tap.
+- IF the location takes more than 5 s or is off, THEN the sheet shall leave out the Here suggestion.
+- A suggestion that equals the other end is not shown for that end.
 - WHEN a usual-trip chip is tapped, the app shall replace From, To, miles and round trip with the chip's values.
 - WHEN both ends have coordinates, the app shall request the driving distance and fill the miles input.
-- The miles input stays editable. A typed value is never overwritten until From or To changes again.
-- Date defaults to today and shows as "Today". Purpose is optional, as today.
-- The Save button shows the amount when a rate covers the date: "Save trip · $8.68".
+- The miles input stays editable. The app shall not overwrite a typed miles value until From or To changes.
+- The date has three choices: Today, Yesterday, Pick a date.
+- Save stays disabled until the trip has miles. When a rate covers the date, Save shows the amount: "Save trip · $8.68".
 - "Save as a usual trip" is a text button under Save. It opens an inline name field, not a browser prompt.
 
 ## Place search
@@ -124,8 +126,8 @@ The privacy line in the search view reads: "Places you search are sent to our ma
 | Empty | Place search, no saved places | Here and Recent only. One row: "Save Home and Church in Settings" (to Settings). |
 | No rate | Mileage tab | One line: "No mileage rate yet. Trips save; dollars show once it’s set." Admin: "Set rate" link. Staff: "Ask your admin". |
 | Rate check due | Mileage tab | Admin only: one amber line "Is $0.70 still the IRS rate? Check", which opens Mileage rate. Staff see nothing. |
-| Location off | Place search | The Here row shows "Location is off for this app · How to turn it on". The how-to opens a small sheet. The trip sheet does not prefill Here. |
-| Location slow | Trip sheet | IF the location takes more than 5 s, THEN the trip sheet shall leave To empty and keep the Here row in search. |
+| Location off | Place search, trip sheet | The Here row in search shows "Location is off for this app · How to turn it on". The how-to opens a small sheet. The trip sheet shows no Here suggestion. |
+| Location slow | Trip sheet | IF the location takes more than 5 s, THEN the trip sheet shall show no Here suggestion. The Here row in search keeps trying. |
 | Search error / offline | Place search | Info line "Search isn’t working right now…". Saved and recent places still work. "Use as typed" still works. |
 | No match | Place search | "No places match “…”" with a hint, and the "Use as typed" row. |
 | Route error | Trip sheet | Distance strip reads "Couldn’t get the distance. Type the miles." The miles input gets focus. |
@@ -153,16 +155,23 @@ The privacy line in the search view reads: "Places you search are sent to our ma
 
 ## Key Flows
 
-### Flow 1 — Log a trip right after the drive (David, in the hospital car park)
+### Flow 1 — Log a trip on the spot (David, in the hospital car park)
 
 1. David parks at St. Mary’s and taps + › Log a trip.
-2. The trip sheet opens. To shows "Here · St. Mary’s Hospital". From shows Church (the default start).
-3. Both ends have coordinates, so the distance strip shows "6.2 mi by road, one way".
-4. He taps Round trip. The pill shows 12.4 mi.
+2. Under From he taps the suggestion Church.
+3. Under To he taps "Here · St. Mary’s Hospital".
+4. The distance strip shows "6.2 mi by road, one way". He taps Round trip; the pill shows 12.4 mi.
 5. He types "Hospital visit" and taps Save trip · $8.68.
-6. **Climax:** the sheet closes and the trip is at the top of Mileage with its dollars.
+6. **Climax:** a few taps and two words, and the trip is at the top of Mileage with its dollars.
 
-Failure: location off → To is empty; he taps To, types "St Mar", picks the first result. Route error → he types 6.2 in the miles input.
+Failure: location off → no Here suggestion; he taps To, types "St Mar", and picks the first result. Route error → he types 6.2 in the miles input.
+
+### Flow 1b — Log it later (David, at home that evening)
+
+1. + › Log a trip. The Here suggestion reads "Here · Home", so he ignores it.
+2. He taps the usual-trip chip "Church → Hospital" (or Church under From, then searches the hospital).
+3. He taps Yesterday if the drive was yesterday.
+4. **Climax:** Save. Nothing was filled in from where he is now.
 
 ### Flow 2 — Repeat a usual trip (David, back at his desk)
 
@@ -174,8 +183,8 @@ Failure: location off → To is empty; he taps To, types "St Mar", picks the fir
 ### Flow 3 — Chained trips in one day (Maria: Church → Costco → Rescue Mission)
 
 1. At Costco she logs Church → Here (Costco).
-2. At the Rescue Mission she opens Log a trip. From shows Costco, because her last trip today ended there. To shows Here.
-3. **Climax:** each leg takes one Save.
+2. Later she opens Log a trip. Under From, "Costco" is offered as her last stop today.
+3. **Climax:** each leg takes a few taps, whether she logs it on the spot or that evening.
 
 ### Flow 4 — Admin keeps the rate current (Maria, in December)
 

@@ -2,7 +2,7 @@
 title: "Settings and Mileage UX — Receipts & Mileage"
 template: ux-epic
 companions: [EXPERIENCE.md]
-status: draft
+status: final
 created: "2026-12-11"
 sources:
   - "_bmad-output/ux-audit-receipt-tracker/ux-audit-receipt-tracker.md"
@@ -34,7 +34,7 @@ Follows the [UX audit](../ux-audit-receipt-tracker/ux-audit-receipt-tracker.md) 
 **Decisions from the owner (2026-12-11):**
 - **SD-1 — Styled mockups:** the look is settled, so the mockups use the revamp palette directly.
 - **SD-2 — Saved places:** an admin sets the church address once for everyone; each person may save a private Home address.
-- **SD-3 — Logged right after the drive:** the phone's location is where the trip ended, so "Here" goes in To.
+- **SD-3 — Logged now or later:** staff sometimes log on the spot and sometimes hours later ("just depends"). So the trip sheet guesses no place; each end offers one-tap suggestions, with Here named so a wrong location is visible.
 
 **Problems in the shipped screens:** Settings is one long scroll that mixes profile, an always-open password form, 7 Shortcut steps, admin links, backup and diagnostics. Mileage repeats the + button as a big "Log a trip" slab, shows a paragraph-long IRS reminder to everyone, and hides repeat, edit and delete behind swipes, with "Remove this trip" floating over the sheet. Place search waits 700 ms and 4 letters, shows a status line about where it is searching, names OpenStreetMap, and gives one flat line per result.
 
@@ -46,7 +46,7 @@ Follows the [UX audit](../ux-audit-receipt-tracker/ux-audit-receipt-tracker.md) 
 | SM-4 | **Saved places** | The app shall offer Church (set by an admin) and Home (private to each person) as one-tap places. Reports shall print "Home", never the home street. |
 | SM-5 | **Calmer Mileage tab** | The Mileage tab shall show the period total, a report action and the trip list, with no duplicate Log a trip button. |
 | SM-6 | **No hidden trip actions** | Tapping a trip shall open a sheet with Save, Repeat today and Delete. |
-| SM-7 | **Here is the end** | WHEN a new trip opens, the app shall put the phone's location in To. See [Trip sheet defaults](EXPERIENCE.md#trip-sheet-defaults). |
+| SM-7 | **Suggest, don't guess** | WHEN a new trip opens, the app shall offer Here, Church, Home and the last stop today as one-tap choices for each end. See [Trip sheet defaults](EXPERIENCE.md#trip-sheet-defaults). |
 | SM-8 | **Search like a maps app** | Place search shall open full screen with Here, saved and recent places ready, and type-ahead results. |
 | SM-9 | **Search never blocks** | IF search fails or finds nothing, THEN the person shall still finish the trip with a typed place and typed miles. |
 | SM-10 | **Provider-agnostic** | The UI shall not name or depend on one search provider. Any provider must meet the [provider contract](EXPERIENCE.md#provider-contract). |
@@ -62,27 +62,25 @@ The full surface table is in [EXPERIENCE.md › Information Architecture](EXPERI
 
 ## Flows and journeys
 
-Five flows are in [EXPERIENCE.md › Key Flows](EXPERIENCE.md#key-flows): log a trip right after the drive (SM-7, SM-8), repeat a usual trip, chained trips in one day (SM-7), an admin keeping the rate current (SM-3, SM-5), and first-time setup of places (SM-4). The main one is shown below.
+Six flows are in [EXPERIENCE.md › Key Flows](EXPERIENCE.md#key-flows): log a trip on the spot and later (SM-7, SM-8), repeat a usual trip, chained trips in one day (SM-7), an admin keeping the rate current (SM-3, SM-5), and first-time setup of places (SM-4). The main one is shown below.
 
 ```mermaid
 flowchart LR
-  A[+ › Log a trip] --> B{Location in 5 s?}
-  B -- yes --> C[To = Here<br/>From = last stop today / Church / Home]
-  B -- no --> D[To empty]
-  C --> E{Here near From?}
-  E -- yes --> F[Round trip on, focus To]
-  E -- no --> G[Distance strip: 6.2 mi by road]
-  D --> H[Place search] --> G
-  F --> H
-  G --> I[Save trip · $]
-  G -. route error .-> J[Type the miles] --> I
+  A[+ › Log a trip] --> B{Usual trip?}
+  B -- tap chip --> G
+  B -- no --> C[From: tap Church / Home / last stop<br/>or search]
+  C --> D[To: tap Here · named place<br/>or search]
+  D --> G[Distance strip: 6.2 mi by road]
+  G --> H[Date: Today / Yesterday / pick]
+  H --> I[Save trip · $]
+  G -. route error .-> J[Type the miles] --> H
 ```
 
 ## States and edge cases
 
 The full matrix is in [EXPERIENCE.md › State Patterns](EXPERIENCE.md#state-patterns). The ones that drove the design:
 
-- **Location off or slow:** Here is not filled in. The search view shows Here as unavailable, with a one-line "How to turn it on". This replaces the current warning box. The search centre falls back to Home, then Church.
+- **Location off or slow:** the Here suggestion is left out. The search view shows Here as unavailable, with a one-line "How to turn it on". This replaces the current warning box. The search centre falls back to Home, then Church.
 - **Search down or offline:** saved and recent places keep working, because their coordinates are stored (needs the schema change below). "Use as typed" always works.
 - **No match:** a hint plus "Use “…” as typed". Results never jump silently from nearby to nationwide; farther results get a "Farther away" heading.
 - **Route error:** the distance strip asks for typed miles and focuses the miles input.
@@ -106,7 +104,7 @@ All nine are in [mockups/index.html](mockups/index.html), one PNG per screen. EX
 | [02](mockups/02.png) | Settings, staff | No admin group, read-only rate, private Home | [Information Architecture](EXPERIENCE.md#information-architecture) |
 | [03](mockups/03.png) | Mileage rate, admin | Current rate, one-tap IRS check, history | [Key Flows](EXPERIENCE.md#key-flows) (Flow 4) |
 | [04](mockups/04.png) | Mileage tab | Period dropdown, report link, route-first rows | [Component Patterns](EXPERIENCE.md#component-patterns) |
-| [05](mockups/05.png) | Log a trip | Here in To, Church in From, distance strip | [Trip sheet defaults](EXPERIENCE.md#trip-sheet-defaults) |
+| [05](mockups/05.png) | Log a trip | One-tap suggestions under each end, date choices | [Trip sheet defaults](EXPERIENCE.md#trip-sheet-defaults) |
 | [06](mockups/06.png) | Place search, before typing | Here, saved, recent | [Place search](EXPERIENCE.md#place-search) |
 | [07](mockups/07.png) | Place search, typing | Bold match, address, distance, Use as typed | [Place search](EXPERIENCE.md#place-search) |
 | [08](mockups/08.png) | Place search, failures | No match, search down, location off | [State Patterns](EXPERIENCE.md#state-patterns) |
@@ -121,5 +119,4 @@ All nine are in [mockups/index.html](mockups/index.html), one PNG per screen. EX
 
 ## Open questions
 
-- **Q1 — Return-trip guess (owner, before the trip-sheet story):** when Here is within 0.2 mi of From, the sheet assumes you came back and turns on Round trip. Is that right, or should it always put Here in To? [ASSUMPTION: the guess is right.]
-- **Q2 — Default start (owner):** From defaults to your last stop today, then Church, then Home. Should Home come before Church for people who mostly start from home? [ASSUMPTION: Church first.]
+None blocking. The return-trip guess and the default start were dropped once SD-3 changed; the sheet suggests instead of guessing.
