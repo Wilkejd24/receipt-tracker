@@ -242,7 +242,7 @@ export function listDrafts(userId: string, now = Date.now()) {
   const since = new Date(now - DRAFT_VISIBLE_DAYS * 86_400_000).toISOString();
   const rows = db.select({ id: expenses.id, vendor: expenses.vendor, date: expenses.date, totalCents: expenses.totalCents, createdAt: expenses.createdAt }).from(expenses)
     .where(and(eq(expenses.userId, userId), eq(expenses.isDraft, true), sql`${expenses.createdAt} >= ${since}`, sql`exists (select 1 from expense_files f where f.expense_id = ${expenses.id})`))
-    .orderBy(desc(expenses.createdAt)).limit(10).all();
+    .orderBy(desc(expenses.createdAt)).all();
   return rows.map((d) => {
     const thumb = db.select({ id: expenseFiles.id }).from(expenseFiles)
       .where(and(eq(expenseFiles.expenseId, d.id), sql`${expenseFiles.thumbPath} is not null`))
