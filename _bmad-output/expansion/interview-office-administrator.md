@@ -1,7 +1,7 @@
 # Interview: how the card statement gets matched to receipts
 
 **Who:** the church's office administrator (interview 1 of 10)
-**Length:** about 15 minutes
+**Length:** about 20 minutes
 **Goal:** learn how statement matching works today, how long it takes, and what hurts. This is not a pitch. Don't describe the app or the statement-matching idea until the last question.
 
 ## Ground rules
@@ -43,6 +43,14 @@
 16. What exactly do you hand them? (Ask for a copy with the numbers blacked out if she's willing.)
 17. Has an auditor or treasurer ever asked for something you couldn't easily produce?
 
+## 5b. QuickBooks
+
+18a. Do you use QuickBooks Online or QuickBooks Desktop?
+18b. How do the card charges get into QuickBooks: an automatic bank feed, a file you download from the bank's website and import, or typing them in by hand?
+18c. Do you attach receipts in QuickBooks? If so, how: photo from a phone, forwarding an email, scanning?
+18d. Does QuickBooks ever match a receipt to a charge for you, or is all the matching done by you?
+18e. Who chooses the account (class, category) for each charge in QuickBooks, and when?
+
 ## 6. The worst part
 
 18. What's the most frustrating part of the whole process?
@@ -63,6 +71,9 @@ Fill these in within the hour:
 | Hours per month | |
 | Missing receipts last month | |
 | Who signs off | |
+| QuickBooks Online or Desktop | |
+| How charges get into QuickBooks | |
+| Does QuickBooks match receipts for her? | |
 | Worst part, in her words | |
 | Reaction to the idea, in her words | |
 | Can we get a redacted sample statement? | |
