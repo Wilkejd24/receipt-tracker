@@ -4,6 +4,7 @@ import { frequentTrips, mileageRates, mileageTrips, organizations } from "@/db/s
 import { newId } from "./expenses";
 import { orgIdOf } from "./org";
 import { getSettings } from "./settings";
+import { formatRate } from "./mileage-view";
 
 /**
  * Mileage rules
@@ -33,12 +34,8 @@ export function parseRateX10000(input: unknown): number | null {
   const v = Math.round(parseFloat(s) * 10000);
   return v > 0 && v < 100000 ? v : null;
 }
-/** 7000 -> "0.70", 6550 -> "0.655" (at least two decimals, no useless trailing zeros). */
-export function formatRate(x: number): string {
-  let s = (x / 10000).toFixed(4);
-  while (s.endsWith("0") && /\.\d{3,}$/.test(s)) s = s.slice(0, -1);
-  return s;
-}
+// formatRate lives with the client-safe view helpers; re-exported for the server code that already uses it.
+export { formatRate };
 
 export interface Rate { id: string; effectiveFrom: string; effectiveTo: string | null; rateX10000: number }
 export function rateForDate(rates: Rate[], date: string): Rate | null {
@@ -167,6 +164,11 @@ export function updateTrip(userId: string, id: string, input: TripInput): { ok: 
 }
 export function removeTrip(userId: string, id: string) {
   getDb().delete(mileageTrips).where(and(eq(mileageTrips.id, id), eq(mileageTrips.userId, userId))).run();
+}
+
+/** Whether the person has logged any trip at all, whatever the period shown. */
+export function hasTrips(userId: string): boolean {
+  return !!getDb().select({ id: mileageTrips.id }).from(mileageTrips).where(eq(mileageTrips.userId, userId)).limit(1).get();
 }
 
 export interface TripFilter { from?: string; to?: string }
