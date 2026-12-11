@@ -16,3 +16,11 @@ export function renameOrg(orgId: string, name: string): { ok: true } | { error: 
   getDb().update(organizations).set({ name: n.slice(0, 120) }).where(eq(organizations.id, orgId)).run();
   return { ok: true };
 }
+
+export interface ChurchPlace { label: string; lat: number; lon: number }
+/** The organization's saved place "Church", shared with every member, or null until an admin sets it. */
+export function getChurch(orgId: string): ChurchPlace | null {
+  const r = getDb().select({ label: organizations.churchLabel, lat: organizations.churchLat, lon: organizations.churchLon })
+    .from(organizations).where(eq(organizations.id, orgId)).get();
+  return r && r.label && r.lat !== null && r.lon !== null ? { label: r.label, lat: r.lat, lon: r.lon } : null;
+}

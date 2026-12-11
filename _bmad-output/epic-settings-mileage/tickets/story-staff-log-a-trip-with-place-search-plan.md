@@ -104,6 +104,13 @@ context:
 
 ## Implementation Notes
 
+- Migration is `drizzle/0011_trip_places.sql` (renamed from the generated name, journal tag updated); 12 `ADD COLUMN`s only. `tests/migration-0011.test.ts` builds a database at 0010 with seeded orgs, settings, trips and usual trips, opens it through `openDb` and checks rows are unchanged.
+- Home rule: the "label equals `homeLabel`" fallback applies only when `homePrecision` is `"address"`, so a trip to "Peoria, IL" is not renamed "Home" for someone whose home area is "Peoria, IL".
+- `reverseHere` also returns `name` (the short text after "Here ·") beside `label`, `saved`, `area`; it picks the nearest addressed feature by haversine, not Photon's order. Reverse failure → empty label; place search then offers Here as "Your current location" and stores "My location".
+- `areasOnly` searches keep Photon's relevance order (Settings home area takes the best match, not the nearest).
+- MileageManager "repeat today" now also sends the trip's coordinates (body only, no layout change).
+- Route-level tests are in `tests/trip-places-routes.test.ts` (INV-2 settings read, centre fallback, 502, 429, where route).
+
 ## Plan Change Log
 
 ## Review Triage Log

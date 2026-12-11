@@ -13,6 +13,10 @@ export const organizations = sqliteTable("organizations", {
   mileageRateCheckedAt: text("mileage_rate_checked_at"),
   /** How often to remind admins to re-check the IRS rate: 1, 3 or 6 months. */
   mileageCheckMonths: integer("mileage_check_months").notNull().default(1),
+  /** The saved place "Church": its address label and coordinates, shared with every member. Set by an admin. */
+  churchLabel: text("church_label"),
+  churchLat: real("church_lat"),
+  churchLon: real("church_lon"),
   createdAt: createdAt(),
 });
 
@@ -66,6 +70,8 @@ export const settings = sqliteTable("settings", {
   homeLabel: text("home_label"),
   homeLat: real("home_lat"),
   homeLon: real("home_lon"),
+  /** "address" (a street address, offered as the saved place Home) or "area" (a city or ZIP). Null means "area". */
+  homePrecision: text("home_precision"),
   /** SHA-256 of the personal upload key used by the iPhone Share Sheet shortcut. The key itself is never stored. */
   shareKeyHash: text("share_key_hash"),
   /** Comma-separated addresses this person's emailed reports go to (e.g. the finance office). */
@@ -234,6 +240,11 @@ export const mileageTrips = sqliteTable(
     description: text("description").notNull().default(""),
     startLocation: text("start_location"),
     endLocation: text("end_location"),
+    /** Coordinates of each picked end, rounded to 5 decimals. Null for a place typed by hand. */
+    startLat: real("start_lat"),
+    startLon: real("start_lon"),
+    endLat: real("end_lat"),
+    endLon: real("end_lon"),
     createdAt: createdAt(),
   },
   (t) => [index("trips_user_date").on(t.userId, t.date)],
@@ -248,6 +259,10 @@ export const frequentTrips = sqliteTable("frequent_trips", {
   description: text("description").notNull().default(""),
   startLocation: text("start_location"),
   endLocation: text("end_location"),
+  startLat: real("start_lat"),
+  startLon: real("start_lon"),
+  endLat: real("end_lat"),
+  endLon: real("end_lon"),
 });
 
 /** Dollars per mile stored as ten-thousandths of a dollar (0.70 -> 7000). */
