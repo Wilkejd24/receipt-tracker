@@ -1,2 +1,3 @@
 - (dynamic by bmad-agent-architect) UX revamp session: Winston sore that R8 offline queue shipped without the promised architect pass (proposal said 'hand to Winston first'); Amelia defends one-change build, points out review caught the owner-less queue bug.
 - (outcome) Justin: staff hand in 1-2x/week, not monthly. Room found trips have no status column, so weekly mileage hand-in can't tell which trips were already handed in; D1 (receipts-only hand-in) now contested by Sofia.
+- (outcome) Justin: mileage cadence varies by person; he hands mileage in once a year, others more often. Supports D1 (separate mileage report); trip status still open as a need for frequent filers only.
