@@ -18,8 +18,9 @@ const TABS: [Status, string][] = [["unsubmitted", "To hand in"], ["submitted", "
 export default async function ExpensesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const filter = parseFilter(sp);
-  // The tabs follow a receipt's life. No status in the URL means the first tab; "status=all" shows every status.
-  if (!sp.status) filter.status = "unsubmitted";
+  // The tabs follow a receipt's life. A bare /expenses opens the first tab. Other filters with no status (an old
+  // saved filter or bookmark, which meant every status) and "status=all" show every status.
+  if (!sp.status && Object.keys(filter).length === 0) filter.status = "unsubmitted";
   const userId = await currentUserId();
   const rows = queryExpenses(userId, filter, "date_desc");
   const { count, totalCents } = summarize(rows);
@@ -31,8 +32,9 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const waitingSum = summarize(waiting);
   const waitingNoAccount = waiting.filter((e) => !e.allocations.some((a) => a.accountId)).length;
   const filtered = Object.keys(others).length > 0;
-  // Drafts have no date/account/status yet, so a filter would hide them anyway; show them only on the unfiltered list.
-  const drafts = filtered ? [] : listDrafts(userId);
+  // Drafts and queued photos have no date/account/status yet: show them only on the unfiltered "To hand in" view.
+  const showDrafts = !filtered && filter.status === "unsubmitted";
+  const drafts = showDrafts ? listDrafts(userId) : [];
   const effectiveQuery = filterToParams(filter).toString();
   const tabHref = (s: Status) => {
     const p = filterToParams({ ...others, status: s });
@@ -55,13 +57,13 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       </nav>
       {!filter.status && (
         <p role="status" className="alert alert-neutral">
-          Showing every status. <Link href={tabHref("unsubmitted")} className="font-semibold underline">Back to the tabs</Link>
+          Showing every status. <Link href={tabHref("unsubmitted")} className="inline-flex min-h-[44px] items-center font-semibold underline">Back to the tabs</Link>
         </p>
       )}
       <Suspense fallback={null}>
         <ExpensesToolbar count={count} totalLabel={formatCents(totalCents)} listQuery={effectiveQuery} />
       </Suspense>
-      <DraftList drafts={drafts} />
+      {showDrafts && <DraftList drafts={drafts} />}
       {filter.noAccount && (
         <p role="status" className="alert alert-warn">
           Showing only expenses with no account.{" "}

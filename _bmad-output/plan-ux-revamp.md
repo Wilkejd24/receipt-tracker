@@ -3,7 +3,7 @@ title: 'UX revamp: capture button, hand-in screen, visible row actions, simpler 
 type: feature
 ticket: ''
 created: '2026-12-11'
-status: in-review
+status: built
 baseline_revision: 'd2a53132f79b561427ff5210475863e758cfc31e'
 route: full
 route_source: auto
@@ -76,16 +76,16 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/lib/filters.ts` + `tests/lib.test.ts` -- `ids` filter with tests (parse, cap, other user's id ignored).
-- [ ] `src/lib/upload-queue.ts` -- queue plus `uploadOrQueue`; use it in QuickCapture and AddReceiptButtons.
-- [ ] `src/components/BottomNav.tsx`, `QuickCapture.tsx` -- nav and capture sheet (R1).
-- [ ] `src/app/(app)/page.tsx`, `DraftList.tsx`, new `QueuedUploads.tsx` -- Home (R2, R8).
-- [ ] `ExpenseRow.tsx`, new `StatusSheet.tsx`, `expenses/page.tsx` -- tabs, chips, sheet, hand-in bar (R3, R4).
-- [ ] new `expenses/hand-in/page.tsx`, `HandIn.tsx`; slim `ExpensesToolbar.tsx` -- hand-in (R3).
-- [ ] `ExpenseForm.tsx` -- review layout (R5).
-- [ ] `TripSheet.tsx`, `MileageManager.tsx` -- usual trips (R6).
-- [ ] `globals.css` and small-text sweep; `Walkthrough.tsx` copy (R7).
-- [ ] Screenshot every changed screen at 390px with `EXTRACT_MOCK=1` and compare with the mockups.
+- [x] `src/lib/filters.ts` + `tests/lib.test.ts` -- `ids` filter with tests (parse, cap, other user's id ignored).
+- [x] `src/lib/upload-queue.ts` -- queue plus `uploadOrQueue`; use it in QuickCapture and AddReceiptButtons.
+- [x] `src/components/BottomNav.tsx`, `QuickCapture.tsx` -- nav and capture sheet (R1).
+- [x] `src/app/(app)/page.tsx`, `DraftList.tsx`, new `QueuedUploads.tsx` -- Home (R2, R8).
+- [x] `ExpenseRow.tsx`, new `StatusSheet.tsx`, `expenses/page.tsx` -- tabs, chips, sheet, hand-in bar (R3, R4).
+- [x] new `expenses/hand-in/page.tsx`, `HandIn.tsx`; slim `ExpensesToolbar.tsx` -- hand-in (R3).
+- [x] `ExpenseForm.tsx` -- review layout (R5).
+- [x] `TripSheet.tsx`, `MileageManager.tsx` -- usual trips (R6).
+- [x] `globals.css` and small-text sweep; `Walkthrough.tsx` copy (R7).
+- [x] Screenshot every changed screen at 390px with `EXTRACT_MOCK=1` and compare with the mockups.
 
 **Acceptance Criteria:**
 - R1: WHEN the + is tapped on any tab, the system shall show Take a photo / Log a trip / Choose a file, each one tap from there.
@@ -105,3 +105,18 @@ The `ids` filter is the only server change. Hand-in builds its query as `status=
 
 **Manual checks:**
 - Playwright at 390×844 with `EXTRACT_MOCK=1`: Home, + sheet, Expenses, status sheet, Hand in, Review, Trip sheet. Offline: `context.setOffline(true)`, capture, see Queued; back online, it becomes a draft.
+
+## Review Triage Log
+
+Pass 1 (quick lens): 8 findings, high 2, medium 3, low 3, false 0, maybe-false 0. All routed to patch.
+
+| Finding | Verdict | Route | Evidence / action |
+|---|---|---|---|
+| + sheet stays open and locked over the review page after an online upload | high | patch | `useReceiptUpload.upload` returns after `router.push` without resetting busy; `close()` returns early while busy; the sheet now lives in the persistent layout. Fix: release busy and close on success. |
+| Offline queue has no owner; another user's sign-in uploads the queued receipts | high | patch | `QueuedUpload` has no user field; nothing clears `rt-uploads` on logout; flush runs for whoever is signed in. Fix: store and match the owner id. |
+| A 5xx blocks the queue forever with the wrong message | medium | patch | Non-4xx responses `break` without setting `error`, so Retry/Remove never show. Fix: only network failures wait; HTTP failures set error and continue. |
+| PDF/email for arbitrary filtered lists removed | medium | patch | The toolbar keeps only CSV/XLSX; Hand in is unsubmitted-only. The plan said relocate. Fix: restore the PDF and email for the current list in the toolbar. |
+| Saved filters with no status now hide handed-in and paid-back | medium | patch | `if (!sp.status) filter.status = "unsubmitted"` applies to saved queries too. Fix: default the tab only when there are no other params. |
+| Drafts and queue show on Handed in / Paid back tabs and hide empty states | low | patch | `filtered` leaves out the status tab. Fix: render DraftList only on the unfiltered To hand in view. |
+| Undo and "Back to the tabs" under 44px | low | patch | Inline controls with no min height; the plan's Always rule. Fix: `min-h-[44px]`. |
+| Hand in account pick PUTs stale page data | low | patch | Concurrent edits elsewhere would be overwritten. Fix: GET fresh before the PUT. |

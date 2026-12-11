@@ -60,11 +60,15 @@ export default function HandIn({ items }: { items: HandInItem[] }) {
     if (!accountId) return;
     setSaving(e.id); setRowError(null);
     try {
+      // Read it fresh, so an edit or status change made elsewhere since this page loaded isn't undone.
+      const cur = await fetch(`/api/expenses/${e.id}`);
+      if (!cur.ok) throw new Error((await cur.json().catch(() => ({}))).error ?? "Couldn’t load this expense.");
+      const { expense: x } = (await cur.json()) as { expense: { name: string; vendor: string; date: string | null; totalCents: number | null; paymentMethod: string | null; purpose: string; reimbursable: boolean; status: string } };
       const res = await fetch(`/api/expenses/${e.id}`, {
         method: "PUT", headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          name: e.name, vendor: e.vendor, date: e.date, total: e.totalCents === null ? null : centsToInput(e.totalCents),
-          paymentMethod: e.paymentMethod, purpose: e.purpose, reimbursable: e.reimbursable, status: "unsubmitted",
+          name: x.name, vendor: x.vendor, date: x.date, total: x.totalCents === null ? null : centsToInput(x.totalCents),
+          paymentMethod: x.paymentMethod, purpose: x.purpose, reimbursable: x.reimbursable, status: x.status,
           allocations: [{ accountId, amount: null }], suggestedAccountId: null,
         }),
       });
@@ -148,7 +152,7 @@ export default function HandIn({ items }: { items: HandInItem[] }) {
       {msg && (
         <p role={msg.kind === "error" ? "alert" : "status"} className={`alert ${msg.kind === "error" ? "alert-error" : "alert-info"}`}>
           {msg.text}{" "}
-          {msg.undoIds && <button onClick={() => undo(msg.undoIds!)} className="font-semibold underline">Undo</button>}
+          {msg.undoIds && <button onClick={() => undo(msg.undoIds!)} className="inline-flex min-h-[44px] items-center font-semibold underline">Undo</button>}
         </p>
       )}
 

@@ -26,9 +26,16 @@ export default function ExpensesToolbar({ count, totalLabel, listQuery }: { coun
   const [accts, setAccts] = useState<Acct[]>([]);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [msg, setMsg] = useState("");
+  const [mail, setMail] = useState<{ available: boolean; to: string }>({ available: false, to: "" });
+  const [sending, setSending] = useState(false);
+  const [summary, setSummary] = useState(true);
+  const [order, setOrder] = useState<"date_asc" | "account">("date_asc");
 
-  // No status in the URL is the "To hand in" tab.
-  const read = () => Object.fromEntries(FIELDS.map((f) => [f, sp.get(f) ?? (f === "status" ? "unsubmitted" : "")])) as Record<Field, string>;
+  // No status in the URL is the "To hand in" tab, unless other filters are set (an old saved filter): then every status.
+  const read = () => {
+    const others = FIELDS.some((f) => f !== "status" && sp.get(f));
+    return Object.fromEntries(FIELDS.map((f) => [f, sp.get(f) ?? (f === "status" ? (others ? "all" : "unsubmitted") : "")])) as Record<Field, string>;
+  };
   const current = read();
   const [draft, setDraft] = useState(current);
   const queryString = sp.toString();
@@ -46,6 +53,7 @@ export default function ExpensesToolbar({ count, totalLabel, listQuery }: { coun
       setAccts([...byNumber.values()].sort((x, y) => parseFloat(x.number) - parseFloat(y.number)));
     });
     loadSaved();
+    fetch("/api/settings").then((r) => r.json()).then((d) => setMail({ available: !!d.emailAvailable, to: d.settings?.reportEmails ?? "" })).catch(() => {});
   }, [loadSaved]);
 
   // The status tabs already show the status, so it doesn't count as a filter here.
@@ -82,11 +90,31 @@ export default function ExpensesToolbar({ count, totalLabel, listQuery }: { coun
     if (res.ok) router.refresh();
     return res.ok;
   }
-  function download(kind: "csv" | "xlsx") {
+  // Exports of exactly this list, any status. They never mark anything handed in: that belongs to Hand in.
+  const exportQuery = (kind: "packet" | "csv" | "xlsx") => {
+    const p = new URLSearchParams(listQuery);
+    p.set("sort", order);
+    if (kind === "packet" && !summary) p.set("summary", "0");
+    return p.toString();
+  };
+  function download(kind: "packet" | "csv" | "xlsx") {
+    const url = `/api/export/${kind}?${exportQuery(kind)}`;
+    if (kind === "packet") {
+      // The PDF opens in a new tab to view or print; if the browser blocks the tab, open it here instead.
+      if (!window.open(url, "_blank")) window.location.assign(url);
+      return;
+    }
     // A hidden link in this tab: works in Safari on Mac and iPhone, where a new blank tab does not.
     const a = document.createElement("a");
-    a.href = `/api/export/${kind}?${listQuery}${listQuery ? "&" : ""}sort=date_asc`; a.download = "";
+    a.href = url; a.download = "";
     document.body.appendChild(a); a.click(); a.remove();
+  }
+  async function emailPacket() {
+    setSending(true); setMsg("");
+    const res = await fetch("/api/export/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: exportQuery("packet") }) }).catch(() => null);
+    const d = await res?.json().catch(() => ({}));
+    setSending(false);
+    setMsg(res?.ok ? `Emailed ${d.count} expense${d.count === 1 ? "" : "s"} to ${d.sentTo.join(", ")}. You were copied.` : d?.error ?? "Couldn’t send the email.");
   }
 
   const label = "label";
@@ -165,7 +193,20 @@ export default function ExpensesToolbar({ count, totalLabel, listQuery }: { coun
           </section>
           <section className="space-y-2 border-t pt-3">
             <h3 className="font-display font-bold">Download this list</h3>
-            <p className="text-sm text-slate-600">A spreadsheet of these {count}, for your records. To hand in, use the Hand in button.</p>
+            <p className="text-sm text-slate-600">A packet or spreadsheet of these {count}, for your records. Nothing is marked handed in; to hand in, use the Hand in button.</p>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={summary} onChange={(e) => setSummary(e.target.checked)} />Include a summary page</label>
+            <select aria-label="Order" className={input} value={order} onChange={(e) => setOrder(e.target.value as typeof order)}>
+              <option value="date_asc">Order by date</option><option value="account">Group by account</option>
+            </select>
+            <button onClick={() => download("packet")} className="btn btn-secondary w-full">Create PDF</button>
+            {mail.available && (mail.to ? (
+              <>
+                <button onClick={emailPacket} disabled={sending} className="btn btn-secondary w-full">{sending ? "Sending…" : "Email PDF"}</button>
+                <p className="text-sm text-slate-500">Sends to {mail.to}, with a copy to you.</p>
+              </>
+            ) : (
+              <p className="text-sm text-slate-500">To email reports, add where they go in <a href="/settings" className="font-medium text-brand underline">Settings</a>.</p>
+            ))}
             <div className="flex gap-2">
               <button onClick={() => download("csv")} className="btn btn-secondary flex-1">CSV</button>
               <button onClick={() => download("xlsx")} className="btn btn-secondary flex-1">XLSX</button>

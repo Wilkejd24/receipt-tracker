@@ -2,14 +2,17 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { uploadOrQueue } from "@/lib/upload-queue";
+import { useQueueOwner } from "./UploadQueueSync";
 
 /**
  * Shared by the + capture sheet and the /add page: uploads the chosen files and opens the review screen.
  * With no connection the files wait in the upload queue instead ("Queued" under Waiting for you on Home).
  * It does not navigate then: a page change would fail offline and show the offline page.
+ * `onDone` runs once the upload finished either way (sent or queued), e.g. to close the + sheet.
  */
-export function useReceiptUpload(onQueued?: () => void) {
+export function useReceiptUpload(onDone?: () => void) {
   const router = useRouter();
+  const owner = useQueueOwner();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [queued, setQueued] = useState(false);
@@ -20,11 +23,15 @@ export function useReceiptUpload(onQueued?: () => void) {
     const files = Array.from(list);
     setBusy(true); setError(""); setQueued(false);
     try {
-      const r = await uploadOrQueue(files);
-      if ("id" in r) { router.push(`/expenses/${r.id}/review`); return; }
+      const r = await uploadOrQueue(files, owner);
       setBusy(false);
+      if ("id" in r) {
+        onDone?.();
+        router.push(`/expenses/${r.id}/review`);
+        return;
+      }
       setQueued(true);
-      onQueued?.();
+      onDone?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
       setBusy(false);

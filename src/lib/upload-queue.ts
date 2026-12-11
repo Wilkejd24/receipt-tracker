@@ -7,10 +7,12 @@
 
 export interface QueuedUpload {
   id: string;
+  /** The signed-in person who took the photo. Only they ever see or send it (receipts are never shared). */
+  owner: string;
   files: Blob[];
   names: string[];
   createdAt: string;
-  /** Set when the server refused the upload (a 4xx). Such items wait for the person to retry or remove them. */
+  /** Set when the server answered with anything but success. Such items wait for the person to retry or remove them. */
   error?: string;
 }
 
@@ -54,17 +56,18 @@ export function queueAvailable(): boolean {
   return typeof window !== "undefined" && "indexedDB" in window;
 }
 
-export async function enqueue(files: File[]): Promise<QueuedUpload> {
-  const item: QueuedUpload = { id: newId(), files: files.map((f) => f.slice(0, f.size, f.type)), names: files.map((f) => f.name), createdAt: new Date().toISOString() };
+export async function enqueue(files: File[], owner: string): Promise<QueuedUpload> {
+  const item: QueuedUpload = { id: newId(), owner, files: files.map((f) => f.slice(0, f.size, f.type)), names: files.map((f) => f.name), createdAt: new Date().toISOString() };
   await tx("readwrite", (s) => s.put(item));
   changed();
   return item;
 }
 
-export async function list(): Promise<QueuedUpload[]> {
-  if (!queueAvailable()) return [];
+/** This person's queued uploads, oldest first. Items from someone else signed in on this browser are never listed. */
+export async function list(owner: string): Promise<QueuedUpload[]> {
+  if (!queueAvailable() || !owner) return [];
   const all = await tx("readonly", (s) => s.getAll() as IDBRequest<QueuedUpload[]>);
-  return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return all.filter((i) => i.owner === owner).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
 export async function remove(id: string): Promise<void> {
@@ -77,9 +80,9 @@ async function update(item: QueuedUpload): Promise<void> {
   changed();
 }
 
-type PostResult = { ok: true; id: string } | { ok: false; refused: boolean; error: string };
+type PostResult = { ok: true; id: string } | { ok: false; status: number | null; error: string };
 
-/** One POST to /api/expenses. `refused` is a 4xx (keep it, tell the person); anything else is worth retrying later. */
+/** One POST to /api/expenses. `status` is null when no response arrived (offline / network failure). */
 async function post(files: Blob[], names: string[]): Promise<PostResult> {
   const fd = new FormData();
   files.forEach((f, i) => fd.append("files", f, names[i] || `receipt-${i + 1}`));
@@ -87,35 +90,36 @@ async function post(files: Blob[], names: string[]): Promise<PostResult> {
     const res = await fetch("/api/expenses", { method: "POST", body: fd });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.id) return { ok: true, id: data.id };
-    return { ok: false, refused: res.status >= 400 && res.status < 500, error: data.error ?? `Upload failed (${res.status})` };
+    return { ok: false, status: res.status, error: data.error ?? `Upload failed (${res.status})` };
   } catch {
-    return { ok: false, refused: false, error: "No connection" };
+    return { ok: false, status: null, error: "No connection" };
   }
 }
 
 let running: Promise<number> | null = null;
 
 /**
- * Sends every waiting item (skipping ones the server refused, unless `retryId` names one), oldest first.
- * Stops at the first network failure. Returns how many became drafts.
+ * Sends this person's waiting items (skipping ones that already failed, unless `retryId` names one), oldest first.
+ * Only a network failure stops it and leaves the item waiting quietly; any other failed response marks that
+ * item with an error (so Retry / Remove show) and goes on to the next. Returns how many became drafts.
  */
-export function flush(retryId?: string): Promise<number> {
-  if (!queueAvailable()) return Promise.resolve(0);
-  if (running) return running.then(() => (retryId ? flush(retryId) : 0));
+export function flush(owner: string, retryId?: string): Promise<number> {
+  if (!queueAvailable() || !owner) return Promise.resolve(0);
+  if (running) return running.then(() => (retryId ? flush(owner, retryId) : 0));
   const work = async () => {
     let sent = 0;
-    for (const item of await list()) {
+    for (const item of await list(owner)) {
       if (item.error && item.id !== retryId) continue;
       if (typeof navigator !== "undefined" && navigator.onLine === false) break;
       const r = await post(item.files, item.names);
       if (r.ok) {
         await remove(item.id);
         sent++;
-      } else if (r.refused) {
-        await update({ ...item, error: r.error });
-      } else {
+      } else if (r.status === null) {
         if (item.id === retryId) await update({ ...item, error: undefined });
         break;
+      } else {
+        await update({ ...item, error: r.error });
       }
     }
     if (sent) window.dispatchEvent(new Event(SENT_EVENT));
@@ -134,24 +138,25 @@ export type UploadOutcome = { id: string } | { queued: true };
  * down (5xx), the files are kept in the queue instead, so the photo is not lost.
  * A refusal (4xx, e.g. an unsupported file) still throws, as before, so the person can choose another file.
  */
-export async function uploadOrQueue(files: File[]): Promise<UploadOutcome> {
+export async function uploadOrQueue(files: File[], owner: string): Promise<UploadOutcome> {
   if (files.length === 0) throw new Error("No file chosen");
-  const canQueue = queueAvailable();
+  const canQueue = queueAvailable() && !!owner;
   if (canQueue && typeof navigator !== "undefined" && navigator.onLine === false) {
-    await enqueue(files);
+    await enqueue(files, owner);
     return { queued: true };
   }
   const r = await post(files, files.map((f) => f.name));
   if (r.ok) return { id: r.id };
-  if (r.refused || !canQueue) throw new Error(r.error);
-  await enqueue(files);
+  const refused = r.status !== null && r.status < 500;
+  if (refused || !canQueue) throw new Error(r.error);
+  await enqueue(files, owner);
   return { queued: true };
 }
 
-/** Sends the queue now and whenever the browser comes back online. Returns a cleanup function. */
-export function startQueueSync(): () => void {
-  if (!queueAvailable()) return () => {};
-  const go = () => { void flush().catch(() => {}); };
+/** Sends this person's queue now and whenever the browser comes back online. Returns a cleanup function. */
+export function startQueueSync(owner: string): () => void {
+  if (!queueAvailable() || !owner) return () => {};
+  const go = () => { void flush(owner).catch(() => {}); };
   window.addEventListener("online", go);
   go();
   return () => window.removeEventListener("online", go);

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { QUEUE_EVENT, flush, list, remove, type QueuedUpload } from "@/lib/upload-queue";
+import { useQueueOwner } from "./UploadQueueSync";
 
 /** Thumbnail for a queued photo, made from the stored blob (PDFs get a plain tile). */
 function Thumb({ blob }: { blob: Blob | undefined }) {
@@ -22,7 +23,8 @@ function Thumb({ blob }: { blob: Blob | undefined }) {
 export default function QueuedUploads({ heading = false }: { heading?: boolean }) {
   const [items, setItems] = useState<QueuedUpload[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const load = useCallback(() => { list().then(setItems).catch(() => setItems([])); }, []);
+  const owner = useQueueOwner();
+  const load = useCallback(() => { list(owner).then(setItems).catch(() => setItems([])); }, [owner]);
   useEffect(() => {
     load();
     window.addEventListener(QUEUE_EVENT, load);
@@ -33,7 +35,7 @@ export default function QueuedUploads({ heading = false }: { heading?: boolean }
 
   async function retry(id: string) {
     setBusy(id);
-    await flush(id).catch(() => {});
+    await flush(owner, id).catch(() => {});
     setBusy(null);
   }
   async function drop(it: QueuedUpload) {

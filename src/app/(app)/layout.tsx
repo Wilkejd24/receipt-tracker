@@ -21,9 +21,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <b>Your data is not being saved.</b> {storage.message} In Railway, add a Volume to this service with mount path <code>/data</code>.
         </p>
       )}
-      {children}
-      <BottomNav />
-      <UploadQueueSync />
+      <UploadQueueSync userId={user.id}>
+        {children}
+        <BottomNav />
+      </UploadQueueSync>
       <Walkthrough auto={!getSettings(user.id).tourDoneAt} />
     </div>
   );
