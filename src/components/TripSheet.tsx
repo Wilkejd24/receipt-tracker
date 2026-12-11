@@ -71,6 +71,13 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
   const toLine = useRef<HTMLButtonElement>(null);
   const milesInput = useRef<HTMLInputElement>(null);
 
+  // Lock the page behind the sheet, as the capture and status sheets do, so it can't scroll into view on iPhone.
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
   // Saved places and the search centre come from Settings: Church for everyone, Home for its owner only.
   const [places, setPlaces] = useState<{ church: SavedPlaceView | null; home: SavedPlaceView | null; homeArea: SavedPlaceView | null }>({ church: null, home: null, homeArea: null });
   useEffect(() => {
@@ -218,7 +225,7 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
       <div className="relative pl-9">
         <span aria-hidden className={`absolute left-2 top-[26px] h-3.5 w-3.5 rounded-full ${which === "from" ? "bg-slate-500" : "bg-terracotta"}`} />
         <button ref={ref} type="button" onClick={() => setSearching(which)} aria-label={`${label}: ${e ? e.name : "search a place or address"}`}
-          className="flex min-h-[64px] w-full flex-col items-start justify-center py-2 pr-14 text-left">
+          className="flex min-h-[64px] -ml-2.5 w-[calc(100%-2.875rem)] flex-col items-start justify-center rounded-lg py-2 pl-2.5 pr-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta/60">
           <span className="text-sm text-slate-600">{label}</span>
           {e ? (
             saved(e) || e.kind === "here" ? (
@@ -251,7 +258,7 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
         <h2 className="font-display text-xl font-bold">{trip ? "Edit trip" : "Log a trip"}</h2>
         <span />
       </div>
-      <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-4">
+      <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-4">
         {usual.length > 0 && (
           <div>
             <p id="usual" className="label">Your usual trips</p>
@@ -281,9 +288,9 @@ export default function TripSheet({ trip, frequent, history = [], rates = [], on
           <div role="status" className="mt-2">
             {route.state === "busy" && <p className="text-sm text-slate-600">Finding the distance…</p>}
             {route.state === "ok" && (
-              <p className="flex min-h-[44px] items-center justify-between rounded-xl bg-sage-soft px-4 text-base text-sage-deep">
+              <p className="flex min-h-[56px] items-center justify-between gap-3 rounded-xl bg-sage-soft py-1.5 pl-4 pr-1.5 text-base text-sage-deep">
                 <span>{route.miles} mi by road, one way</span>
-                <button type="button" className="min-h-[44px] font-medium underline" onClick={() => milesInput.current?.focus()}>Edit</button>
+                <button type="button" className="min-h-[44px] shrink-0 rounded-xl bg-white px-4 text-base font-medium text-ink ring-1 ring-inset ring-alabaster hover:bg-alabaster-50" onClick={() => milesInput.current?.focus()}>Change miles</button>
               </p>
             )}
             {route.state === "error" && <p className="rounded-xl bg-amber-50 px-4 py-3 text-base text-amber-900">Couldn’t get the distance. Type the miles.</p>}
