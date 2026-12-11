@@ -36,8 +36,6 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
   const [sheet, setSheet] = useState<{ trip: Trip | null } | null>(startWithNewTrip ? { trip: null } : null);
   const [reportOpen, setReportOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  // Places from recent trips, newest first, offered as one-tap choices in the trip form.
-  const recentPlaces = Array.from(new Set(history.flatMap((t) => [t.startLocation, t.endLocation]).filter((x): x is string => !!x && x !== "My location"))).slice(0, 6);
   const [rateCheck, setRateCheck] = useState<RateCheck | null>(null);
 
   const rangeFor = useCallback((): { from: string; to: string } => (period === "all" ? { from: "", to: "" } : period === "custom" ? custom : datePreset(period)), [period, custom]);
@@ -89,7 +87,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
   async function repeat(t: Trip) {
     const d = new Date();
     const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    await fetch("/api/mileage", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date, miles: String(t.milesX100 / 100), roundTrip: t.roundTrip, description: t.description, startLocation: t.startLocation, endLocation: t.endLocation }) });
+    await fetch("/api/mileage", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date, miles: String(t.milesX100 / 100), roundTrip: t.roundTrip, description: t.description, startLocation: t.startLocation, endLocation: t.endLocation, startLat: t.startLat, startLon: t.startLon, endLat: t.endLat, endLon: t.endLon }) });
     reload();
   }
   async function remove(t: Trip) {
@@ -195,7 +193,7 @@ export default function MileageManager({ startWithNewTrip = false }: { startWith
 
       {sheet && (
         <>
-          <TripSheet key={sheet.trip?.id ?? "new"} trip={sheet.trip} frequent={frequent} history={history} rates={rates} recentPlaces={recentPlaces}
+          <TripSheet key={sheet.trip?.id ?? "new"} trip={sheet.trip} frequent={frequent} history={history} rates={rates}
             onClose={() => setSheet(null)} onSaved={() => { setSheet(null); reload(); }} />
           {sheet.trip && (
             <button onClick={() => remove(sheet.trip!)} className="fixed bottom-24 left-1/2 z-[60] -translate-x-1/2 text-sm text-red-700 underline">Remove this trip</button>

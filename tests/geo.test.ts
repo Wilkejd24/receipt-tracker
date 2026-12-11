@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { haversineMiles, milesFromMeters, photonLabel, routeMiles, searchPlaces, type PhotonProps } from "@/lib/geo";
+import { SEARCH_CAP, haversineMiles, milesFromMeters, photonLabel, photonParts, reverseArea, reverseHere, routeMiles, searchPlaces, takeSearch, type PhotonProps } from "@/lib/geo";
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
 const feature = (properties: PhotonProps, lon: number, lat: number) => ({ type: "Feature", properties: { countrycode: "US", ...properties }, geometry: { type: "Point", coordinates: [lon, lat] } });
 const fc = (features: unknown[]) => ({ type: "FeatureCollection", features });
 const CHURCH = { lat: 41.6445, lon: -87.9328 };
+const PEORIA = { lat: 40.6936, lon: -89.589 };
 
 describe("geo", () => {
   it("converts meters to miles, one decimal", () => {
@@ -24,97 +25,65 @@ describe("geo", () => {
     expect(photonLabel({ name: "CN Tower", street: "Front Street West", city: "Toronto", state: "Ontario", countrycode: "CA" })).toBe("CN Tower, Front Street West, Toronto, Ontario");
   });
 
-  it("searches near the person inside a ~30-mile box, nearest first, with a User-Agent (R1)", async () => {
+  it("splits a place into the name the UI shows and its street and city (SM-10c)", () => {
+    expect(photonParts({ name: "Panera Bread", housenumber: "496", street: "West Washington Street", city: "East Peoria", state: "Illinois", countrycode: "US" }))
+      .toEqual({ name: "Panera Bread", address: "496 West Washington Street, East Peoria" });
+    // no name: the street address is the name
+    expect(photonParts({ housenumber: "300", street: "Hamilton Boulevard", city: "Peoria", state: "Illinois", countrycode: "US" }))
+      .toEqual({ name: "300 Hamilton Boulevard", address: "Peoria" });
+    // a town: the state goes under it
+    expect(photonParts({ name: "Peoria", city: "Peoria", state: "Illinois", countrycode: "US", osm_key: "place" })).toEqual({ name: "Peoria", address: "IL" });
+  });
+
+  it("makes one Photon request biased to the centre, with no box and a User-Agent (TD-6)", async () => {
     const calls: { url: string; ua: string }[] = [];
     const f = ((u: string, init: RequestInit) => {
       calls.push({ url: u, ua: (init.headers as Record<string, string>)["User-Agent"] });
-      return json(fc([
-        feature({ name: "Starbucks", housenumber: "288", street: "Orland Square Drive", city: "Orland Park", state: "Illinois" }, -87.8510, 41.6210),
-        feature({ name: "Starbucks", housenumber: "1251", street: "State Street", city: "Lemont", state: "Illinois" }, -87.9990, 41.6700),
-        feature({ name: "Starbucks", housenumber: "14118", street: "South Bell Road", city: "Homer Glen", state: "Illinois" }, -87.9330, 41.6300),
-        feature({ name: "Starbuks", city: "Toronto", state: "Ontario", countrycode: "CA" }, -79.38, 43.65),
-        { type: "Feature", properties: { name: "Broken" }, geometry: { type: "Point" } },
-        ...Array.from({ length: 6 }, (_, i) => feature({ name: "Starbucks", city: "Joliet", state: "Illinois" }, -88.08 - i * 0.01, 41.52)),
-      ]));
+      return json(fc([feature({ name: "Panera Bread", housenumber: "4125", street: "North Sterling Avenue", city: "Peoria", state: "Illinois" }, -89.6457, 40.7417)]));
     }) as unknown as typeof fetch;
-    const r = await searchPlaces("starbuks", f, CHURCH);
+    const r = await searchPlaces("Pane", f, PEORIA);
     expect(calls).toHaveLength(1);
     const u = new URL(calls[0].url);
-    expect(u.origin).toBe("https://photon.komoot.io");
-    expect(u.pathname).toBe("/api");
-    expect(u.searchParams.get("q")).toBe("starbuks");
+    expect(u.origin + u.pathname).toBe("https://photon.komoot.io/api");
+    expect(u.searchParams.get("q")).toBe("Pane");
+    expect(u.searchParams.get("lat")).toBe(String(PEORIA.lat));
+    expect(u.searchParams.get("lon")).toBe(String(PEORIA.lon));
     expect(u.searchParams.get("limit")).toBe("15");
     expect(u.searchParams.get("lang")).toBe("en");
-    expect(u.searchParams.get("lat")).toBe("41.6445");
-    expect(u.searchParams.get("lon")).toBe("-87.9328");
-    const [minLon, minLat, maxLon, maxLat] = u.searchParams.get("bbox")!.split(",").map(Number);
-    expect(maxLat - minLat).toBeCloseTo(0.9, 3);
-    expect(maxLon - minLon).toBeCloseTo(0.9 / Math.cos((41.6445 * Math.PI) / 180), 3);
-    expect(Math.round(haversineMiles(CHURCH, { lat: maxLat, lon: CHURCH.lon }))).toBe(31);
-    expect(Math.round(haversineMiles(CHURCH, { lat: CHURCH.lat, lon: maxLon }))).toBeGreaterThanOrEqual(30);
+    expect(u.searchParams.has("bbox")).toBe(false);
     expect(calls[0].ua).toMatch(/ReceiptsMileageTracker/);
-    expect(r).toHaveLength(6);
-    expect(r[0]).toEqual({ label: "Starbucks, 14118 South Bell Road, Homer Glen, IL", lat: 41.63, lon: -87.933, away: 1 });
-    expect(r[1].label).toBe("Starbucks, 1251 State Street, Lemont, IL");
-    expect(r.every((p) => typeof p.away === "number")).toBe(true);
-    expect(r.map((p) => p.away)).toEqual([...r.map((p) => p.away!)].sort((a, b) => a - b));
-    expect(r.some((p) => p.label.includes("Toronto"))).toBe(false); // outside GEO_COUNTRIES
+    expect(r[0]).toMatchObject({ label: "Panera Bread, 4125 North Sterling Avenue, Peoria, IL", name: "Panera Bread", address: "4125 North Sterling Avenue, Peoria", far: false });
+    expect(r[0].away).toBeCloseTo(4.1, 0);
   });
 
-  it("searches everywhere, unbiased, only when the box has nothing, and sorts by distance (R2)", async () => {
-    const urls: string[] = [];
-    const f = ((u: string) => {
-      urls.push(u);
-      return json(fc(u.includes("bbox=") ? [] : [
-        feature({ name: "Indiana Convention Center", housenumber: "100", street: "South Capitol Avenue", city: "Indianapolis", state: "Indiana" }, -86.16, 39.765),
-        feature({ name: "Convention Centre", city: "Indianapolis", state: "Indiana", countrycode: "GB" }, -1.0, 52.0),
-        feature({ name: "Indianapolis Convention Center Annex", city: "Indianapolis", state: "Indiana" }, -86.10, 40.5),
-      ]));
-    }) as unknown as typeof fetch;
-    const r = await searchPlaces("Indianapolis Convention Center", f, CHURCH);
-    expect(urls).toHaveLength(2);
-    expect(urls[0]).toMatch(/bbox=/);
-    expect(urls[1]).not.toMatch(/bbox=|[?&]lat=|[?&]lon=/);
-    expect(r.map((p) => p.label)).toEqual(["Indianapolis Convention Center Annex, Indianapolis, IN", "Indiana Convention Center, 100 South Capitol Avenue, Indianapolis, IN"]);
-    expect(r[1].away).toBeGreaterThan(r[0].away!);
+  it("keeps only GEO_COUNTRIES, with the distance from the centre (SM-10a)", async () => {
+    const f = (() => json(fc([
+      feature({ name: "Panera", state: "Maharashtra", countrycode: "IN", osm_key: "place", type: "village" }, 74.0, 18.5),
+      feature({ name: "Panera", state: "Lombardy", countrycode: "IT", osm_key: "place", type: "village" }, 9.6, 45.6),
+      feature({ name: "Panera Bread", housenumber: "496", street: "West Washington Street", city: "East Peoria", state: "Illinois" }, -89.5567, 40.6720),
+      { type: "Feature", properties: { name: "Broken", countrycode: "US" }, geometry: { type: "Point" } },
+    ]))) as unknown as typeof fetch;
+    const r = await searchPlaces("Panera", f, PEORIA);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ name: "Panera Bread", address: "496 West Washington Street, East Peoria", far: false });
+    expect(typeof r[0].away).toBe("number");
+    expect(r[0].away).toBeLessThan(5);
   });
 
-  it("without a location, boxes the default center, then falls back, and adds no distance (R3)", async () => {
-    const urls: string[] = [];
-    const f = ((u: string) => {
-      urls.push(u);
-      return json(fc(u.includes("bbox=") ? [] : [
-        feature({ name: "Peoria", county: "Peoria", state: "Illinois", osm_key: "place", type: "city" }, -89.589, 40.694),
-        feature({ name: "Peoria", county: "Maricopa", state: "Arizona", osm_key: "place", type: "city" }, -112.24, 33.58),
-      ]));
-    }) as unknown as typeof fetch;
-    const r = await searchPlaces("Peoria, IL", f);
-    expect(urls).toHaveLength(2);
-    const u = new URL(urls[0]);
-    expect(u.searchParams.get("lat")).toBe("41.6445"); // the church, by default
-    expect(u.searchParams.get("bbox")).toBeTruthy();
-    expect(urls[1]).not.toMatch(/bbox=|[?&]lat=/);
-    expect(r[0]).toEqual({ label: "Peoria, IL", lat: 40.694, lon: -89.589 });
-    expect(r.every((p) => p.away === undefined)).toBe(true);
+  it("sorts nearest first and marks results past 45 miles as far (SM-10b)", async () => {
+    const f = (() => json(fc([
+      feature({ name: "Costco", city: "Chicago", state: "Illinois" }, -87.65, 41.88), // about 120 mi
+      feature({ name: "Costco", city: "Peoria", state: "Illinois" }, -89.55, 40.73), // about 3 mi
+    ]))) as unknown as typeof fetch;
+    const r = await searchPlaces("Costco far test", f, PEORIA);
+    expect(r.map((p) => p.address)).toEqual(["Peoria", "Chicago"]);
+    expect(r[0].away).toBeLessThan(5);
+    expect(r[0].far).toBe(false);
+    expect(r[1].away).toBeGreaterThan(100);
+    expect(r[1].far).toBe(true);
   });
 
-  it("home-area lookups ask only for towns, cities and ZIP codes, so a nearby street can't answer them (R3)", async () => {
-    const urls: string[] = [];
-    // like the live server: a box around the church holds "South Peoria Street", but no place named Peoria
-    const f = ((u: string) => {
-      urls.push(u);
-      const areas = u.includes("osm_tag=place");
-      if (u.includes("bbox=")) return json(fc(areas ? [] : [feature({ name: "South Peoria Street", city: "Chicago", state: "Illinois", osm_key: "highway" }, -87.64, 41.66)]));
-      return json(fc([feature({ name: "Peoria", state: "Illinois", osm_key: "place", type: "city" }, -89.589, 40.694)]));
-    }) as unknown as typeof fetch;
-    const r = await searchPlaces("Peoria IL home", f, undefined, { areasOnly: true });
-    expect(urls).toHaveLength(2);
-    expect(urls.every((u) => u.includes("osm_tag=place"))).toBe(true);
-    expect(urls[0]).toMatch(/bbox=/);
-    expect(r[0].label).toBe("Peoria, IL");
-  });
-
-  it("centers on GEO_DEFAULT_NEAR and limits to GEO_COUNTRIES when set", async () => {
+  it("without a centre, biases to GEO_DEFAULT_NEAR, and reads PHOTON_URL and GEO_COUNTRIES", async () => {
     vi.stubEnv("GEO_DEFAULT_NEAR", "40.69, -89.59");
     vi.stubEnv("GEO_COUNTRIES", "us,ca");
     vi.stubEnv("PHOTON_URL", "https://photon.example.org/");
@@ -127,51 +96,118 @@ describe("geo", () => {
       expect(u.searchParams.get("lat")).toBe("40.69");
       expect(u.searchParams.get("lon")).toBe("-89.59");
       expect(r.map((p) => p.label)).toEqual(["CN Tower, Toronto, Ontario"]);
+      expect(r[0].far).toBe(true);
     } finally { vi.unstubAllEnvs(); }
   });
 
-  it("retries once when the server times out or is busy, then succeeds (R4)", async () => {
-    for (const fail of [() => Promise.reject(new DOMException("timed out", "TimeoutError")), () => json({}, 503), () => json({}, 429), () => Promise.resolve(new Response("<html>busy</html>", { status: 200 }))]) {
+  it("home-area lookups ask only for towns, cities and ZIP codes, and keep Photon's order", async () => {
+    const urls: string[] = [];
+    const f = ((u: string) => {
+      urls.push(u);
+      return json(fc([
+        feature({ name: "Peoria", state: "Illinois", osm_key: "place", type: "city" }, -89.589, 40.694),
+        feature({ name: "Peoria Heights", state: "Illinois", osm_key: "place", type: "town" }, -89.573, 40.747),
+      ]));
+    }) as unknown as typeof fetch;
+    const r = await searchPlaces("Peoria IL home", f, { lat: 40.75, lon: -89.57 }, { areasOnly: true });
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).toContain("osm_tag=place");
+    expect(r[0].label).toBe("Peoria, IL");
+  });
+
+  it("fails at once on an error reply, with no retry (TD-7)", async () => {
+    for (const fail of [() => json({}, 503), () => json({}, 429), () => json({}, 400), () => Promise.reject(new TypeError("fetch failed")), () => Promise.resolve(new Response("<html>busy</html>", { status: 200 }))]) {
       let calls = 0;
-      const f = (() => { calls++; return calls === 1 ? fail() : json(fc([feature({ name: "Lemont High School", street: "Porter Street", city: "Lemont", state: "Illinois" }, -88.0, 41.67)])); }) as unknown as typeof fetch;
-      const r = await searchPlaces(`lemont high ${calls}${Math.random()}`, f, CHURCH);
-      expect(calls).toBe(2);
-      expect(r[0].label).toBe("Lemont High School, Porter Street, Lemont, IL");
+      const f = (() => { calls++; return fail(); }) as unknown as typeof fetch;
+      await expect(searchPlaces(`down ${Math.random()}`, f, PEORIA)).rejects.toThrow();
+      expect(calls).toBe(1);
     }
   });
 
-  it("gives up after two failed attempts and does not retry a 4xx (R5)", async () => {
-    let calls = 0;
-    const down = (() => { calls++; return json({}, 502); }) as unknown as typeof fetch;
-    await expect(searchPlaces("server down", down, CHURCH)).rejects.toThrow(/failed/);
-    expect(calls).toBe(2);
-    calls = 0;
-    const offline = (() => { calls++; return Promise.reject(new TypeError("fetch failed")); }) as unknown as typeof fetch;
-    await expect(searchPlaces("offline place", offline)).rejects.toThrow();
-    expect(calls).toBe(2);
-    calls = 0;
-    const bad = (() => { calls++; return json({}, 400); }) as unknown as typeof fetch;
-    await expect(searchPlaces("bad request", bad)).rejects.toThrow(/400/);
-    expect(calls).toBe(1);
+  it("gives up after 4 s when Photon never answers, after one request (SM-10d)", async () => {
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      const never = (() => { calls++; return new Promise(() => {}); }) as unknown as typeof fetch;
+      const p = searchPlaces("never answers", never, PEORIA);
+      const done = vi.fn();
+      p.catch(done);
+      await vi.advanceTimersByTimeAsync(3900);
+      expect(done).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(done).toHaveBeenCalledTimes(1);
+      await expect(p).rejects.toThrow(/timed out/);
+      expect(calls).toBe(1);
+    } finally { vi.useRealTimers(); }
   });
 
-  it("skips short queries and serves repeats from the cache (R6)", async () => {
+  it("needs 2 characters and serves repeats from the cache", async () => {
     let calls = 0;
     const f = (() => { calls++; return json(fc([feature({ name: "Jewel-Osco", street: "Bell Road", city: "Homer Glen", state: "Illinois" }, -87.94, 41.6)])); }) as unknown as typeof fetch;
-    expect(await searchPlaces("ab", f)).toEqual([]);
-    expect(await searchPlaces("  ab  ", f, CHURCH)).toEqual([]);
+    expect(await searchPlaces("a", f)).toEqual([]);
+    expect(await searchPlaces("  b  ", f, CHURCH)).toEqual([]);
     expect(calls).toBe(0);
     const first = await searchPlaces("Jewel Osco", f, CHURCH);
     expect(await searchPlaces("  jewel   OSCO ", f, CHURCH)).toEqual(first);
     expect(calls).toBe(1);
+    expect(await searchPlaces("je", f, CHURCH)).toHaveLength(1);
+    expect(calls).toBe(2);
   });
 
-  it("never calls Nominatim to search", async () => {
-    const urls: string[] = [];
-    const f = ((u: string) => { urls.push(u); return json(fc([])); }) as unknown as typeof fetch;
-    await searchPlaces("nothing anywhere", f, CHURCH);
-    expect(urls).toHaveLength(2);
-    expect(urls.every((u) => u.startsWith("https://photon.komoot.io/api?"))).toBe(true);
+  it("caps each person at 60 searches a minute (SM-10e)", () => {
+    const t0 = 1_000_000;
+    for (let i = 0; i < SEARCH_CAP; i++) expect(takeSearch("cap-user", t0 + i)).toBe(true);
+    expect(takeSearch("cap-user", t0 + 100)).toBe(false); // the 61st
+    expect(takeSearch("someone-else", t0 + 100)).toBe(true);
+    expect(takeSearch("cap-user", t0 + 60_000)).toBe(true); // the next minute works
+  });
+
+  describe("Here label (TD-8, SM-10f)", () => {
+    const CH = { lat: 40.6936, lon: -89.589 };
+    const church = { kind: "church" as const, ...CH };
+    // About 200 m north-east of the point: a business. The point itself sits on an addressed building.
+    const point = { lat: 40.7000, lon: -89.6000 };
+    const reverse = (urls: string[] = []) => ((u: string) => {
+      urls.push(u);
+      return json(fc([
+        feature({ name: "Law Office", housenumber: "401", street: "Main Street", city: "Peoria", state: "Illinois", osm_key: "office" }, -89.5985, 40.7012),
+        feature({ housenumber: "300", street: "Hamilton Boulevard", city: "Peoria", state: "Illinois", osm_key: "building" }, -89.60001, 40.70001),
+        feature({ name: "Hamilton Boulevard", city: "Peoria", state: "Illinois", osm_key: "highway" }, -89.6001, 40.7001),
+      ]));
+    }) as unknown as typeof fetch;
+
+    it("names a saved place within 0.1 mi", async () => {
+      const near = { lat: CH.lat + 0.0007, lon: CH.lon }; // about 0.05 mi
+      expect(haversineMiles(near, CH)).toBeLessThan(0.1);
+      const r = await reverseHere(near, [church], reverse());
+      expect(r).toMatchObject({ label: "Church", name: "Church", saved: "church", area: "Peoria, IL" });
+    });
+
+    it("uses the street address, not a business 200 m away", async () => {
+      const urls: string[] = [];
+      const r = await reverseHere(point, [church], reverse(urls));
+      expect(new URL(urls[0]).pathname).toBe("/reverse");
+      expect(r).toEqual({ label: "300 Hamilton Boulevard, Peoria, IL", name: "300 Hamilton Boulevard", saved: null, area: "Peoria, IL" });
+    });
+
+    it("uses a business name only within 30 m", async () => {
+      const f = (() => json(fc([
+        feature({ name: "St. Mary’s Hospital", housenumber: "530", street: "Northeast Glen Oak Avenue", city: "Peoria", state: "Illinois", osm_key: "amenity" }, -89.58, 40.70011),
+      ]))) as unknown as typeof fetch;
+      const r = await reverseHere({ lat: 40.7, lon: -89.58 }, [], f);
+      expect(r).toMatchObject({ name: "St. Mary’s Hospital", label: "St. Mary’s Hospital, 530 Northeast Glen Oak Avenue, Peoria, IL", saved: null });
+    });
+
+    it("gives an empty label when reverse lookup fails, but still finds a saved place", async () => {
+      const down = (() => json({}, 500)) as unknown as typeof fetch;
+      expect(await reverseHere({ lat: 10, lon: 10 }, [church], down)).toEqual({ label: "", name: "", saved: null, area: "" });
+      expect((await reverseHere({ lat: CH.lat, lon: CH.lon + 0.0001 }, [church], down)).label).toBe("Church");
+      expect(await reverseArea({ lat: 11, lon: 11 }, down)).toBe("");
+    });
+
+    it("names the search centre's town", async () => {
+      expect(await reverseArea({ lat: 40.71, lon: -89.61 }, reverse())).toBe("Peoria, IL");
+    });
   });
 
   it("measures straight-line distance", () => {

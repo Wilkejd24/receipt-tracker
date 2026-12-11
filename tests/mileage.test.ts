@@ -111,6 +111,58 @@ describe("saved data", () => {
   });
 });
 
+describe("trip places (TD-3, TD-5)", () => {
+  it("stores picked ends' coordinates rounded to 5 decimals, and nulls for a typed end (SM-10g)", () => {
+    const id = (m.mileage.createTrip(U, {
+      ...trip("2026-04-01", "6.2"), startLocation: "Panera Bread, 4125 N Sterling Ave, Peoria, IL", startLat: 40.6936123, startLon: -89.5889456,
+      endLocation: "Pnaera Peoria", endLat: null, endLon: null,
+    }) as { id: string }).id;
+    const t = m.mileage.queryTrips(U, { from: "2026-04-01", to: "2026-04-01" }).find((x) => x.id === id)!;
+    expect(t).toMatchObject({ startLat: 40.69361, startLon: -89.58895, endLocation: "Pnaera Peoria", endLat: null, endLon: null });
+    // out of range, half a pair, not a number, or no label: stored as null
+    for (const bad of [{ startLat: 91, startLon: 1 }, { startLat: 40, startLon: -181 }, { startLat: 40, startLon: null }, { startLat: "40", startLon: "-89" }]) {
+      const r = m.mileage.createTrip(U, { ...trip("2026-04-02", "1"), startLocation: "Somewhere", ...(bad as object) }) as { id: string };
+      const v = m.mileage.queryTrips(U, { from: "2026-04-02", to: "2026-04-02" }).find((x) => x.id === r.id)!;
+      expect([v.startLat, v.startLon]).toEqual([null, null]);
+    }
+    const noLabel = m.mileage.createTrip(U, { ...trip("2026-04-03", "1"), startLocation: "", startLat: 40, startLon: -89 }) as { id: string };
+    expect(m.mileage.queryTrips(U, { from: "2026-04-03", to: "2026-04-03" }).find((x) => x.id === noLabel.id)!.startLat).toBeNull();
+    // an edit that sends no coordinates clears them
+    expect(m.mileage.updateTrip(U, id, { ...trip("2026-04-01", "6.2"), startLocation: "Typed now" })).toEqual({ ok: true });
+    expect(m.mileage.queryTrips(U, { from: "2026-04-01", to: "2026-04-01" }).find((x) => x.id === id)!.startLat).toBeNull();
+  });
+
+  it("stores a Home end as \"Home\", never the street, and the CSV prints Home (INV-3)", async () => {
+    const { getDb } = await import("@/db");
+    const { settings, users } = await import("@/db/schema");
+    getDb().insert(users).values({ id: U, name: "Me" }).onConflictDoNothing().run();
+    getDb().insert(settings).values({ userId: U }).onConflictDoNothing().run();
+    const { eq } = await import("drizzle-orm");
+    getDb().update(settings).set({ homeLabel: "12 Elm Street, Peoria, IL", homeLat: 40.7, homeLon: -89.6, homePrecision: "address" }).where(eq(settings.userId, U)).run();
+    const a = m.mileage.createTrip(U, { ...trip("2026-05-01", "4"), startLocation: "Church", startSaved: "church", startLat: 40.69, startLon: -89.58, endLocation: "12 Elm Street, Peoria, IL", endSaved: "home", endLat: 40.7, endLon: -89.6 }) as { id: string };
+    // a client that forgets endSaved still can't store the street
+    const b = m.mileage.createTrip(U, { ...trip("2026-05-02", "4"), startLocation: "12 ELM STREET, PEORIA, IL", endLocation: "Costco" }) as { id: string };
+    const may = m.mileage.queryTrips(U, { from: "2026-05-01", to: "2026-05-31" }, "asc");
+    expect(may.find((t) => t.id === a.id)).toMatchObject({ startLocation: "Church", endLocation: "Home", endLat: 40.7, endLon: -89.6 });
+    expect(may.find((t) => t.id === b.id)).toMatchObject({ startLocation: "Home", endLocation: "Costco" });
+    const csv = m.report.mileageCsv(may);
+    expect(csv).toContain(",Church,Home,");
+    expect(csv).toContain(",Home,Costco,");
+    expect(csv.toLowerCase()).not.toContain("elm street");
+    // a city-or-ZIP home area is an ordinary place name, not private
+    getDb().update(settings).set({ homeLabel: "Peoria, IL", homePrecision: "area" }).where(eq(settings.userId, U)).run();
+    const c = m.mileage.createTrip(U, { ...trip("2026-05-03", "4"), endLocation: "Peoria, IL" }) as { id: string };
+    expect(m.mileage.queryTrips(U, { from: "2026-05-03", to: "2026-05-03" }).find((t) => t.id === c.id)!.endLocation).toBe("Peoria, IL");
+    getDb().update(settings).set({ homeLabel: null, homeLat: null, homeLon: null, homePrecision: null }).where(eq(settings.userId, U)).run();
+  });
+
+  it("usual trips keep their coordinates and the Home rule", async () => {
+    expect(m.mileage.saveFrequent(U, "Church run", { ...trip("", "3.1"), startLocation: "Church", startSaved: "church", startLat: 40.6936123, startLon: -89.5889456, endLocation: "Costco", endLat: 40.75, endLon: -89.61 })).toEqual({ ok: true });
+    const f = m.mileage.listFrequent(U).find((x) => x.label === "Church run")!;
+    expect(f).toMatchObject({ startLocation: "Church", startLat: 40.69361, startLon: -89.58895, endLat: 40.75, endLon: -89.61 });
+  });
+});
+
 describe("exports", () => {
   const opts = { personName: "Jane Pastor", periodLabel: "2025-12-01 to 2026-02-28" };
   it("CSV has a total row and guards formulas", async () => {
@@ -148,7 +200,7 @@ describe("exports", () => {
   it("PDF paginates a long trip list", async () => {
     const many = Array.from({ length: 120 }, (_, i) => ({
       id: String(i), date: "2026-01-02", milesX100: 500, roundTrip: false, totalMilesX100: 500, description: `Trip ${i}`,
-      startLocation: "Home", endLocation: "Church", rateX10000: 7250,
+      startLocation: "Home", endLocation: "Church", startLat: null, startLon: null, endLat: null, endLon: null, rateX10000: 7250,
     }));
     const pdf = await m.report.buildMileageReport(many, opts);
     const file = path.join(process.env.DATA_DIR!, "many.pdf");

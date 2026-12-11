@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { frequentTrips, mileageRates, mileageTrips, organizations } from "@/db/schema";
 import { newId } from "./expenses";
 import { orgIdOf } from "./org";
+import { getSettings } from "./settings";
 
 /**
  * Mileage rules
@@ -50,6 +51,7 @@ export function rangesOverlap(a: { from: string; to: string | null }, b: { from:
 export interface TripView {
   id: string; date: string; milesX100: number; roundTrip: boolean; totalMilesX100: number;
   description: string; startLocation: string | null; endLocation: string | null;
+  startLat: number | null; startLon: number | null; endLat: number | null; endLon: number | null;
   rateX10000: number | null;
 }
 export interface MileageSummary { trips: number; totalMilesX100: number; unrated: number; cents: number }
@@ -106,27 +108,59 @@ export function removeRate(userId: string, id: string) {
 }
 
 // ---------- trips ----------
+export type SavedEnd = "home" | "church" | null;
 export interface TripInput {
   date: string; miles: string; roundTrip: boolean; description: string;
   startLocation?: string | null; endLocation?: string | null;
+  /** Coordinates of a picked end. Null or missing for a place typed by hand. */
+  startLat?: number | null; startLon?: number | null; endLat?: number | null; endLon?: number | null;
+  /** Set when the end is a saved place: "home" stores the label "Home", never the street (TD-5). */
+  startSaved?: SavedEnd; endSaved?: SavedEnd;
 }
-function clean(userInput: TripInput): { ok: true; v: { date: string; milesX100: number; roundTrip: boolean; description: string; startLocation: string | null; endLocation: string | null } } | { error: string } {
+interface CleanTrip {
+  date: string; milesX100: number; roundTrip: boolean; description: string;
+  startLocation: string | null; endLocation: string | null;
+  startLat: number | null; startLon: number | null; endLat: number | null; endLon: number | null;
+}
+
+/** A coordinate rounded to 5 decimals (about 1 m), or null when missing or out of range. */
+function coord(v: unknown, max: number): number | null {
+  if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > max) return null;
+  return Math.round(v * 1e5) / 1e5;
+}
+/** One end of a trip: its label and coordinates, with the Home and Church rules applied. */
+function end(label: string | null | undefined, lat: unknown, lon: unknown, saved: unknown, homeLabel: string | null): { label: string | null; lat: number | null; lon: number | null } {
+  let l = label?.trim() ? label.trim().slice(0, 200) : null;
+  // Home stays private: a saved Home end, or a label equal to the person's home address, is stored as "Home".
+  if (saved === "home" || (l && homeLabel?.trim() && l.toLowerCase() === homeLabel.trim().toLowerCase())) l = "Home";
+  else if (saved === "church") l = "Church";
+  const la = coord(lat, 90), lo = coord(lon, 180);
+  return l && la !== null && lo !== null ? { label: l, lat: la, lon: lo } : { label: l, lat: null, lon: null };
+}
+function clean(userId: string, userInput: TripInput): { ok: true; v: CleanTrip } | { error: string } {
   if (!isDate(userInput.date)) return { error: "Pick the date of the trip." };
   const miles = parseMilesX100(userInput.miles);
   if (miles === null) return { error: "Enter the miles as a number greater than zero." };
-  const t = (s: string | null | undefined) => (s?.trim() ? s.trim().slice(0, 200) : null);
-  return { ok: true, v: { date: userInput.date, milesX100: miles, roundTrip: !!userInput.roundTrip, description: (userInput.description ?? "").trim().slice(0, 500), startLocation: t(userInput.startLocation), endLocation: t(userInput.endLocation) } };
+  // Only a street-address Home is private; a city or ZIP home area ("Peoria, IL") is an ordinary place name.
+  const s = getSettings(userId);
+  const homeLabel = s.homePrecision === "address" ? s.homeLabel : null;
+  const a = end(userInput.startLocation, userInput.startLat, userInput.startLon, userInput.startSaved, homeLabel);
+  const b = end(userInput.endLocation, userInput.endLat, userInput.endLon, userInput.endSaved, homeLabel);
+  return { ok: true, v: {
+    date: userInput.date, milesX100: miles, roundTrip: !!userInput.roundTrip, description: (userInput.description ?? "").trim().slice(0, 500),
+    startLocation: a.label, endLocation: b.label, startLat: a.lat, startLon: a.lon, endLat: b.lat, endLon: b.lon,
+  } };
 }
 
 export function createTrip(userId: string, input: TripInput): { ok: true; id: string } | { error: string } {
-  const c = clean(input);
+  const c = clean(userId, input);
   if ("error" in c) return c;
   const id = newId();
   getDb().insert(mileageTrips).values({ id, userId, ...c.v }).run();
   return { ok: true, id };
 }
 export function updateTrip(userId: string, id: string, input: TripInput): { ok: true } | { error: string } {
-  const c = clean(input);
+  const c = clean(userId, input);
   if ("error" in c) return c;
   const r = getDb().update(mileageTrips).set(c.v).where(and(eq(mileageTrips.id, id), eq(mileageTrips.userId, userId))).run();
   return r.changes ? { ok: true } : { error: "Trip not found." };
@@ -146,6 +180,7 @@ export function queryTrips(userId: string, f: TripFilter = {}, order: "asc" | "d
   return rows.map((r) => ({
     id: r.id, date: r.date, milesX100: r.milesX100, roundTrip: r.roundTrip, totalMilesX100: effectiveMilesX100(r),
     description: r.description, startLocation: r.startLocation, endLocation: r.endLocation,
+    startLat: r.startLat, startLon: r.startLon, endLat: r.endLat, endLon: r.endLon,
     rateX10000: rateForDate(rates, r.date)?.rateX10000 ?? null,
   }));
 }
@@ -156,7 +191,7 @@ export function listFrequent(userId: string) {
 }
 export function saveFrequent(userId: string, label: string, input: TripInput): { ok: true } | { error: string } {
   if (!label.trim()) return { error: "Give the frequent trip a name." };
-  const c = clean({ ...input, date: "2000-01-01" });
+  const c = clean(userId, { ...input, date: "2000-01-01" });
   if ("error" in c) return c;
   const { date: _d, ...rest } = c.v;
   void _d;
