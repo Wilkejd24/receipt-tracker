@@ -2,3 +2,4 @@
 - (outcome) Justin: staff hand in 1-2x/week, not monthly. Room found trips have no status column, so weekly mileage hand-in can't tell which trips were already handed in; D1 (receipts-only hand-in) now contested by Sofia.
 - (outcome) Justin: mileage cadence varies by person; he hands mileage in once a year, others more often. Supports D1 (separate mileage report); trip status still open as a need for frequent filers only.
 - (outcome by bmad-agent-analyst) Justin corrected Mary: no consistent hand-in rhythm for anyone, receipts or mileage; it varies by person. Room open: John wants an age-of-oldest-receipt nudge on Home, Sally fears nagging, Sofia guards scope. Amelia 'wants it written down' that trip status is the exact fix (callback).
+- (outcome by bmad-agent-pm) Justin ruled: no days-since/oldest-receipt reminder on Home. Sally won; John lost and said he'd accept it but not agree. Sofia filed it as 'D4'. Running bit: John vs Sally on red vs gray.
