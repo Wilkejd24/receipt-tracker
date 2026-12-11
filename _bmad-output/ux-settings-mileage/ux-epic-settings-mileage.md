@@ -25,6 +25,7 @@ updated: "2026-12-11"
 - [Microcopy and accessibility](#microcopy-and-accessibility)
 - [Mockups and visual references](#mockups-and-visual-references): 9 screens
 - [System impact and deferred](#system-impact-and-deferred): schema, Photon, OSRM
+- [Technical review](#technical-review): TD-1 to TD-8, Winston's decisions for the build
 - [Open questions](#open-questions)
 
 ## Context and inherited system
@@ -82,7 +83,7 @@ flowchart LR
 The full matrix is in [EXPERIENCE.md › State Patterns](EXPERIENCE.md#state-patterns). The ones that drove the design:
 
 - **Location off or slow:** the Here suggestion is left out. The search view shows Here as unavailable, with a one-line "How to turn it on". This replaces the current warning box. The search centre falls back to Home, then Church.
-- **Search down or offline:** saved and recent places keep working, because their coordinates are stored (needs the schema change below). "Use as typed" always works.
+- **Search down or offline:** saved and recent places keep working while the map service is down, because their coordinates are stored (TD-3). With the phone fully offline the app itself can't load, so "offline" here means the map service, not the phone. "Use as typed" always works.
 - **No match:** a hint plus "Use “…” as typed". Results never jump silently from nearby to nationwide; farther results get a "Farther away" heading.
 - **Route error:** the distance strip asks for typed miles and focuses the miles input.
 - **No rate / rate check due:** one line each. The IRS check shows to admins only.
@@ -118,6 +119,27 @@ All nine are in [mockups/index.html](mockups/index.html), one PNG per screen. EX
 - **Public Photon is best effort:** 2 of 5 quick test requests got no answer. If staff hit the search-down state often, self-host Photon (it is a single Java service with a large data download); that is a decision for Winston.
 - **Revamp follow-through:** the trip sheet's `window.prompt` and `window.alert` are replaced, per the revamp's no-hidden-actions principle.
 - **Deferred:** offline trip saving (the receipt upload queue doesn't cover trips); a map preview of the route; desktop layouts.
+
+## Technical review
+
+Winston, 2026-12-11. Read against `src/db/schema.ts`, `src/lib/geo.ts`, `src/lib/settings.ts`, `src/app/api/geo/*`, `src/app/api/settings/route.ts` and `tests/geo.test.ts`. The data change and the Photon switch are sound. These decisions fix only what two builders could do differently.
+
+| ID | Handle | Decision |
+|---|---|---|
+| TD-1 | **One additive migration** | One migration adds nullable columns only: `organizations.church_label`, `church_lat`, `church_lon`; `settings.home_precision`; `mileage_trips.start_lat`, `start_lon`, `end_lat`, `end_lon`; the same four on `frequent_trips`. No backfill, no rename, no drop. Startup migration against live data is safe. |
+| TD-2 | **Church place on the org** | Church lives on `organizations`, read via `orgIdOf(userId)`. Every member can read it (as `church` on `GET /api/settings`); only admins write it, through a new `PUT /api/org/church` that calls `denyUnlessAdmin()`. |
+| TD-3 | **Coordinates on trips** | Trips and usual trips store the coordinates of each picked end, rounded to 5 decimals. A typed place stores null coordinates. Recent places come from the trips the Mileage page already loads (the last year), newest first, distinct by label. Older trips with no coordinates fall back to a search when tapped, as today. |
+| TD-4 | **Home reuses settings** | Home stays in `settings.home_label`, `home_lat`, `home_lon`. `home_precision` is `"address"` or `"area"`; null means `"area"` (every existing row is a city or ZIP). Only `"address"` is offered as the saved place Home; both centre searches. The settings API accepts a picked place `{label, lat, lon, precision}` instead of geocoding a typed `homeArea` itself. |
+| TD-5 | **Home stays private** | A trip end picked as Home stores the label "Home", so reports and CSVs print "Home". The street address is returned only to its owner. The admin backup already holds `settings`, so trip coordinates add no new exposure. |
+| TD-6 | **Photon behind `geo.ts`** | `searchPlaces` and `reversePlace` call Photon (`PHOTON_URL`, default `https://photon.komoot.io`) with `q`, `lat`, `lon`, `limit=15` and `lang=en`: one request per search, replacing the three-ring Nominatim loop. The server keeps results whose `countrycode` is in `GEO_COUNTRIES`, adds `away`, sorts nearest first, and marks results beyond 45 miles as `far`. Labels come from Photon's `name`, `housenumber`, `street`, `city` and `state`. Remove `NOMINATIM_URL` and the 1.1 s global queue; keep the User-Agent, the 1-hour cache and `OSRM_URL` for `/api/geo/route`. |
+| TD-7 | **Timeout, no fallback** | Photon calls time out after 4 s. On a timeout or a non-2xx response the route returns the existing 502 search-down error. There is no retry and no second provider: the next keystroke pause retries naturally. A per-user cap of 60 searches a minute (in memory) protects the public server from a runaway client. |
+| TD-8 | **Here label on the server** | `GET /api/geo/where?near=…&mode=here` returns the Here label. The server applies the rule in [Chosen provider: Photon](EXPERIENCE.md#chosen-provider-photon) (saved place within 0.1 mi, else street address, business name only within 30 m), because only the server knows the saved places. |
+
+**Public Photon, for now.** Photon's public server is offered for fair use with no availability promise (from memory of komoot's page; check it before launch). For about a dozen staff that is enough. Self-hosting is a separate Java service with a large data download, which is more than this one-service Railway deployment needs today. **Revisit** if staff report "Search isn't working" more than occasionally; `PHOTON_URL` makes the switch a config change.
+
+**Tests:** rewrite the Nominatim fixtures in `tests/geo.test.ts` as Photon GeoJSON. Cover the country filter (the India/Italy "Panera" case), the far marker, the label build, the Here rule and the 4 s timeout. Update `README.md`'s geo row.
+
+**Slicing order for Sofia:** TD-1 first (every later slice reads its columns). Then TD-6 to TD-8, which are independent of the UI. The UI slices follow: Settings hub, Mileage tab, trip sheet with place search.
 
 ## Open questions
 

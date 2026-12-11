@@ -147,7 +147,7 @@ The privacy line in the search view reads: "Places you search are sent to our ma
 | Rate check due | Mileage tab | Admin only: one amber line "Is $0.70 still the IRS rate? Check", which opens Mileage rate. Staff see nothing. |
 | Location off | Place search, trip sheet | The Here row in search shows "Location is off for this app · How to turn it on". The how-to opens a small sheet. The trip sheet shows no Here suggestion. |
 | Location slow | Trip sheet | IF the location takes more than 5 s, THEN the trip sheet shall show no Here suggestion. The Here row in search keeps trying. |
-| Search error / offline | Place search | Info line "Search isn’t working right now…". Saved and recent places still work. "Use as typed" still works. |
+| Search error (map service down) | Place search | Info line "Search isn’t working right now…". Saved and recent places still work. "Use as typed" still works. |
 | No match | Place search | "No places match “…”" with a hint, and the "Use as typed" row. |
 | Route error | Trip sheet | Distance strip reads "Couldn’t get the distance. Type the miles." The miles input gets focus. |
 | Typed place | Trip sheet | A place used as typed has no coordinates. The distance strip does not appear. The miles input shows. |
