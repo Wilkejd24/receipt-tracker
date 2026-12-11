@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { RecentPlace } from "@/lib/usual-trips";
+import { savedHerePick } from "@/lib/places";
 
 /** A place the person picked. `lat`/`lon` are null for a place used as typed. */
 export interface PickedPlace {
@@ -12,6 +13,8 @@ export interface PickedPlace {
   lat: number | null; lon: number | null;
   /** A saved place ("church", "home") or Here. */
   kind: "church" | "home" | "here" | "result" | "recent" | "typed";
+  /** For a saved Home: "address" (house, named place, street) or "area" (city, ZIP). Set on search results and saved-mode Here. */
+  precision?: "address" | "area";
 }
 export interface SavedPlaceView { label: string; lat: number; lon: number }
 /** Where the phone is, as the trip sheet found it. */
@@ -21,8 +24,8 @@ export type HereState =
   | { status: "ok"; lat: number; lon: number; label: string; name: string; saved: "church" | "home" | null; area: string };
 export interface Centre { lat: number; lon: number; /** "Peoria, IL", "your home area, Peoria, IL", "Church" */ label: string }
 
-interface Result { label: string; name: string; address: string; lat: number; lon: number; away?: number; far?: boolean }
-interface Row { id: string; icon: Icon; title: ReactNode; sub?: ReactNode; miles?: number | null; pick: () => void }
+interface Result { label: string; name: string; address: string; lat: number; lon: number; away?: number; far?: boolean; precision?: "address" | "area" }
+interface Row { id: string; icon: Icon; title: ReactNode; sub?: ReactNode; miles?: number | null; pick: () => void; disabled?: boolean }
 type Icon = "here" | "church" | "home" | "recent" | "pin" | "typed";
 
 const DOWN = "Search isn’t working right now. Your saved and recent places still work, or type the place and the miles.";
@@ -64,9 +67,11 @@ export function PlaceIcon({ kind, className = "h-5 w-5" }: { kind: Icon; classNa
  * `mode: "saved"` (setting the Home or Church address) shows Here and search results only, with no
  * "as typed" row, because a saved place needs coordinates.
  */
-export default function PlaceSearch({ title, mode, here, saved, recents, centre, onCentreChange, onPick, onClose }: {
+export default function PlaceSearch({ title, mode, requireStreet = false, here, saved, recents, centre, onCentreChange, onPick, onClose }: {
   title: string;
   mode: "trip" | "saved";
+  /** Saved mode: Here needs a street or place label, a city alone can't be picked (the Church address). */
+  requireStreet?: boolean;
   here: HereState;
   saved: { church: SavedPlaceView | null; home: SavedPlaceView | null };
   recents: RecentPlace[];
@@ -157,15 +162,17 @@ export default function PlaceSearch({ title, mode, here, saved, recents, centre,
     return rows;
   };
   const hereRow: Row | null = here.status === "ok"
-    ? { id: "here", icon: "here", title: "Here", sub: here.label ? (here.saved ? here.name : here.label) : "Your current location",
+    ? { id: "here", icon: "here", title: "Here", sub: here.label ? (here.saved ? here.name : here.label) : mode === "saved" ? ((!requireStreet && here.area) || "Couldn’t name this spot. Search for the address.") : "Your current location",
         pick: () => {
-          // Setting an address (saved mode): never store the bare word "Church"/"Home", use that place's own address.
-          if (mode === "saved" && here.saved) {
-            const own = saved[here.saved]?.label || here.area || "My location";
-            return onPick({ label: own, name: own.split(",")[0].trim(), lat: here.lat, lon: here.lon, kind: "here" });
+          // Setting an address (saved mode): never the bare word "Church"/"Home" nor "My location" (SM-4j).
+          if (mode === "saved") {
+            const p = savedHerePick(here, saved, { requireStreet });
+            return p ? onPick({ ...p, kind: "here" }) : undefined;
           }
           onPick({ label: here.label || "My location", name: here.name || "Here", lat: here.lat, lon: here.lon, kind: here.saved ?? "here" });
-        } }
+        },
+        // In saved mode Here needs a street, a place or at least a city to save.
+        disabled: mode === "saved" && !savedHerePick(here, saved, { requireStreet }) }
     : null;
 
   const ql = typed.toLowerCase();
@@ -187,7 +194,7 @@ export default function PlaceSearch({ title, mode, here, saved, recents, centre,
     if (local.length) sections.push({ rows: local });
     const toRow = (p: Result, i: number): Row => ({
       id: `result-${i}`, icon: "pin", title: <Bold text={p.name} query={typed} />, sub: p.address || undefined, miles: p.away ?? null,
-      pick: () => onPick({ label: p.label, name: p.name, lat: p.lat, lon: p.lon, kind: "result" }),
+      pick: () => onPick({ label: p.label, name: p.name, lat: p.lat, lon: p.lon, kind: "result", precision: p.precision }),
     });
     const nearRows = results.filter((p) => !p.far).map(toRow);
     const farRows = results.map((p, i) => ({ p, i })).filter(({ p }) => p.far).map(({ p, i }) => toRow(p, i));
@@ -210,7 +217,7 @@ export default function PlaceSearch({ title, mode, here, saved, recents, centre,
     else if (e.key === "Enter") {
       e.preventDefault();
       const o = options[active >= 0 ? active : 0];
-      if (o) o.pick();
+      if (o && !o.disabled) o.pick();
     }
   }
 
@@ -284,8 +291,8 @@ export default function PlaceSearch({ title, mode, here, saved, recents, centre,
                 {s.rows.map((r) => {
                   const i = ++idx;
                   return (
-                    <li key={r.id} id={optionId(i)} role="option" aria-selected={active === i} onClick={r.pick}
-                      className={`flex min-h-[64px] cursor-pointer items-center gap-3 border-b border-espresso/10 px-4 py-2.5 last:border-b-0 hover:bg-alabaster-50 ${active === i ? "bg-alabaster-50" : ""}`}>
+                    <li key={r.id} id={optionId(i)} role="option" aria-selected={active === i} aria-disabled={r.disabled || undefined} onClick={r.disabled ? undefined : r.pick}
+                      className={`flex min-h-[64px] items-center ${r.disabled ? "cursor-default opacity-60" : "cursor-pointer"} gap-3 border-b border-espresso/10 px-4 py-2.5 last:border-b-0 hover:bg-alabaster-50 ${active === i ? "bg-alabaster-50" : ""}`}>
                       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${r.icon === "here" || r.icon === "church" || r.icon === "home" ? "bg-terracotta-10 text-brand" : "bg-alabaster-50 text-ink"}`}><PlaceIcon kind={r.icon} /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-base text-ink">{r.title}</span>

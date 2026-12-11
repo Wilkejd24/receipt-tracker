@@ -3,14 +3,14 @@ title: 'Staff see and change settings in one grouped list'
 type: feature
 ticket: '2'
 created: '2026-12-11'
-status: draft
+status: built
 baseline_revision: '67d6c268575e82366685f32086ebe7e14d84c7df'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/epic-settings-mileage/tickets/story-staff-see-and-change-settings-in-one-grouped-list.md
@@ -48,6 +48,7 @@ context:
 - App status dot: only receipt reading not set up (and not in test mode), storage not persistent, and low disk count as problems. Email not set up shows on the status page but raises no dot.
 - Empty church address: the admin hub shows "Add" with an amber dot, and the row moves to the top of Church admin, like Home.
 - Here picked as Home with no street label (the reverse lookup found only a city, or failed): save it with precision "area" and the city as its label. The hub then shows the city, there is no Home chip, and trips are not relabelled "Home". With no city either, the Here row can't be picked in saved mode.
+- Church Here pick needs a street (user confirmed 2026-12-11): on the Church address page, a Here pick with no street or place label (only a city, or nothing) is not saved, and the Here row stays disabled; typing an address in search still works. Home keeps SM-4j (a city-only Here saves as "area").
 - Fixed routes: `/settings/mileage` (rate page, Still correct) and `/settings/reports` (Send reports to). Story 3 links its report sheet's "Send reports to" to `/settings/reports`; story 2 merges before story 3.
 
 **Never:** No migration (INV-1: the TD-1 columns exist, and `db:generate` stays empty). Don't touch `MileageManager.tsx`, `TripSheet.tsx` or `src/app/(app)/mileage/` (story 3, ticket 3). The Mileage-tab rate-check and no-rate lines belong to story 3. Don't change the content of `OrgManager` or `AccountsManager`, or how account suggestions use the role title. The place-search view's behaviour belongs to story 1, and only the additive `precision` passthrough is allowed. No church clearing and no `DELETE` route. No second geocode on save. No `window.prompt` or `window.alert`.
@@ -63,6 +64,7 @@ context:
 | SM-4e | Home area | ZIP/city result (`precision:"area"`) | Hub shows the label (city); no Home chip; trips not relabelled | — |
 | SM-4i | Church empty | Admin, no church set | Church address row "Add" + amber dot, first in Church admin | — |
 | SM-4j | Here as Home, no street | Saved-mode Here pick where `here.label` is empty and `here.area` is "Peoria, IL" | Saved with label "Peoria, IL", precision "area"; hub shows the city; no Home chip | `here.area` empty too → Here row disabled |
+| SM-4k | Here as Church, no street | Saved-mode Here pick on the Church address page where `here.label` is empty (`here.area` "Peoria, IL" or empty) | Not saved; Here row disabled; `savedHerePick(…, {requireStreet: true})` returns null | Search for the address instead |
 | SM-4f | Home cleared | `home: null` | label, lat, lon, precision all null; hub "Add" + amber dot | — |
 | SM-4g | Home untouched | Body without `home` (Profile save) | Home columns unchanged | — |
 | SM-4h | Precision from Photon | housenumber; named POI; street with no house number; `place`/`boundary`/city/postcode; `areasOnly` | address; address; address; area; area | — |
@@ -97,14 +99,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/lib/places.ts`, `src/lib/org.ts`, `src/lib/settings.ts` -- shared schema, `round5`, `setChurch`, `homePrecision` patch -- SM-4, Winston 3/4.
-- [ ] `src/app/api/org/church/route.ts`, `src/app/api/settings/route.ts` -- church PUT; three-state `home`; drop `homeArea` -- SM-4, INV-2.
-- [ ] `src/lib/geo.ts`, `src/components/PlaceSearch.tsx` -- `photonPrecision` and the passthrough -- SM-4 precision.
-- [ ] `src/lib/status.ts`, `src/lib/settings-hub.ts`, `src/components/SettingsRow.tsx`, `src/app/(app)/settings/page.tsx` -- hub with groups, values, dots and needs-action order -- SM-1, SM-3.
-- [ ] Sub-pages `profile`, `password`, `reports`, `share`, `home`, `church`, `backup`, `status`, plus `ProfileForm`, `SavedPlacePage`, `useHere`, `StatusCard` -- SM-2, SM-4.
-- [ ] `src/components/MileageRates.tsx`, `src/app/(app)/settings/mileage/page.tsx` -- mockup 03 -- SM-3.
-- [ ] `src/lib/places.ts`, `src/components/PlaceSearch.tsx` -- `savedHerePick` and its use in saved mode; test in `tests/settings-places-routes.test.ts`: street label → address; empty label with area → area with the city label; both empty → null -- SM-4j.
-- [ ] `tests/settings-places-routes.test.ts` (new), `tests/settings-hub.test.ts` (new), `tests/geo.test.ts` (extend) -- every matrix row: SM-4a–h, INV-2, SM-3a–c via `hubModel`, and the `photonPrecision` fixtures (house number, named POI and bare street → address; city, ZIP, `areasOnly` → area), and `statusProblems` (email not set up alone → none).
+- [x] `src/lib/places.ts`, `src/lib/org.ts`, `src/lib/settings.ts` -- shared schema, `round5`, `setChurch`, `homePrecision` patch -- SM-4, Winston 3/4.
+- [x] `src/app/api/org/church/route.ts`, `src/app/api/settings/route.ts` -- church PUT; three-state `home`; drop `homeArea` -- SM-4, INV-2.
+- [x] `src/lib/geo.ts`, `src/components/PlaceSearch.tsx` -- `photonPrecision` and the passthrough -- SM-4 precision.
+- [x] `src/lib/status.ts`, `src/lib/settings-hub.ts`, `src/components/SettingsRow.tsx`, `src/app/(app)/settings/page.tsx` -- hub with groups, values, dots and needs-action order -- SM-1, SM-3.
+- [x] Sub-pages `profile`, `password`, `reports`, `share`, `home`, `church`, `backup`, `status`, plus `ProfileForm`, `SavedPlacePage`, `useHere`, `StatusCard` -- SM-2, SM-4.
+- [x] `src/components/MileageRates.tsx`, `src/app/(app)/settings/mileage/page.tsx` -- mockup 03 -- SM-3.
+- [x] `src/lib/places.ts`, `src/components/PlaceSearch.tsx` -- `savedHerePick` and its use in saved mode; test in `tests/settings-places-routes.test.ts`: street label → address; empty label with area → area with the city label; both empty → null -- SM-4j.
+- [x] `tests/settings-places-routes.test.ts` (new), `tests/settings-hub.test.ts` (new), `tests/geo.test.ts` (extend) -- every matrix row: SM-4a–h, INV-2, SM-3a–c via `hubModel`, and the `photonPrecision` fixtures (house number, named POI and bare street → address; city, ZIP, `areasOnly` → area), and `statusProblems` (email not set up alone → none).
 
 **Acceptance Criteria:**
 - SM-1: WHEN an admin opens `/settings`, the system shall show the identity card, then Church admin, Mileage and reports, This phone, and Your login, in that order. Staff see the same without Church admin, and their Mileage rate row has no chevron.
@@ -114,6 +116,11 @@ context:
 - INV-4: WHEN the hub and every sub-page are measured at 390px, the system shall show no text under 12px and no control under 44px.
 
 ## Implementation Notes
+
+- Church Here pick (SM-4k): `savedHerePick` takes `{requireStreet}`; `PlaceSearch` passes it through a `requireStreet` prop, set by `SavedPlacePage` for the church only.
+- "Rate now" uses the server's date: `/settings/mileage/page.tsx` passes `todayIso()` to `MileageRates` as `today`, which picks the current, earlier and starting-later rates with it (the same date as the hub and `GET /api/mileage`). The client `localToday()` is gone.
+- "Edit this rate" is a real `<button type="button">` styled like TripSheet's "Change miles" (white, ringed, 44px), not a text link.
+- Still correct and "Remind me every" show a `role="alert"` line when the save fails; the select goes back to its previous value.
 
 ## Plan Change Log
 
@@ -143,3 +150,13 @@ context:
 
 **Manual checks:**
 - No Playwright in the repo. With the `run` skill (or an ad-hoc headless browser if one is available), at 390px: the admin and staff hubs match mockups 01–02. Seed `last_backup_at` 41 days back and check the Backup row. Still correct clears the dot. Save a report email and check the hub row. Set the church, then a home street address, then a ZIP, and check the hub values and the trip sheet chips (with `/api/geo/*` stubbed). Run the INV-4 measurement script over the hub and sub-pages.
+
+## Review Triage Log
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---------|---------|-------|----------|
+| 1 | Church "Here" pick with no street label saves the city as the church label with the exact device coordinates; the plan only specified this for Home (SM-4j) | medium | intent_gap, resolved by the user on 2026-12-11 | Verified in `savedHerePick` and `SavedPlacePage.tsx`: church saved a city label with exact coordinates and the area flag was dropped. The user chose: the church page requires a street, and Here stays disabled until one is found. Decision and matrix row SM-4k added; fix applied to the finished code instead of a full rework, at the user's direction. |
+| 2 | "Rate now" picks the rate with the phone's date, while the hub and `GET /api/mileage` use the server's | low | patch (promoted by the user) | `MileageRates.tsx` used a client `localToday()`; they can differ near midnight across time zones. The user asked for the server date; `todayIso()` is now passed from the page as a prop. |
+| 3 | "Still correct" and "Remind me every" ignore a failed save, so the page reloads as if it worked | low | patch | Verified: the POST result was never checked. Now shows an alert and keeps the old value. |
+| 4 | No automated check for INV-4 or the amber-dot-with-words rule | false | rejected | Not a code defect. The plan's Verification names a manual 390px measurement, run on the final code. |
+| 5 | Long labels such as "Send from the Share menu" could squeeze their value at 390px | maybe-false | rejected | Unconfirmed layout speculation; the 390px measurement covers it. |
