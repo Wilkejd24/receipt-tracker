@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { accounts, expenseAllocations, expenseFiles, expenses, users } from "@/db/schema";
+import { accounts, expenseAllocations, expenseFiles, expenses, settings, users } from "@/db/schema";
 import { buildWhere, type ExpenseFilter, type SortKey } from "./filters";
 
 export interface AllocationView {
@@ -50,13 +50,14 @@ export function queryOrgExpenses(orgId: string, f: { from?: string; to?: string 
   if (f.from) c.push(gte(expenses.date, f.from));
   if (f.to) c.push(lte(expenses.date, f.to));
   const rows = getDb()
-    .select({ e: expenses, name: users.name, email: users.email })
+    .select({ e: expenses, name: users.name, email: users.email, displayName: settings.displayName })
     .from(expenses)
     .innerJoin(users, eq(users.id, expenses.userId))
+    .leftJoin(settings, eq(settings.userId, users.id))
     .where(and(...c))
     .orderBy(desc(expenses.date), desc(expenses.createdAt))
     .all();
-  const owner = new Map(rows.map((r) => [r.e.id, r.name.trim() || r.email || "Unknown"]));
+  const owner = new Map(rows.map((r) => [r.e.id, r.displayName?.trim() || r.name?.trim() || r.email || "Unknown"]));
   return hydrate(rows.map((r) => r.e), sort, {}).map((v) => ({ ...v, ownerName: owner.get(v.id) }));
 }
 
