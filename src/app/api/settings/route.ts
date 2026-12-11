@@ -3,14 +3,18 @@ import { z } from "zod";
 import { currentUserId } from "@/lib/api";
 import { searchPlaces } from "@/lib/geo";
 import { emailAvailable, parseEmailList } from "@/lib/email";
+import { getChurch, orgIdOf } from "@/lib/org";
 import { getSettings, updateSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const settings: Partial<ReturnType<typeof getSettings>> = { ...getSettings(await currentUserId()) };
+  const userId = await currentUserId();
+  // The person's own settings, home place included: only ever their own row (INV-2, TD-5).
+  const settings: Partial<ReturnType<typeof getSettings>> = { ...getSettings(userId) };
   delete settings.shareKeyHash; // never send the key's hash to the browser
-  return NextResponse.json({ settings, emailAvailable: emailAvailable() });
+  // The church place is shared with every member of the organization (TD-2).
+  return NextResponse.json({ settings, church: getChurch(orgIdOf(userId)), emailAvailable: emailAvailable() });
 }
 
 const body = z.object({ displayName: z.string().max(200).optional(), roleTitle: z.string().max(200).optional(), defaultReimbursable: z.boolean().optional(), tourDone: z.boolean().optional(), reportEmails: z.string().max(1000).optional(), homeArea: z.string().max(200).optional() });
